@@ -16,7 +16,7 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 3. Vercel: importar o repositório (`vercel.json` já define `site/` e cabeçalhos; `api/` funciona na raiz). Ligar domínio.
 4. Autorizar a migração 0005 (limpeza diária).
 5. Quando o primeiro orientador entrar: `pedidosAtivos:true` e `juniorAtivo:true` em `site/config.js`.
-6. Textos legais: nomear o alojamento (Vercel) e rever; verificar a marca "Rumo Júnior" (INPI, dns.pt, TMview, redes).
+6. Textos legais: alojamento (Vercel) já nomeado (1 dez, noite); falta rever. Verificar a marca "Rumo Júnior" (INPI, dns.pt, TMview, redes).
 7. Avisos por e-mail ainda não são enviados (a interface diz isso mesmo). Foto: ainda não há upload (Supabase Storage).
 
 ## O que não resultou

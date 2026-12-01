@@ -3,7 +3,7 @@
 Diretório gratuito que liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga. Projeto independente, sem ligação oficial à OPP.
 
 ## Estrutura
-- `prototipo/Main.dc.html`: protótipo de design (Bordeaux e dourado), vistas "Psicólogo/a júnior" e "Orientador/a".
+- `prototipo/Main.dc.html`: protótipo de design (floresta e âmbar), vistas "Psicólogo/a júnior" e "Orientador/a".
 - `supabase/migrations/`: esquema da base de dados com RLS.
 - `legal/`: política de privacidade e termos de utilização (rascunhos).
 - `handoff.md`: estado do trabalho e próximos passos.

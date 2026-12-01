@@ -6,7 +6,7 @@
 ## 1. Quem somos
 O Rumo Júnior é um projeto independente de Aisha Ismail, estudante de Psicologia. **Não é da Ordem dos Psicólogos Portugueses (OPP)** nem tem qualquer ligação oficial a ela. O Rumo Júnior liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga.
 
-Responsável pelo tratamento: Aisha Ismail. Contacto para qualquer questão de privacidade: **[EMAIL DE CONTACTO]**.
+Responsável pelo tratamento: Aisha Ismail. Contacto para qualquer questão de privacidade: **rumojunior.pt@gmail.com**.
 
 ## 2. Que dados recolhemos, porquê e por quanto tempo
 
@@ -28,7 +28,7 @@ Só para os fins acima. Não vendemos dados, não temos publicidade e não fazem
 Prestadores que alojam o serviço: Supabase (base de dados, UE — Irlanda/Reino Unido) e o serviço de alojamento do site [A DEFINIR NO LANÇAMENTO]. Estes prestadores tratam os dados em nosso nome.
 
 ## 5. Os seus direitos
-Pode pedir acesso, retificação, apagamento, limitação, portabilidade e retirar o consentimento a qualquer momento, escrevendo para **[EMAIL DE CONTACTO]**. Retirar o consentimento não afeta o que foi feito antes. Pode apresentar reclamação à CNPD (www.cnpd.pt).
+Pode pedir acesso, retificação, apagamento, limitação, portabilidade e retirar o consentimento a qualquer momento, escrevendo para **rumojunior.pt@gmail.com**. Retirar o consentimento não afeta o que foi feito antes. Pode apresentar reclamação à CNPD (www.cnpd.pt).
 
 ## 6. Segurança
 Acesso por conta, permissões ao nível da base de dados (cada orientador/a só vê os seus pedidos), ligação cifrada e limites de tentativas no acesso.

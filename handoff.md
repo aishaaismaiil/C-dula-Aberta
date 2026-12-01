@@ -24,7 +24,7 @@ App e site que liga psicólogos/as júnior (APJ) a orientadores/as e entidades c
 - GraphQL do GitHub não está disponível; usar REST/git.
 
 ## Por preencher
-- [EMAIL DE CONTACTO] nos dois textos legais; serviço de alojamento do site.
+- rumojunior.pt@gmail.com nos dois textos legais; serviço de alojamento do site.
 - Verificar o nome "Rumo Júnior" (dns.pt, INPI, TMview, Instagram, LinkedIn).
 - "Com vaga / sem vaga" de cada orientador/a é dedução minha: devem confirmar eles.
 - Carla Sousa sem "sim" literal; Rita Silva (e-mail devolveu); Roberta e Ana Paula não confirmaram.

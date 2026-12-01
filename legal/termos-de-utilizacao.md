@@ -28,4 +28,4 @@ O nome, o desenho e o código do Rumo Júnior pertencem à autora. O nome e a ma
 Podemos suspender contas ou remover perfis que violem estes termos.
 
 ## 9. Lei aplicável
-Lei portuguesa. Contacto: **[EMAIL DE CONTACTO]**. Consumidores podem recorrer a entidades de resolução alternativa de litígios de consumo.
+Lei portuguesa. Contacto: **rumojunior.pt@gmail.com**. Consumidores podem recorrer a entidades de resolução alternativa de litígios de consumo.

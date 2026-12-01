@@ -17,12 +17,17 @@ Responsável pelo tratamento: Aisha Ismail. Contacto para qualquer questão de p
 | Orientador/a | Fotografia (opcional) | Mostrada no perfil, só se a enviar | Consentimento | Até a retirar |
 | Orientador/a | Conta (e-mail de acesso) | Entrar na área pessoal e atualizar vagas | Execução do serviço | Enquanto a conta existir |
 | Psicólogo/a júnior | Nome, e-mail e mensagem do pedido | Entregar o pedido ao/à orientador/a escolhido/a | Diligências pré-contratuais a seu pedido | **12 meses**, depois apagados automaticamente |
+| Psicólogo/a júnior | Perfil opcional: nome, e-mail, cidade/zonas, área de interesse e uma frase | Mostrar o perfil a orientadores registados, para o/a contactarem | Consentimento | **12 meses** ou até apagar (ligação privada dada ao criar o perfil) |
 | Psicólogo/a júnior | E-mail para "avisar-me quando abrir" | Enviar um aviso quando o/a orientador/a abrir vaga | Consentimento | **12 meses** ou até cancelar |
+
+| Todos | Dados técnicos de segurança: resumo cifrado (hash) do IP e do e-mail, e a hora das tentativas de entrada | Limitar tentativas abusivas (proteção contra adivinhação de palavras-passe) | Interesse legítimo (segurança) | Apagados em 1 dia |
+
+**Origem dos dados dos orientadores.** Identificámos possíveis orientadores/as a partir de listas públicas de entidades com protocolo e de listas comunitárias, e contactámos cada pessoa diretamente a pedir autorização. Só aparece quem aceitou.
 
 **Não publicamos** valores cobrados, comentários privados nem números de telefone.
 
 ## 3. Como usamos os dados
-Só para os fins acima. Não vendemos dados, não temos publicidade e não fazemos perfis. Os pedidos são mediados: o/a orientador/a vê o pedido na sua área pessoal; o e-mail do/a júnior só é partilhado quando o/a orientador/a aceita.
+Só para os fins acima. Não vendemos dados, não temos publicidade e não fazemos perfis. Os pedidos são mediados: o/a orientador/a vê o pedido na sua área pessoal; o e-mail do/a júnior só é mostrado ao/à orientador/a depois de este/a aceitar o pedido. Nos perfis de júnior, o e-mail só é mostrado quando um/a orientador/a registado/a pede para contactar, e há um limite de contactos por hora para evitar recolhas em massa.
 
 ## 4. Com quem partilhamos
 Prestadores que alojam o serviço: Supabase (base de dados, UE — Irlanda/Reino Unido) e o serviço de alojamento do site [A DEFINIR NO LANÇAMENTO]. Estes prestadores tratam os dados em nosso nome.
@@ -34,7 +39,7 @@ Pode pedir acesso, retificação, apagamento, limitação, portabilidade e retir
 Acesso por conta, permissões ao nível da base de dados (cada orientador/a só vê os seus pedidos), ligação cifrada e limites de tentativas no acesso.
 
 ## 7. Cookies
-Usamos apenas o armazenamento estritamente necessário para manter a sessão iniciada. Não usamos cookies de publicidade nem de análise de terceiros.
+Usamos apenas dois cookies estritamente necessários para manter a sessão iniciada (um de acesso e outro de renovação, até 30 dias), protegidos para não serem lidos por scripts da página. Não usamos cookies de publicidade nem de análise de terceiros.
 
 ## 8. Alterações
 Se esta política mudar de forma relevante, avisamos na própria página e, a quem tem conta, por e-mail.

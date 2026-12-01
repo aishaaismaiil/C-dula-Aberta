@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apagar o meu perfil — Rumo Júnior</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="wrap"><a class="brand" href="index.html">Rumo Júnior</a></div></header>
+<main class="doc"><h1>Apagar o meu perfil</h1>
+<p id="msg">Isto apaga o teu perfil e o teu e-mail do Rumo Júnior. Não dá para desfazer.</p>
+<p><button id="b" class="btn" type="button">Apagar o meu perfil</button> <a class="btn ghost" href="index.html">Cancelar</a></p></main>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script>
+(function(){var C=window.CEDULA,t=new URLSearchParams(location.search).get('t'),b=document.getElementById('b'),m=document.getElementById('msg');
+function toast(x){var e=document.getElementById('toast');e.textContent=x;e.style.display='block';setTimeout(function(){e.style.display='none'},5000)}
+if(!/^[0-9a-f-]{36}$/i.test(t||'')){m.textContent='Esta ligação não é válida. Se precisares de ajuda, escreve para rumojunior.pt@gmail.com.';b.hidden=true;return}
+b.addEventListener('click',async function(){if(b.disabled)return;b.disabled=true;
+try{var r=await fetch(C.url+'/rest/v1/rpc/apagar_perfil_junior',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:t})});
+if(!r.ok)throw 0;var ok=await r.json();m.textContent=ok?'Perfil apagado.':'Este perfil já tinha sido apagado.';b.hidden=true}
+catch(e){toast('Não foi possível apagar agora. Tenta de novo.');b.disabled=false}})})();
+</script></body></html>

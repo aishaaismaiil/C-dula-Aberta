@@ -1,0 +1,21 @@
+'use strict';
+const L = require('./_lib');
+module.exports = async (req, res) => {
+  if (!L.guard(req, res, ['GET', 'POST'])) return;
+  try {
+    const s = await L.session(req, res);
+    if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
+    if (req.method === 'GET') {
+      const r = await L.sb('/rest/v1/juniores?select=id,nome,cidade,zonas,area,mensagem,criado_em&order=criado_em.desc&limit=200', { token: s.token });
+      if (!r.ok) return L.send(res, 500, { erro: L.ERRO });
+      return L.send(res, 200, { juniores: r.data });
+    }
+    const b = L.body(req);
+    if (!L.UUID.test(String(b.id || ''))) return L.send(res, 400, { erro: 'Dados inválidos.' });
+    // Limite para evitar recolha em massa de e-mails.
+    if (!(await L.allow('contacto:' + s.uid))) return L.send(res, 429, { erro: 'Muitos contactos seguidos. Tenta mais tarde.' });
+    const r = await L.sb('/rest/v1/rpc/email_do_junior', { method: 'POST', token: s.token, json: { p_id: b.id } });
+    if (!r.ok || typeof r.data !== 'string' || !r.data) return L.send(res, 404, { erro: 'Este perfil já não está disponível.' });
+    L.send(res, 200, { email: r.data });
+  } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
+};

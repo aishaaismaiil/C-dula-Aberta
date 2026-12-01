@@ -1,0 +1,15 @@
+'use strict';
+const L = require('./_lib');
+module.exports = async (req, res) => {
+  if (!L.guard(req, res, ['GET'])) return;
+  try {
+    const s = await L.session(req, res);
+    if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
+    await L.sb('/rest/v1/rpc/ligar_conta', { method: 'POST', token: s.token, json: {} });
+    const r = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+    const p = r.ok && Array.isArray(r.data) ? r.data[0] : null;
+    if (!p) return L.send(res, 200, { perfil: null });
+    const { id, nome, cidade, zonas, area, aberto, vagas, sem_numero_fixo, mostrar_email, email, avisos_email, atualizado_em } = p;
+    L.send(res, 200, { perfil: { id, nome, cidade, zonas, area, aberto, vagas, sem_numero_fixo, mostrar_email, email, avisos_email, atualizado_em } });
+  } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
+};

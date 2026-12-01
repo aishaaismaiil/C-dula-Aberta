@@ -1,7 +1,23 @@
-<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Área do orientador — Rumo Júnior</title>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
-<body><header><div class="wrap"><a class="brand" href="index.html">Rumo Júnior</a></div></header>
-<main class="doc"><h1>Área do orientador</h1>
-<p>Em breve vais poder entrar aqui para atualizar o teu estado (com vaga / sem vaga), o número de vagas, mostrar ou esconder o e-mail, juntar uma foto e aceitar ou recusar pedidos.</p>
-<p class="notice">Por agora, os orientadores que confirmaram recebem um convite por e-mail quando a área estiver pronta. Até lá, o teu estado aparece como "A confirmar".</p>
-<p><a class="btn" href="index.html">Voltar à lista</a></p></main></body></html>
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Área do orientador — Rumo Júnior</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="index.html" aria-label="Rumo Júnior, início">
+<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#2B2D42"/><circle cx="18" cy="18" r="11.5" fill="none" stroke="#E07A5F" stroke-width="2.6"/><path d="M18 8.5 L22.5 18 L18 27.5 L13.5 18 Z" fill="#E07A5F"/><circle cx="18" cy="18" r="2.2" fill="#2B2D42"/></svg>Rumo Júnior</a>
+<nav><a href="index.html">Voltar à lista</a><button id="sair" class="btn ghost" type="button" hidden>Sair</button></nav>
+</div></header>
+<main class="app" id="app" aria-live="polite"><p class="sub">A carregar…</p></main>
+<div id="toast" role="status"></div>
+<script src="orientador.js"></script>
+</body>
+</html>

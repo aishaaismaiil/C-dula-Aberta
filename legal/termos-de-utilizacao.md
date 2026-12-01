@@ -15,17 +15,20 @@ Use o Rumo Júnior de boa-fé. Não é permitido enviar pedidos falsos ou em mas
 ## 4. Orientadores/as
 Só aparece na lista quem confirmou que quer aparecer. Pode alterar o seu estado, mostrar ou esconder o e-mail, e sair a qualquer momento. É responsável por manter a sua informação verdadeira e atualizada.
 
-## 5. Valores e pagamentos
+## 5. Psicólogos/as júnior
+Pode deixar um perfil para ser contactado/a por orientadores/as registados/as. Deve usar dados verdadeiros e pode apagar o perfil a qualquer momento pela ligação privada que recebe ao criá-lo. Os/as orientadores/as só podem usar os contactos para falar de orientação, nunca para publicidade, listas de contactos ou outros fins.
+
+## 6. Valores e pagamentos
 O Rumo Júnior não intermedeia pagamentos, não cobra comissões e não cobra a júnior nem a orientadores/as. Qualquer acordo e valor é combinado diretamente entre as partes.
 
-## 6. Responsabilidade
+## 7. Responsabilidade
 O serviço é fornecido "tal como está". Na medida permitida por lei, não respondemos por decisões tomadas com base na informação do site, por indisponibilidades temporárias, nem por acordos entre utilizadores. Isto não limita direitos que a lei não permita limitar.
 
-## 7. Propriedade intelectual
+## 8. Propriedade intelectual
 O nome, o desenho e o código do Rumo Júnior pertencem à autora. O nome e a marca estão sujeitos a verificação de disponibilidade junto do INPI antes do lançamento.
 
-## 8. Suspensão
+## 9. Suspensão
 Podemos suspender contas ou remover perfis que violem estes termos.
 
-## 9. Lei aplicável
+## 10. Lei aplicável
 Lei portuguesa. Contacto: **rumojunior.pt@gmail.com**. Consumidores podem recorrer a entidades de resolução alternativa de litígios de consumo.

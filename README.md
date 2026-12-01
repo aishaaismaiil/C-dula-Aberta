@@ -1,14 +1,12 @@
 # Rumo Júnior
 
-Diretório gratuito que liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga. Projeto independente, sem ligação oficial à OPP.
+Diretório gratuito e independente de orientadores do Ano Profissional Júnior (APJ). Não é da OPP.
 
-## Estrutura
-- `prototipo/Main.dc.html`: protótipo de design (terracota e marinho), vistas "Psicólogo/a júnior" e "Orientador/a".
-- `supabase/migrations/`: esquema da base de dados com RLS.
-- `legal/`: política de privacidade e termos de utilização (rascunhos).
-- `handoff.md`: estado do trabalho e próximos passos.
+- `site/`: site estático (HTML/CSS/JS sem dependências)
+- `api/`: funções Vercel do login seguro e da área do orientador
+- `supabase/migrations/`: esquema, regras RLS e funções (ver `handoff.md` para o que está aplicado)
+- `legal/`: política de privacidade e termos (`python3 scripts/gerar_legal.py` gera o HTML)
+- `prototipo/`: protótipo de design
+- `tests/api.test.js`: testes da API com fetch simulado (`node tests/api.test.js`)
 
-## Princípios
-- Só aparece quem confirmou por escrito. O e-mail só se vê no detalhe e só se o/a orientador/a autorizar.
-- Sem comissões, sem anúncios, sem cobrar a juniores nem a orientadores.
-- Pedidos mediados: o contacto do/a júnior só é partilhado quando o pedido é aceite.
+Contacto: rumojunior.pt@gmail.com

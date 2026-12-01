@@ -1,36 +1,27 @@
-# Handoff — Rumo Júnior (1 dez 2026)
+# Handoff — Rumo Júnior (1 dez 2026, tarde)
 
 ## Objetivo
-App e site que liga psicólogos/as júnior (APJ) a orientadores/as e entidades com vaga, com filtros, estado com vaga / sem vaga, pedidos e área pessoal do/a orientador/a.
+Diretório gratuito e independente que liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as com vaga: o orientador atualiza o seu estado, o júnior pede orientação ou deixa um perfil. Sem comissões nem anúncios.
 
 ## Estado atual
-- Protótipo de design publicado como artefacto (versão 1796079016-308b). Terracota e marinho, fonte por defeito. 15 orientadores/as na lista (13 com "sim" claro + Diana e Carla com condição).
-- Repositório GitHub: aishaaismaiil/C-dula-Aberta (agora com protótipo, esquema SQL, textos legais).
-- Supabase "Cedula aberta" (ref zdochnihovnbfivylutv, eu-west-1): migrações 0001 e 0002 aplicadas; 12 orientadores com "sim" inseridos (estado `aberto` = null = "A confirmar"). Testado: o público não lê e-mails nem pedidos.
-- `site/`: site público estático (lista, filtros, detalhe, avisos, privacidade, termos). Pedidos desligados (`pedidosAtivos:false` em `site/config.js`) até existir a área do orientador.
-- Aviso de segurança do Supabase sobre `email_do_orientador`: intencional (só devolve e-mail se o orientador autorizou).
+- Supabase "Cedula aberta" (ref zdochnihovnbfivylutv): migrações 0001–0004 aplicadas (esquema, interessados, contas/júniores/limite de tentativas, `pode_registar`). Testado como anon: não lê e-mails, pedidos, júniores nem tentativas; criar/apagar perfil de júnior e duplicados funcionam.
+- **Migração 0005 NÃO aplicada**: o classificador do modo automático recusou (ativa `pg_cron` e agenda a limpeza diária). Sem ela, `limpar_dados_antigos()` não corre sozinha e a promessa dos 12 meses não se cumpre. Tem de ser a Aisha a autorizar (ou ativar a extensão Cron no painel e agendar). A 0005 também troca o e-mail em claro por md5 no limite de tentativas dos perfis de júnior.
+- `api/` (Vercel Functions, sem dependências): login, registo, recuperar, nova-password, logout, eu, perfil, pedidos, juniores. Cookies HttpOnly/Secure/SameSite=Strict; cabeçalho X-RJ + origem; limite 8/15 min na base de dados (falha fechada); registo só para e-mails já na lista de orientadores; e-mail do júnior só vai ao navegador depois de aceite. `node tests/api.test.js` passa.
+- `site/`: lista pública, filtros, detalhe, pedidos (desligados), avisos, formulário de perfil de júnior (desligado: `juniorAtivo:false`), `apagar.html`, `orientadores.html` + `orientador.js` (entrar, criar conta, recuperar, separadores Estado/Pedidos/Júniores, diálogo de vagas ao aceitar/remover, pergunta de avisos só depois da 1.ª atualização). Testado com Chrome e API simulada (390 px): fluxo completo sem erros de JS.
+- Textos legais atualizados (júniores, cookies, dados de segurança, origem dos dados dos orientadores) e HTML regenerado com `python3 scripts/gerar_legal.py`.
 
-## Ficheiros
-- `prototipo/Main.dc.html`, `supabase/migrations/0001_esquema_inicial.sql`, `legal/politica-de-privacidade.md`, `legal/termos-de-utilizacao.md`.
-
-## O que mudou nesta sessão
-- Releitura completa dos e-mails: lista corrigida (Alexandra Farinha e Ana Sofia Delgado adicionadas).
-- Esquema com RLS, colunas de e-mail escondidas, função `email_do_orientador`, limpeza a 12 meses.
-- Política de privacidade e termos escritos (com espaços por preencher).
+## Por fazer antes do lançamento
+1. **E-mails dos orientadores na tabela `orientadores`** (coluna `email`): só Tânia (consultoriotaniapires@gmail.com) e Filipa (filipadiaswork@gmail.com) estão confirmados. Sem e-mail, o orientador não consegue criar conta.
+2. Supabase → Authentication: manter "Confirm email" ligado, palavra-passe mínima 10, Site URL = domínio final, **SMTP próprio** (Resend ou Gmail) para os e-mails de confirmação/recuperação, e acrescentar o domínio aos Redirect URLs.
+3. Vercel: importar o repositório (`vercel.json` já define `site/` e cabeçalhos; `api/` funciona na raiz). Ligar domínio.
+4. Autorizar a migração 0005 (limpeza diária).
+5. Quando o primeiro orientador entrar: `pedidosAtivos:true` e `juniorAtivo:true` em `site/config.js`.
+6. Textos legais: nomear o alojamento (Vercel) e rever; verificar a marca "Rumo Júnior" (INPI, dns.pt, TMview, redes).
+7. Avisos por e-mail ainda não são enviados (a interface diz isso mesmo). Foto: ainda não há upload (Supabase Storage).
 
 ## O que não resultou
-- Ler a folha de cálculo pelo conector dos Docs (sem células). Primeira contagem com pré-visualizações (errada, corrigida).
-- `apply_migration` do Supabase: expirou à espera de confirmação.
-- GraphQL do GitHub não está disponível; usar REST/git.
+- Primeira tentativa de `apply_migration` expirou à espera de confirmação (funcionou à segunda).
+- Gate do classificador na 0005 (ver acima).
 
-## Por preencher
-- E-mail de contacto já posto (rumojunior.pt@gmail.com). Falta indicar o serviço de alojamento do site nos textos legais.
-- Verificar o nome "Rumo Júnior" (dns.pt, INPI, TMview, Instagram, LinkedIn).
-- "Com vaga / sem vaga" de cada orientador/a é dedução minha: devem confirmar eles.
-- Carla Sousa sem "sim" literal; Rita Silva (e-mail devolveu); Roberta e Ana Paula não confirmaram.
-
-## Próximos passos
-1. Publicar `site/` (Vercel: importar o repositório, `vercel.json` já pronto) e ligar o domínio.
-2. Área do orientador com login em cookies HttpOnly (Next.js + @supabase/ssr; um site estático guardaria o token no localStorage), limite de tentativas, pedidos aceitar/recusar, perguntar vagas a cada aceitar/remover, foto opcional; depois pôr `pedidosAtivos:true`.
-3. Os 5 testes (toque duplo, erros em toasts, teclado, claro/escuro, botão voltar).
-4. Convidar os orientadores que disseram "sim" a confirmar o perfil e o e-mail.
+## Contactos e divulgação
+- Mensagens (e-mail/LinkedIn) para orientadores e para júniores redigidas. Decisão da Aisha: contactar o PsiHubPT só depois de o site estar no ar, com e-mail transparente sobre a origem da lista de contactos. Sem receita por agora: lançar gratuito.

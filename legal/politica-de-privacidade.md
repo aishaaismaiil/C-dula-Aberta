@@ -30,7 +30,7 @@ Responsável pelo tratamento: Aisha Ismail. Contacto para qualquer questão de p
 Só para os fins acima. Não vendemos dados, não temos publicidade e não fazemos perfis. Os pedidos são mediados: o/a orientador/a vê o pedido na sua área pessoal; o e-mail do/a júnior só é mostrado ao/à orientador/a depois de este/a aceitar o pedido. Nos perfis de júnior, o e-mail só é mostrado quando um/a orientador/a registado/a pede para contactar, e há um limite de contactos por hora para evitar recolhas em massa.
 
 ## 4. Com quem partilhamos
-Prestadores que alojam o serviço: Supabase (base de dados, UE — Irlanda/Reino Unido) e o serviço de alojamento do site [A DEFINIR NO LANÇAMENTO]. Estes prestadores tratam os dados em nosso nome.
+Prestadores que alojam o serviço: Supabase (base de dados, UE — Irlanda/Reino Unido) e a Vercel Inc. (alojamento do site e das funções de servidor). Estes prestadores tratam os dados em nosso nome.
 
 ## 5. Os seus direitos
 Pode pedir acesso, retificação, apagamento, limitação, portabilidade e retirar o consentimento a qualquer momento, escrevendo para **rumojunior.pt@gmail.com**. Retirar o consentimento não afeta o que foi feito antes. Pode apresentar reclamação à CNPD (www.cnpd.pt).

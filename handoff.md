@@ -6,7 +6,9 @@ App e site que liga psicólogos/as júnior (APJ) a orientadores/as e entidades c
 ## Estado atual
 - Protótipo de design publicado como artefacto (versão 1796079016-308b). Bordeaux e dourado, fonte por defeito. 15 orientadores/as na lista (13 com "sim" claro + Diana e Carla com condição).
 - Repositório GitHub: aishaaismaiil/C-dula-Aberta (agora com protótipo, esquema SQL, textos legais).
-- Supabase "Cedula aberta" (ref zdochnihovnbfivylutv, eu-west-1): **sem tabelas ainda**. A migração `supabase/migrations/0001_esquema_inicial.sql` ficou à espera de confirmação da Aisha e não foi aplicada.
+- Supabase "Cedula aberta" (ref zdochnihovnbfivylutv, eu-west-1): migrações 0001 e 0002 aplicadas; 12 orientadores com "sim" inseridos (estado `aberto` = null = "A confirmar"). Testado: o público não lê e-mails nem pedidos.
+- `site/`: site público estático (lista, filtros, detalhe, avisos, privacidade, termos). Pedidos desligados (`pedidosAtivos:false` em `site/config.js`) até existir a área do orientador.
+- Aviso de segurança do Supabase sobre `email_do_orientador`: intencional (só devolve e-mail se o orientador autorizou).
 
 ## Ficheiros
 - `prototipo/Main.dc.html`, `supabase/migrations/0001_esquema_inicial.sql`, `legal/politica-de-privacidade.md`, `legal/termos-de-utilizacao.md`.
@@ -28,7 +30,7 @@ App e site que liga psicólogos/as júnior (APJ) a orientadores/as e entidades c
 - Carla Sousa sem "sim" literal; Rita Silva (e-mail devolveu); Roberta e Ana Paula não confirmaram.
 
 ## Próximos passos
-1. Aprovar e aplicar a migração no Supabase; correr os avisos de segurança.
-2. Construir a versão real (Lovable ou Next.js + Supabase): formulário de pedido, login do/a orientador/a com limite de tentativas, notificações pedidas só depois de experimentarem.
+1. Publicar `site/` (Vercel: importar o repositório, `vercel.json` já pronto) e ligar o domínio.
+2. Área do orientador com login em cookies HttpOnly (Next.js + @supabase/ssr; um site estático guardaria o token no localStorage), limite de tentativas, pedidos aceitar/recusar, perguntar vagas a cada aceitar/remover, foto opcional; depois pôr `pedidosAtivos:true`.
 3. Os 5 testes (toque duplo, erros em toasts, teclado, claro/escuro, botão voltar).
 4. Convidar os orientadores que disseram "sim" a confirmar o perfil e o e-mail.

@@ -1,4 +1,4 @@
-# Handoff — Cédula Aberta (1 dez 2026)
+# Handoff — Rumo Júnior (1 dez 2026)
 
 ## Objetivo
 App e site que liga psicólogos/as júnior (APJ) a orientadores/as e entidades com vaga, com filtros, estado com vaga / sem vaga, pedidos e área pessoal do/a orientador/a.
@@ -25,7 +25,7 @@ App e site que liga psicólogos/as júnior (APJ) a orientadores/as e entidades c
 
 ## Por preencher
 - [EMAIL DE CONTACTO] nos dois textos legais; serviço de alojamento do site.
-- Verificar o nome "Cédula Aberta" (dns.pt, INPI, TMview, Instagram, LinkedIn).
+- Verificar o nome "Rumo Júnior" (dns.pt, INPI, TMview, Instagram, LinkedIn).
 - "Com vaga / sem vaga" de cada orientador/a é dedução minha: devem confirmar eles.
 - Carla Sousa sem "sim" literal; Rita Silva (e-mail devolveu); Roberta e Ana Paula não confirmaram.
 

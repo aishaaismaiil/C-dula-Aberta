@@ -26,7 +26,7 @@ function render(){
 }
 function detail(o){
   const mail=el('span',{style:'font-weight:600'},'—');
-  fetch(C.url+'/rest/v1/rpc/email_do_orientador',{method:'POST',headers:H,body:JSON.stringify({p_id:o.id})}).then(r=>r.json()).then(v=>{if(typeof v==='string'&&v){mail.replaceChildren(el('a',{href:'mailto:'+v},v))}else mail.textContent='Contacta através da Cédula Aberta'}).catch(()=>{mail.textContent='Contacta através da Cédula Aberta'});
+  fetch(C.url+'/rest/v1/rpc/email_do_orientador',{method:'POST',headers:H,body:JSON.stringify({p_id:o.id})}).then(r=>r.json()).then(v=>{if(typeof v==='string'&&v){mail.replaceChildren(el('a',{href:'mailto:'+v},v))}else mail.textContent='Contacta através da Rumo Júnior'}).catch(()=>{mail.textContent='Contacta através da Rumo Júnior'});
   const vagas=o.aberto===true?(o.sem_numero_fixo?'Aberto a novos pedidos':(o.vagas!=null?o.vagas+' disponível(is)':'Aberto a novos pedidos')):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
   const left=el('div',{},el('h3',{},'Sobre '+o.nome),el('p',{},el('b',{},'Zona: '),o.cidade||'A confirmar'),el('p',{},el('b',{},'Área: '),o.area||'A confirmar'),el('p',{},el('b',{},'Vagas: '),vagas),el('p',{style:'margin-top:14px;color:var(--ink2)'},'E-mail: ',mail));
   const right=el('div',{});
@@ -39,7 +39,7 @@ function pedidoForm(o){
     el('label',{for:'pn'},'O teu nome'),el('input',{id:'pn',type:'text',autocomplete:'name',maxlength:'120',required:''}),
     el('label',{for:'pe'},'O teu e-mail'),el('input',{id:'pe',type:'email',autocomplete:'email',maxlength:'254',required:''}),
     el('label',{for:'pm'},'Mensagem (opcional)'),el('textarea',{id:'pm',rows:'4',maxlength:'1000'}),
-    el('label',{class:'check'},el('input',{id:'pc',type:'checkbox'}),el('span',{},'Aceito que a Cédula Aberta envie estes dados a '+o.nome+' e os guarde até 12 meses. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
+    el('label',{class:'check'},el('input',{id:'pc',type:'checkbox'}),el('span',{},'Aceito que a Rumo Júnior envie estes dados a '+o.nome+' e os guarde até 12 meses. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
     el('button',{class:'btn',type:'submit'},'Enviar pedido'));
   f.addEventListener('submit',async ev=>{ev.preventDefault();const b=f.querySelector('button');if(b.disabled)return;
     const n=f.pn.value.trim(),e=f.pe.value.trim();

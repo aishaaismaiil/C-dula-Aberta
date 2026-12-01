@@ -1,4 +1,4 @@
--- Cédula Aberta: esquema inicial (RLS ativo em todas as tabelas)
+-- Rumo Júnior: esquema inicial (RLS ativo em todas as tabelas)
 
 create table public.orientadores (
   id uuid primary key default gen_random_uuid(),

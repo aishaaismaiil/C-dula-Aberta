@@ -1,10 +1,10 @@
-# Política de Privacidade — Cédula Aberta
+# Política de Privacidade — Rumo Júnior
 
 Última atualização: 1 de dezembro de 2026
 *Rascunho. Não é aconselhamento jurídico: deve ser revisto antes do lançamento.*
 
 ## 1. Quem somos
-A Cédula Aberta é um projeto independente de Aisha Ismail, estudante de Psicologia. **Não é da Ordem dos Psicólogos Portugueses (OPP)** nem tem qualquer ligação oficial a ela. A Cédula Aberta liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga.
+A Rumo Júnior é um projeto independente de Aisha Ismail, estudante de Psicologia. **Não é da Ordem dos Psicólogos Portugueses (OPP)** nem tem qualquer ligação oficial a ela. A Rumo Júnior liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga.
 
 Responsável pelo tratamento: Aisha Ismail. Contacto para qualquer questão de privacidade: **[EMAIL DE CONTACTO]**.
 

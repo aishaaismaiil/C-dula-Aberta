@@ -1,4 +1,4 @@
-# Cédula Aberta
+# Rumo Júnior
 
 Diretório gratuito que liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga. Projeto independente, sem ligação oficial à OPP.
 

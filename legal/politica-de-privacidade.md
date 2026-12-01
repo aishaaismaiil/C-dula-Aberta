@@ -4,7 +4,7 @@
 *Rascunho. Não é aconselhamento jurídico: deve ser revisto antes do lançamento.*
 
 ## 1. Quem somos
-A Rumo Júnior é um projeto independente de Aisha Ismail, estudante de Psicologia. **Não é da Ordem dos Psicólogos Portugueses (OPP)** nem tem qualquer ligação oficial a ela. A Rumo Júnior liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga.
+O Rumo Júnior é um projeto independente de Aisha Ismail, estudante de Psicologia. **Não é da Ordem dos Psicólogos Portugueses (OPP)** nem tem qualquer ligação oficial a ela. O Rumo Júnior liga psicólogos/as em Ano Profissional Júnior (APJ) a orientadores/as e entidades com vaga.
 
 Responsável pelo tratamento: Aisha Ismail. Contacto para qualquer questão de privacidade: **[EMAIL DE CONTACTO]**.
 

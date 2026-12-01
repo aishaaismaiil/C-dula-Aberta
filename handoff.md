@@ -4,7 +4,7 @@
 App e site que liga psicólogos/as júnior (APJ) a orientadores/as e entidades com vaga, com filtros, estado com vaga / sem vaga, pedidos e área pessoal do/a orientador/a.
 
 ## Estado atual
-- Protótipo de design publicado como artefacto (versão 1796079016-308b). Floresta e âmbar, fonte por defeito. 15 orientadores/as na lista (13 com "sim" claro + Diana e Carla com condição).
+- Protótipo de design publicado como artefacto (versão 1796079016-308b). Terracota e marinho, fonte por defeito. 15 orientadores/as na lista (13 com "sim" claro + Diana e Carla com condição).
 - Repositório GitHub: aishaaismaiil/C-dula-Aberta (agora com protótipo, esquema SQL, textos legais).
 - Supabase "Cedula aberta" (ref zdochnihovnbfivylutv, eu-west-1): migrações 0001 e 0002 aplicadas; 12 orientadores com "sim" inseridos (estado `aberto` = null = "A confirmar"). Testado: o público não lê e-mails nem pedidos.
 - `site/`: site público estático (lista, filtros, detalhe, avisos, privacidade, termos). Pedidos desligados (`pedidosAtivos:false` em `site/config.js`) até existir a área do orientador.

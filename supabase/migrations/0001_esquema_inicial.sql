@@ -7,7 +7,7 @@ create table public.orientadores (
   cidade text check (char_length(cidade) <= 120),
   zonas text[] not null default '{}',
   area text check (char_length(area) <= 80),
-  aberto boolean not null default false,
+  aberto boolean,
   vagas integer check (vagas is null or vagas between 0 and 20),
   sem_numero_fixo boolean not null default false,
   mostrar_email boolean not null default false,

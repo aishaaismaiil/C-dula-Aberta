@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cédula Aberta — encontra orientador para o APJ</title>
+<meta name="description" content="Diretório gratuito de orientadores do Ano Profissional Júnior, com estado de vaga atualizado pelos próprios orientadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="#topo" aria-label="Cédula Aberta, início">
+<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#3B1020"/><path d="M24.5 11.2A9.6 9.6 0 1 0 24.5 24.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="27" cy="18" r="2.8" fill="#E3B04B"/></svg>Cédula Aberta</a>
+<nav><a href="#lista">A lista</a><a href="#dados">Os teus dados</a><a class="btn ghost" href="orientadores.html">Sou orientador/a</a></nav>
+</div></header>
+<main>
+<section class="hero" id="topo"><div class="wrap"><div class="glass">
+<p class="eyebrow">Ano Profissional Júnior</p>
+<h1>Encontra orientador para o APJ.</h1>
+<p class="lead">Vê quem tem vaga, na tua zona. Cada orientador atualiza o seu próprio estado.</p>
+<div class="cta"><a class="btn" href="#lista">Ver orientadores</a><span class="pill"><span class="dot" aria-hidden="true"></span><span><span id="count">0</span> com vaga agora</span></span></div>
+</div></div></section>
+<section class="list" id="lista"><div class="wrap">
+<h2>Orientadores</h2>
+<p class="sub">Só aparecem orientadores que confirmaram que querem estar aqui. Se preferires sair, escreve para [EMAIL DE CONTACTO] e retiramos.</p>
+<div class="filters" role="group" aria-label="Filtrar por zona"><b>Zona</b><span id="zonas" style="display:contents"></span></div>
+<div class="table"><div class="row head"><span>Orientador/a</span><span>Zona</span><span>Área</span><span>Estado</span><span></span></div><div id="rows" aria-live="polite"><div class="row">A carregar…</div></div></div>
+</div></section>
+<section class="aviso" id="aviso"><div class="wrap">
+<h2>Quero ser avisado/a quando houver novidades</h2>
+<p class="sub">Só enviamos esse aviso. Sem newsletter.</p>
+<form id="aviso-form" novalidate>
+<label for="ae">O teu e-mail</label><input id="ae" name="ae" type="email" autocomplete="email" maxlength="254" required>
+<label for="ap">Sou</label>
+<select id="ap" name="ap" style="width:100%;min-height:48px;padding:0 12px;border-radius:8px;border:1px solid #A08B7B;margin-bottom:14px;font-size:17px"><option value="junior">Psicólogo/a júnior</option><option value="orientador">Orientador/a</option><option value="entidade">Entidade</option></select>
+<label class="check"><input id="ac" name="ac" type="checkbox"><span>Aceito que guardem o meu e-mail até 12 meses, só para este aviso. <a href="privacidade.html" style="color:#fff">Política de privacidade</a></span></label>
+<button class="btn" type="submit">Avisem-me</button>
+</form></div></section>
+</main>
+<footer id="dados"><div class="wrap cols">
+<div><h3>Os teus dados</h3><p>Guardamos só o necessário e até 12 meses. Podes pedir para apagar a qualquer momento. <a href="privacidade.html">Ler a política</a>.</p></div>
+<div><h3>Independência</h3><p>A Cédula Aberta não é da Ordem dos Psicólogos Portugueses nem tem qualquer ligação a ela. Para informação sobre o APJ, consulta sempre a OPP.</p></div>
+<div><h3>Regras</h3><p><a href="termos.html">Termos de utilização</a> · Sem comissões, sem anúncios.</p></div>
+</div></footer>
+<div id="toast" role="status"></div>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>

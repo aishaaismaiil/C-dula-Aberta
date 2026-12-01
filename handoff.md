@@ -11,7 +11,7 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 - Textos legais atualizados (júniores, cookies, dados de segurança, origem dos dados dos orientadores) e HTML regenerado com `python3 scripts/gerar_legal.py`.
 
 ## Por fazer antes do lançamento
-1. **E-mails dos orientadores na tabela `orientadores`** (coluna `email`): só Tânia (consultoriotaniapires@gmail.com) e Filipa (filipadiaswork@gmail.com) estão confirmados. Sem e-mail, o orientador não consegue criar conta.
+1. ~~E-mails dos orientadores~~ **Feito (1 dez, tarde)**: os 12 orientadores têm o e-mail guardado na coluna `email` (copiado do remetente das respostas, nunca das pré-visualizações de pesquisa do Gmail, que retiram os pontos dos endereços). `mostrar_email` está a `false` em todos. Faltam Diana Couto (diana.a.couto@hotmail.com) e Carla Sousa (carlagoncalvesesousa@gmail.com) até confirmarem.
 2. Supabase → Authentication: manter "Confirm email" ligado, palavra-passe mínima 10, Site URL = domínio final, **SMTP próprio** (Resend ou Gmail) para os e-mails de confirmação/recuperação, e acrescentar o domínio aos Redirect URLs.
 3. Vercel: importar o repositório (`vercel.json` já define `site/` e cabeçalhos; `api/` funciona na raiz). Ligar domínio.
 4. Autorizar a migração 0005 (limpeza diária).

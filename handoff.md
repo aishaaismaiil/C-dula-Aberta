@@ -33,3 +33,9 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 - Confirmar que https://rumojunior.com abre; testar registo de um orientador ponta a ponta; só depois convidar orientadores e acrescentar o link aos 3 rascunhos de Gmail.
 - Atualizar a política de privacidade/termos com o domínio final se mencionarem o endereço.
 - Ficha do orientador e conta de júnior: desenhar ecrãs para aprovação antes de código.
+
+
+## 2 dez 2026 (noite)
+- Segurança: migração 0006 aplicada (criar_perfil_junior fechada; pode_registar e registar_tentativa com teto global). Ao abrir o fluxo de júnior, voltar a dar `grant execute` (ver comentário na migração).
+- Privacidade: Brevo e Porkbun nomeados; INPI verificado pela Aisha; termos atualizados.
+- Pendente: ligar 'leaked password protection' no Supabase; confirmar que rumojunior.com abre; juntar link e frase do spam aos 3 rascunhos; só publicar orientadores que responderam que sim.

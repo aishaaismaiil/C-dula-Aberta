@@ -49,7 +49,7 @@ function registo(){
     const r=await api('registo','POST',{email,password});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar a conta.');
     entrar(r.d.mensagem)})});
-  set(el('h1',{},'Criar conta'),el('p',{class:'sub'},'Só funciona com o e-mail em que confirmaste que querias estar no Rumo Júnior.'),
+  set(el('h1',{},'Criar conta'),el('p',{class:'sub'},'Só funciona com o e-mail em que confirmaste que querias estar no Rumo Júnior.'),el('p',{class:'hint'},'Vamos enviar-te um e-mail de ola@rumojunior.com. Se não o vires em poucos minutos, procura no spam e marca "Não é spam".'),
     el('div',{class:'panel'},f,el('p',{},el('button',{class:'linkbtn',type:'button',onclick:()=>entrar()},'Já tenho conta'))));
 }
 function recuperar(){

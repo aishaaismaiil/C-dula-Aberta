@@ -12,8 +12,8 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 
 ## Por fazer antes do lançamento
 1. ~~E-mails dos orientadores~~ **Feito (1 dez, tarde)**: os 12 orientadores têm o e-mail guardado na coluna `email` (copiado do remetente das respostas, nunca das pré-visualizações de pesquisa do Gmail, que retiram os pontos dos endereços). `mostrar_email` está a `false` em todos. Faltam Diana Couto (diana.a.couto@hotmail.com) e Carla Sousa (carlagoncalvesesousa@gmail.com) até confirmarem.
-2. Supabase → Authentication: manter "Confirm email" ligado, palavra-passe mínima 10, Site URL = domínio final, **SMTP próprio** (Resend ou Gmail) para os e-mails de confirmação/recuperação, e acrescentar o domínio aos Redirect URLs.
-3. Vercel: importar o repositório (`vercel.json` já define `site/` e cabeçalhos; `api/` funciona na raiz). Ligar domínio.
+2. Supabase → Authentication (Site URL e Redirect URLs já feitos; falta SMTP): manter "Confirm email" ligado, palavra-passe mínima 10, Site URL = domínio final, **SMTP próprio** (Resend ou Gmail) para os e-mails de confirmação/recuperação, e acrescentar o domínio aos Redirect URLs.
+3. ~~Vercel + domínio~~ **Feito (2 dez)**: site em https://rumo-junior.vercel.app; domínio **rumojunior.com** comprado no Porkbun (a Aisha), adicionado ao projeto Vercel (com www → apex) e DNS no Porkbun (A 216.198.79.1 + CNAME www); Vercel confirma configuração válida. Redirect URLs/Site URL do Supabase já atualizados pela Aisha para o domínio novo (mantidos os do vercel.app).
 4. ~~Autorizar a migração 0005~~ Feito.
 5. Quando o primeiro orientador entrar: `pedidosAtivos:true` e `juniorAtivo:true` em `site/config.js`.
 6. Textos legais: alojamento (Vercel) já nomeado (1 dez, noite); falta rever. Verificar a marca "Rumo Júnior" (INPI, dns.pt, TMview, redes).
@@ -25,3 +25,11 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 
 ## Contactos e divulgação
 - Mensagens (e-mail/LinkedIn) para orientadores e para júniores redigidas. Decisão da Aisha: contactar o PsiHubPT só depois de o site estar no ar, com e-mail transparente sobre a origem da lista de contactos. Sem receita por agora: lançar gratuito.
+
+
+## Próximo (2 dez, 17h)
+- Brevo: autenticar o domínio rumojunior.com (registos DKIM/código no DNS do Porkbun), criar remetente ola@rumojunior.com e chave SMTP nova (nunca no chat); ligar em Supabase → Authentication → SMTP (smtp-relay.brevo.com:587) e subir o limite de e-mails para ~100/h.
+- Porkbun tem reencaminhamento de e-mail (MX fwd1/fwd2): criar ola@rumojunior.com → rumojunior.pt@gmail.com.
+- Confirmar que https://rumojunior.com abre; testar registo de um orientador ponta a ponta; só depois convidar orientadores e acrescentar o link aos 3 rascunhos de Gmail.
+- Atualizar a política de privacidade/termos com o domínio final se mencionarem o endereço.
+- Ficha do orientador e conta de júnior: desenhar ecrãs para aprovação antes de código.

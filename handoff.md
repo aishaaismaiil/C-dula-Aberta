@@ -39,3 +39,11 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 - Segurança: migração 0006 aplicada (criar_perfil_junior fechada; pode_registar e registar_tentativa com teto global). Ao abrir o fluxo de júnior, voltar a dar `grant execute` (ver comentário na migração).
 - Privacidade: Brevo e Porkbun nomeados; INPI verificado pela Aisha; termos atualizados.
 - Pendente: ligar 'leaked password protection' no Supabase; confirmar que rumojunior.com abre; juntar link e frase do spam aos 3 rascunhos; só publicar orientadores que responderam que sim.
+
+## 3 dez 2026
+- Apagados linha de teste e utilizadora de teste. 16 orientadores ativos (nenhum com conta ligada ainda).
+- ligar_conta liga a conta ao orientador existente pelo e-mail (sem duplicados).
+- api/_aviso.js: aviso por e-mail ao júnior quando o pedido é aceite/recusado. Precisa de BREVO_API_KEY no Vercel (a Aisha adiciona).
+- 16 rascunhos Gmail para orientadores criados (não enviados).
+- Lista no telemóvel compactada (2 linhas por orientador, filtros numa linha com scroll).
+- Falta: leaked password protection no Supabase; abrir juniorAtivo/pedidosAtivos depois dos primeiros logins; atualizar os 3 rascunhos antigos.

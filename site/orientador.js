@@ -37,6 +37,19 @@ function entrar(msg){
       el('p',{},'Primeira vez? ',el('button',{class:'linkbtn',type:'button',onclick:registo},'Criar conta'))));
 }
 function registo(){
+  set(el('h1',{},'Antes de começar'),
+    el('p',{class:'sub'},'Para teres conta e apareceres no Rumo Júnior, precisamos da tua autorização para tratar estes dados.'),
+    el('div',{class:'panel'},
+      el('ul',{class:'hint',style:'margin:0 0 14px;padding-left:20px;line-height:1.5'},
+        el('li',{},'Dados: nome, e-mail, cidade, zonas, área e se tens vagas.'),
+        el('li',{},'Quem vê: nome, cidade, zonas, área e vagas ficam públicos. O e-mail só aparece se o escolheres.'),
+        el('li',{},'Para quê: ligar psicólogos juniores a orientadores. Não vendemos dados nem há anúncios.'),
+        el('li',{},'Quanto tempo: enquanto tiveres perfil. Podes apagar tudo quando quiseres.')),
+      el('p',{class:'hint'},'Podes ler a ',el('a',{href:'privacidade.html'},'política de privacidade'),' completa. Se não aceitares, não guardamos nada.'),
+      el('button',{class:'btn',type:'button',style:'width:100%;margin-top:6px;text-align:center;justify-content:center',onclick:registoForm},'Aceito'),
+      el('button',{class:'btn ghost',type:'button',style:'width:100%;margin-top:10px;text-align:center;justify-content:center',onclick:()=>{entrar();toast('Sem problema. Não guardámos nada. Se mudares de ideias, podes voltar aqui.')}},'Não aceito')));
+}
+function registoForm(){
   const f=el('form',{novalidate:true},
     el('label',{for:'em'},'E-mail em que te contactámos'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
     el('label',{for:'pw'},'Escolhe uma palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'new-password',maxlength:'72',required:true}),

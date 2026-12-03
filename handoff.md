@@ -47,3 +47,11 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 - 16 rascunhos Gmail para orientadores criados (não enviados).
 - Lista no telemóvel compactada (2 linhas por orientador, filtros numa linha com scroll).
 - Falta: leaked password protection no Supabase; abrir juniorAtivo/pedidosAtivos depois dos primeiros logins; atualizar os 3 rascunhos antigos.
+
+## 3 dez 2026 (tarde) — modelo de receita e e-mails a clínicas
+- Decisão: gratuito para júniores e orientadores (o que já existe não passa a ser pago); dinheiro, se vier, de entidades com aviso de 30 dias. Sem comissões por orientação (não verificável, implica intermediar pagamentos). Termos e rodapé atualizados.
+- Ecrã de consentimento RGPD antes do registo de orientadores (já em produção).
+- 8 rascunhos Gmail para clínicas de todo o país (Barcelos, Portimão, Maia, Aveiro, Viana do Castelo x2, Ponte de Lima, Luso), não enviados; texto diz que o envio de pedidos pelos júniores abre "em breve".
+- Conta da Thaysa Araujo confirmada à mão (Hotmail aceitou o e-mail mas ficou retido). Pedro Taborda ainda não criou conta.
+- Antes de abrir júniores: medir 6–8 semanas, limite de 3 pedidos pendentes, 10 conversas com pessoas reais, consultar INPI e contabilista.
+- Por fazer (Aisha): BREVO_API_KEY na Vercel, proteção de passwords comprometidas no Supabase, SPF/DKIM/DMARC no Brevo.

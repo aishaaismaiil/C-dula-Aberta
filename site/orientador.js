@@ -82,23 +82,71 @@ function novaPassword(){
 
 /* ---------- Área pessoal ---------- */
 function fichaForm(){
-  const ZN=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
-  const zs=el('div',{role:'group','aria-label':'Zonas onde orientas'},...ZN.map(([k,l])=>el('label',{class:'check',style:'margin:0 14px 0 0'},el('input',{type:'checkbox',value:k}),' '+l)));
-  const ok=el('input',{id:'fc',type:'checkbox'});
-  const f=el('form',{novalidate:true},
-    el('label',{for:'fn'},'Nome'),el('input',{id:'fn',maxlength:'120',autocomplete:'name',required:true}),
-    el('label',{for:'fcid'},'Cidade'),el('input',{id:'fcid',maxlength:'120',autocomplete:'address-level2'}),
-    el('p',{style:'margin:14px 0 6px;font-weight:600'},'Zonas onde orientas'),zs,
-    el('label',{for:'fa'},'Área (opcional)'),el('input',{id:'fa',maxlength:'80',placeholder:'Ex.: Clínica, Escolar, Organizacional'}),
-    el('label',{class:'check',style:'margin-top:14px'},ok,' Aceito que o meu nome, cidade, zonas, área e vagas apareçam no diretório público. O e-mail só aparece se o escolheres.'),
-    el('button',{class:'btn',type:'submit',style:'margin-top:14px'},'Criar o meu perfil'));
+  const DIST=Object.keys(LOCAIS);
+  const dsel=new Set(),lsel=[];
+  const hint=(t)=>el('p',{class:'hint',style:'margin:-6px 0 14px'},t);
+  // Distritos: botões que se ligam/desligam
+  const dbox=el('div',{role:'group','aria-label':'Distritos onde orientas',style:'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px'});
+  DIST.forEach(d=>{const b=el('button',{type:'button',class:'chip','aria-pressed':'false'},d);
+    b.addEventListener('click',()=>{dsel.has(d)?dsel.delete(d):dsel.add(d);b.setAttribute('aria-pressed',String(dsel.has(d)));lista()});dbox.append(b)});
+  // Localidades: pesquisa dentro das opções + texto livre
+  const busca=el('input',{type:'text',id:'fl',placeholder:'Pesquisa ou escreve a localidade',autocomplete:'off',maxlength:'60',style:'margin-bottom:8px'});
+  const res=el('div',{role:'listbox','aria-label':'Localidades',style:'max-height:210px;overflow:auto;border:1px solid var(--mb);border-radius:8px;margin-bottom:8px'});
+  const chosen=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px'});
+  const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const pintar=()=>{chosen.replaceChildren(...lsel.map(n=>{const c=el('button',{type:'button',class:'chip','aria-pressed':'true','aria-label':'Remover '+n},n+' ×');c.addEventListener('click',()=>{lsel.splice(lsel.indexOf(n),1);pintar();lista()});return c}))};
+  const juntar=n=>{n=n.trim();if(n&&!lsel.some(x=>norm(x)===norm(n))){lsel.push(n);pintar()}busca.value='';lista()};
+  function lista(){
+    const q=norm(busca.value.trim());
+    const ds=dsel.size?[...dsel]:DIST;
+    const itens=[];ds.forEach(d=>LOCAIS[d].forEach(n=>{if(!lsel.includes(n)&&(!q||norm(n).includes(q)))itens.push([n,d])}));
+    const rows=itens.slice(0,60).map(([n,d])=>{const b=el('button',{type:'button',role:'option',style:'display:flex;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink);text-align:left;align-items:center'},el('span',{},n),el('span',{class:'meta'},d));b.addEventListener('click',()=>juntar(n));return b});
+    const livre=busca.value.trim();
+    if(livre&&!itens.some(([n])=>norm(n)===q)){const b=el('button',{type:'button',style:'display:block;width:100%;min-height:44px;padding:0 14px;border:0;background:#fff;color:var(--cta);font-weight:600;text-align:left'},'Adicionar “'+livre+'”');b.addEventListener('click',()=>juntar(livre));rows.push(b)}
+    if(!rows.length)rows.push(el('p',{class:'hint',style:'padding:10px 14px;margin:0'},'Sem resultados. Escreve o nome e adiciona.'));
+    res.replaceChildren(...rows);
+  }
+  busca.addEventListener('input',lista);
+  busca.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(busca.value.trim())juntar(busca.value)}});
+  // Vagas: interruptor; só mostra o número quando está ligado
+  let vagas=1;
+  const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':'false'},'Sem vaga');
+  const out=el('output',{'aria-live':'polite'},'1');
+  const menos=el('button',{type:'button','aria-label':'Menos uma vaga'},'−'),mais=el('button',{type:'button','aria-label':'Mais uma vaga'},'+');
+  const semFixo=el('input',{type:'checkbox',id:'fsf'});
+  const upd=()=>{out.textContent=String(vagas);menos.disabled=vagas<=1;mais.disabled=vagas>=20};
+  menos.addEventListener('click',()=>{if(vagas>1){vagas--;upd()}});mais.addEventListener('click',()=>{if(vagas<20){vagas++;upd()}});
+  const num=el('div',{style:'margin-top:10px'},el('p',{style:'margin:0;font-weight:600'},'Quantas vagas?'),
+    el('div',{class:'stepper',id:'stp'},menos,out,mais),
+    el('label',{class:'check',style:'margin-top:8px'},semFixo,' Não tenho um número fixo'));
+  num.hidden=true;
+  semFixo.addEventListener('change',()=>{num.querySelector('#stp').hidden=semFixo.checked});
+  sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',String(on));sw.textContent=on?'Com vaga':'Sem vaga';num.hidden=!on});
+  upd();
+  const mostrar=el('input',{type:'checkbox',id:'fme'}),ok=el('input',{type:'checkbox',id:'fc'});
+  const dl=el('datalist',{id:'areas'},...['Psicologia Clínica e da Saúde','Psicologia Educacional','Psicologia do Trabalho e das Organizações','Psicologia Social e Comunitária','Psicologia Forense','Neuropsicologia'].map(a=>el('option',{value:a})));
+  const f=el('form',{novalidate:true,style:'max-width:620px'},
+    el('label',{for:'fn'},'Nome'),el('input',{type:'text',id:'fn',maxlength:'120',autocomplete:'name',required:true}),
+    el('p',{style:'margin:6px 0 8px;font-weight:600'},'Onde orientas?'),hint('Escolhe um ou mais distritos. Depois afina por localidade, se quiseres.'),dbox,
+    el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),busca,res,chosen,
+    el('label',{for:'fa'},'Área'),el('input',{type:'text',id:'fa',maxlength:'80',list:'areas',placeholder:'Escolhe ou escreve (opcional)'}),dl,
+    el('p',{style:'margin:14px 0 8px;font-weight:600'},'Tens vaga agora?'),sw,num,
+    el('label',{class:'check',style:'margin-top:22px'},mostrar,' Mostrar o meu e-mail no perfil público'),
+    el('label',{class:'check'},ok,' Aceito que o meu nome, localidades, área e vagas apareçam no diretório público.'),
+    el('button',{class:'btn',type:'submit',style:'margin-top:6px'},'Criar o meu perfil'));
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
     const nome=f.fn.value.trim();
     if(nome.length<2)return toast('Escreve o teu nome.');
+    if(!dsel.size&&!lsel.length)return toast('Escolhe pelo menos um distrito ou localidade.');
     if(!ok.checked)return toast('Precisamos da tua autorização para criar o perfil.');
-    const r=await api('criar-ficha','POST',{nome,cidade:f.fcid.value.trim(),area:f.fa.value.trim(),zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),consentimento:true});
+    const cidade=(lsel.length?lsel:[...dsel]).join(', ');
+    if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
+    const zonas=[...new Set([...dsel,...lsel.map(l=>DIST.find(d=>LOCAIS[d].includes(l)))].filter(Boolean).map(d=>ZONA_DE[d]).filter(Boolean))];
+    const aberto=sw.getAttribute('aria-checked')==='true';
+    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area:f.fa.value.trim(),aberto,vagas:aberto&&!semFixo.checked?vagas:null,sem_numero_fixo:aberto&&semFixo.checked,mostrar_email:mostrar.checked,consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
     toast('Perfil criado.');carregar()})});
+  lista();
   set(el('h1',{},'Cria o teu perfil'),el('p',{class:'sub'},'É isto que os psicólogos juniores vão ver. Podes mudar tudo depois.'),el('div',{class:'panel'},f,el('p',{class:'hint'},'Mais informação na ',el('a',{href:'privacidade.html'},'política de privacidade'),'.')));
 }
 async function carregar(){

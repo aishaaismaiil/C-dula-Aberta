@@ -87,7 +87,12 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'] }, C); assert.equal(s.statusCode, 400, 'sem consentimento');
   calls.length = 0;
   s = await run('criar-ficha', 'POST', { nome: 'Ana', cidade: 'Porto', zonas: ['N', 'XX'], consentimento: true }, C); assert.equal(s.statusCode, 200);
-  assert.deepEqual(JSON.parse(calls.find(c => c.url.includes('criar_perfil_orientador')).o.body).p_zonas, ['N'], 'zonas filtradas');
+  const cp = JSON.parse(calls.find(c => c.url.includes('criar_perfil_orientador')).o.body);
+  assert.deepEqual(cp.p_zonas, ['N'], 'zonas filtradas'); assert.equal(cp.p_aberto, false); assert.equal(cp.p_vagas, null);
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], consentimento: true, aberto: true }, C); assert.equal(s.statusCode, 400, 'com vaga exige número');
+  calls.length = 0;
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], consentimento: true, aberto: true, vagas: 3, mostrar_email: true }, C); assert.equal(s.statusCode, 200);
+  const c2 = JSON.parse(calls.find(c => c.url.includes('criar_perfil_orientador')).o.body); assert.equal(c2.p_vagas, 3); assert.equal(c2.p_mostrar_email, true);
 
   // logout limpa cookies
   s = await run('logout', 'POST', {}, C); assert(/Max-Age=0/.test(s.headers['Set-Cookie'][0]));

@@ -200,16 +200,16 @@ function fichaForm(){
   const hint=(t)=>el('p',{class:'hint',style:'margin:-6px 0 14px'},t);
   // Vagas: interruptor; só mostra o número quando está ligado
   let vagas=1;
-  const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':'false'},'Sem vaga');
+  const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':'false','aria-label':'Vaga'});
   const out=el('output',{'aria-live':'polite'},'1');
   const menos=el('button',{type:'button','aria-label':'Menos uma vaga'},'−'),mais=el('button',{type:'button','aria-label':'Mais uma vaga'},'+');
   const upd=()=>{out.textContent=String(vagas);menos.disabled=false;mais.disabled=vagas>=20};
-  const desligar=()=>{sw.setAttribute('aria-checked','false');sw.textContent='Sem vaga';num.hidden=true;vagas=1;upd()};
+  const desligar=()=>{sw.setAttribute('aria-checked','false');num.hidden=true;vagas=1;upd()};
   menos.addEventListener('click',()=>{if(vagas>1){vagas--;upd()}else desligar()});mais.addEventListener('click',()=>{if(vagas<20){vagas++;upd()}});
-  const num=el('div',{style:'margin-top:10px'},el('p',{style:'margin:0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 passas a “Sem vaga”)'),
+  const num=el('div',{style:'margin-top:10px'},el('p',{style:'margin:0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 o interruptor desliga)'),
     el('div',{class:'stepper',id:'stp'},menos,out,mais));
   num.hidden=true;
-  sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',String(on));sw.textContent=on?'Com vaga':'Sem vaga';num.hidden=!on});
+  sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',String(on));num.hidden=!on});
   upd();
   const mostrar=el('input',{type:'checkbox',id:'fme'}),ok=el('input',{type:'checkbox',id:'fc'});
   const dl=el('datalist',{id:'areas'},...['Psicologia Clínica e da Saúde','Psicologia Educacional','Psicologia do Trabalho e das Organizações','Psicologia Social e Comunitária','Psicologia Forense','Neuropsicologia'].map(a=>el('option',{value:a})));
@@ -219,7 +219,7 @@ function fichaForm(){
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),busca,res,chosen,
     el('label',{for:'fc2'},'Número da cédula profissional'),el('input',{type:'text',id:'fc2',maxlength:'30',inputmode:'text',autocomplete:'off',required:true,placeholder:'Ex.: 12345'}),hint('Não fica visível para ninguém. Serve só para confirmarmos que estás inscrito/a na Ordem dos Psicólogos, e apagamos o número depois de confirmado.'),
     el('label',{for:'fa'},'Área'),el('input',{type:'text',id:'fa',maxlength:'80',list:'areas',placeholder:'Escolhe ou escreve (opcional)'}),dl,
-    el('p',{style:'margin:14px 0 8px;font-weight:600'},'Tens vaga agora?'),sw,num,
+    el('p',{style:'margin:14px 0 8px;font-weight:600'},'Vaga'),sw,num,
     el('label',{class:'check',style:'margin-top:22px'},mostrar,' Mostrar o meu e-mail no perfil público'),
     el('label',{class:'check'},ok,' Aceito que o meu nome, localidades, área e vagas apareçam no diretório público.'),
     el('button',{class:'btn',type:'submit',style:'margin-top:6px'},'Criar o meu perfil'));
@@ -295,16 +295,16 @@ function previewPerfil(){
 }
 function painelEstado(){
   const on=perfil.aberto===true;
-  const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':String(on)},on?'Com vaga':'Sem vaga');
+  const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':String(on),'aria-label':'Vaga'});
   sw.addEventListener('click',()=>once(sw,async()=>{
     const c={aberto:!on};if(!on){c.vagas=perfil.vagas>=1?perfil.vagas:1;c.sem_numero_fixo=false}
     if(await guardar(c)){await depoisDeAtualizar();vista()}}));
   const p=el('div',{class:'panel'},
-    el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Tens vaga agora?'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Neste momento aparece “A confirmar”.':'É isto que os juniores veem.')),sw));
+    el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Vaga'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Liga o interruptor se tens vaga. Neste momento aparece “A confirmar”.':on?'Ligado: os juniores veem que tens vaga.':'Desligado: aparece “Sem vaga”.')),sw));
   if(on){
     if(perfil.sem_numero_fixo||!(perfil.vagas>=1)){perfil.vagas=1;perfil.sem_numero_fixo=false;api('perfil','POST',{vagas:1,sem_numero_fixo:false})}
     p.append(el('div',{},
-      el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 passas a “Sem vaga”)'),
+      el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 o interruptor desliga)'),
       stepper(perfil.vagas,async v=>{if(await guardar({vagas:v}))await depoisDeAtualizar()},async()=>{if(await guardar({aberto:false})){await depoisDeAtualizar();vista()}})));
   }
   p.append(el('details',{open:true},el('summary',{},'Mais opções'),

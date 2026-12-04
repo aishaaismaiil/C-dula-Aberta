@@ -69,7 +69,8 @@ function abrirEditar(){
 }
 function abrirDefinicoes(){
   const avisos=el('input',{type:'checkbox',id:'eav'});avisos.checked=perfil.avisos_email===true;
-  avisos.addEventListener('change',()=>once(avisos,async()=>{if(!(await guardar({avisos_email:avisos.checked})))avisos.checked=!avisos.checked}));
+  const gd=el('button',{class:'btn',type:'button'},'Guardar alterações');
+  gd.addEventListener('click',()=>once(gd,async()=>{if(await guardar({avisos_email:avisos.checked})){d.close()}}));
   const pw=el('button',{class:'btn ghost',type:'button'},'Mudar a palavra-passe');
   pw.addEventListener('click',()=>once(pw,async()=>{
     const r=await api('recuperar','POST',{email:perfil.email});
@@ -80,7 +81,7 @@ function abrirDefinicoes(){
     el('p',{style:'margin:18px 0 8px;font-weight:600'},'Conta'),
     el('p',{class:'hint',style:'margin:0 0 10px'},'E-mail de acesso: '+(perfil.email||'')),pw,
     el('p',{class:'hint',style:'margin:18px 0 0'},'Para apagar o teu perfil e a tua conta, escreve para ',el('a',{href:'mailto:rumojunior.pt@gmail.com?subject=Apagar%20o%20meu%20perfil'},'rumojunior.pt@gmail.com'),'. ',el('a',{href:'privacidade.html'},'Privacidade'),' · ',el('a',{href:'termos.html'},'Termos')),
-    el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
+    el('div',{class:'actions',style:'margin-top:16px'},gd,el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
 }
 function abrirPerfil(){
@@ -294,23 +295,24 @@ function previewPerfil(){
       el('p',{style:'margin:0;color:var(--ink2)'},'E-mail: ',o.mostrar_email?el('b',{},o.email||''):'não aparece (só os pedidos chegam até ti)')));
 }
 function painelEstado(){
-  const on=perfil.aberto===true;
-  const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':String(on),'aria-label':'Vaga'});
-  sw.addEventListener('click',()=>once(sw,async()=>{
-    const c={aberto:!on};if(!on){c.vagas=perfil.vagas>=1?perfil.vagas:1;c.sem_numero_fixo=false}
+  // Tudo é rascunho até carregar em “Guardar alterações”.
+  const dr={on:perfil.aberto===true,vagas:perfil.vagas>=1?perfil.vagas:1,email:!!perfil.mostrar_email};
+  const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':String(dr.on),'aria-label':'Vaga'});
+  const num=el('div',{},el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 o interruptor desliga)'),
+    stepper(dr.vagas,v=>{dr.vagas=v},()=>{dr.on=false;mostra()}));
+  const mostra=()=>{sw.setAttribute('aria-checked',String(dr.on));num.hidden=!dr.on};
+  sw.addEventListener('click',()=>{dr.on=!dr.on;if(dr.on&&dr.vagas<1)dr.vagas=1;mostra()});
+  const em=el('input',{type:'checkbox'});em.checked=dr.email;em.addEventListener('change',()=>{dr.email=em.checked});
+  const gb=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Guardar alterações');
+  gb.addEventListener('click',()=>once(gb,async()=>{
+    const c={aberto:dr.on,mostrar_email:dr.email};if(dr.on){c.vagas=dr.vagas;c.sem_numero_fixo=false}
     if(await guardar(c)){await depoisDeAtualizar();vista()}}));
   const p=el('div',{class:'panel'},
-    el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Vaga'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Liga o interruptor se tens vaga. Neste momento aparece “A confirmar”.':on?'Ligado: os juniores veem que tens vaga.':'Desligado: aparece “Sem vaga”.')),sw));
-  if(on){
-    if(perfil.sem_numero_fixo||!(perfil.vagas>=1)){perfil.vagas=1;perfil.sem_numero_fixo=false;api('perfil','POST',{vagas:1,sem_numero_fixo:false})}
-    p.append(el('div',{},
-      el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 o interruptor desliga)'),
-      stepper(perfil.vagas,async v=>{if(await guardar({vagas:v}))await depoisDeAtualizar()},async()=>{if(await guardar({aberto:false})){await depoisDeAtualizar();vista()}})));
-  }
+    el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Vaga'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Liga o interruptor se tens vaga. Neste momento aparece “A confirmar”.':'Liga se tens vaga, desliga se não tens. Só conta depois de guardares.')),sw),num);
+  mostra();
   p.append(el('details',{open:true},el('summary',{},'Mais opções'),
-    el('label',{class:'check'},(()=>{const c=el('input',{type:'checkbox'});c.checked=!!perfil.mostrar_email;c.addEventListener('change',()=>once(c,async()=>{if(!(await guardar({mostrar_email:c.checked})))c.checked=!c.checked}));return c})(),
-      el('span',{},'Mostrar o meu e-mail no meu perfil público')),
-    el('p',{class:'hint'},'Por defeito o e-mail não aparece. Só os pedidos feitos pelo Rumo Júnior chegam até ti.')));
+    el('label',{class:'check'},em,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
+    el('p',{class:'hint'},'Por defeito o e-mail não aparece. Só os pedidos feitos pelo Rumo Júnior chegam até ti.')),gb);
   return p;
 }
 // Pergunta sobre avisos só depois de a pessoa ter atualizado o estado pela primeira vez.
@@ -331,12 +333,15 @@ async function depoisDeAtualizar(){
 }
 function perguntaVagas(){
   return new Promise(res=>{
-    let v=perfil.vagas==null?1:perfil.vagas;
+    let v=perfil.vagas>=1?perfil.vagas:1,off=false;
+    const fim=()=>{d.close();d.remove();res()};
+    const g=el('button',{class:'btn',type:'button'},'Guardar alterações');
+    g.addEventListener('click',()=>once(g,async()=>{const c=off?{aberto:false}:{vagas:v};if(perfil.aberto===true&&await guardar(c))fim()}));
     const d=el('dialog',{'aria-labelledby':'dv'},el('h2',{id:'dv',style:'margin-top:0'},'Atualizar as tuas vagas?'),
-      perfil.aberto===true?stepper(perfil.vagas,async n=>{v=n;await guardar({vagas:n})},async()=>{if(await guardar({aberto:false})){d.close();d.remove();res()}}):el('p',{},'Se alguma coisa mudou, atualiza o teu estado em “O meu estado”.'),
-      el('div',{class:'actions'},el('button',{class:'btn',type:'button'},'Feito')));
+      perfil.aberto===true?stepper(v,n=>{v=n},()=>{off=true;g.textContent='Guardar: sem vaga'}):el('p',{},'Se alguma coisa mudou, atualiza o teu estado em “O meu estado”.'),
+      el('div',{class:'actions'},perfil.aberto===true?g:'',el('button',{class:'btn ghost',type:'button',id:'nd'},perfil.aberto===true?'Agora não':'Fechar')));
     document.body.append(d);d.showModal();
-    d.querySelector('.actions button').addEventListener('click',()=>{d.close();d.remove();res()});
+    d.querySelector('#nd').addEventListener('click',fim);
   });
 }
 function painelPedidos(onDone){

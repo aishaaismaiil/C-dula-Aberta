@@ -11,7 +11,16 @@ function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k i
 // Evita ação repetida por toque duplo.
 async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}}
 let eu=null,pedidos=[];
-const pend=()=>pedidos.filter(p=>p.estado==='pendente').length;
+const pend=()=>pedidos.filter(p=>p.estado==='pendente'||(p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null)).length;
+function abrirConversa(p){
+  const chat=window.RJChat.montar({modo:'orientador',aviso:m=>erro('rj-dmsg',m),
+    carregar:()=>get('pedidos?id='+p.id).then(d=>d?{ok:true,d}:{ok:false,d:{}}),enviar:t=>post('pedidos',{id:p.id,texto:t}),partilhar:v=>post('pedidos',{id:p.id,partilhar:v})});
+  const d=el('dialog',{'aria-labelledby':'dcv',style:'max-width:560px'},el('h2',{id:'dcv',style:'margin-top:0'},'Conversa com '+p.nome_junior),chat.raiz,
+    el('div',{class:'actions',style:'margin-top:12px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
+  document.body.append(d);d.showModal();
+  d.addEventListener('close',async()=>{chat.destruir();d.remove();const a=await get('pedidos');if(a&&a.pedidos)pedidos=a.pedidos;badges()});
+  chat.atualizar();
+}
 const nots=()=>{const n=[];const k=pend();
   if(k)n.push({t:k===1?'Tens 1 pedido por responder.':'Tens '+k+' pedidos por responder.',b:'Ver pedidos',f:abrirMensagens});
   if(eu.perfil.aberto==null)n.push({t:'Ainda não indicaste se tens vaga. Neste momento a tua ficha aparece como “A confirmar”.',b:'Atualizar estado',href:'orientadores.html'});
@@ -40,11 +49,14 @@ function abrirMensagens(){
       badges();abrirMensagens();
     };
     const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
+    const abrir=el('button',{class:'btn',type:'button'},'Abrir conversa');
+    abrir.addEventListener('click',()=>{const d0=document.getElementById('rj-dmsg');if(d0)d0.close();abrirConversa(p)});
+    const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null;
     box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
       el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
       p.mensagem?el('p',{},p.mensagem):null,
-      p.estado==='pendente'?el('div',{class:'actions'},mk('Aceitar','aceite'),mk('Recusar','recusado','ghost')):
-      el('div',{},el('span',{class:'tag'},'Aceite'),el('p',{style:'margin-top:8px'},'Contacto: ',el('a',{href:'mailto:'+p.email_junior},p.email_junior)),el('div',{class:'actions'},mk('Remover','removido','ghost')))));
+      p.estado==='pendente'?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Nova'):decide?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Decide o e-mail'):el('span',{class:'tag'},'Em conversa'),
+      el('div',{class:'actions',style:'margin-top:8px'},abrir,p.estado==='pendente'?mk('Recusar','recusado','ghost'):mk('Remover','removido','ghost'))));
   });
   janela('rj-dmsg','Pedidos',box);
 }

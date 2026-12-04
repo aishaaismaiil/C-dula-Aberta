@@ -35,20 +35,26 @@ function detail(o){
   return el('div',{class:'detail'},left,right)
 }
 function pedidoForm(o){
-  const f=el('form',{novalidate:''},el('h3',{},'Pedir orientação a '+o.nome),
+  const f=el('form',{novalidate:''},el('h3',{},'Falar com '+o.nome),
+    el('p',{class:'hint',style:'margin:0 0 12px'},'Abres uma conversa: podes enviar até 5 mensagens e '+o.nome+' também. Depois, '+o.nome+' decide se partilha o e-mail para continuarem por lá.'),
     el('label',{for:'pn'},'O teu nome'),el('input',{id:'pn',type:'text',autocomplete:'name',maxlength:'120',required:''}),
-    el('label',{for:'pe'},'O teu e-mail'),el('input',{id:'pe',type:'email',autocomplete:'email',maxlength:'254',required:''}),
-    el('label',{for:'pm'},'Mensagem (opcional)'),el('textarea',{id:'pm',rows:'4',maxlength:'1000'}),
-    el('label',{class:'check'},el('input',{id:'pc',type:'checkbox'}),el('span',{},'Aceito que o Rumo Júnior envie estes dados a '+o.nome+' e os guarde até 12 meses. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
-    el('button',{class:'btn',type:'submit'},'Enviar pedido'));
+    el('label',{for:'pm'},'A tua primeira mensagem'),el('textarea',{id:'pm',rows:'4',maxlength:'500',required:'',placeholder:'Apresenta-te e diz o que procuras.'}),
+    el('label',{for:'pe'},'O teu e-mail (opcional)'),el('input',{id:'pe',type:'email',autocomplete:'email',maxlength:'254'}),
+    el('p',{class:'hint',style:'margin:-8px 0 14px'},'Só é mostrado a '+o.nome+' depois de responder. Não precisas de conta: ficas com uma ligação privada para voltar à conversa.'),
+    el('label',{class:'check'},el('input',{id:'pc',type:'checkbox'}),el('span',{},'Aceito que o Rumo Júnior guarde esta conversa e a mostre a '+o.nome+', até 12 meses. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
+    el('button',{class:'btn',type:'submit'},'Iniciar conversa'));
   f.addEventListener('submit',async ev=>{ev.preventDefault();const b=f.querySelector('button');if(b.disabled)return;
-    const n=f.pn.value.trim(),e=f.pe.value.trim();
-    if(n.length<2||!/^\S+@\S+\.\S+$/.test(e))return toast('Confirma o nome e o e-mail.');
+    const n=f.pn.value.trim(),e=f.pe.value.trim(),m=f.pm.value.trim();
+    if(n.length<2)return toast('Escreve o teu nome.');
+    if(!m)return toast('Escreve a primeira mensagem.');
+    if(e&&!/^\S+@\S+\.\S+$/.test(e))return toast('Confirma o e-mail ou deixa-o em branco.');
     if(!f.pc.checked)return toast('Para enviar, aceita o tratamento dos dados.');
     b.disabled=true;
-    try{const r=await fetch(C.url+'/rest/v1/pedidos',{method:'POST',headers:{...H,Prefer:'return=minimal'},body:JSON.stringify({orientador_id:o.id,nome_junior:n,email_junior:e,mensagem:f.pm.value.trim()||null})});
-      if(!r.ok)throw 0;f.replaceChildren(el('p',{role:'status',style:'font-weight:600'},'Pedido enviado. '+o.nome+' responde-te por e-mail.'))}
-    catch(_){toast('Não foi possível enviar agora. Tenta de novo.');b.disabled=false}});
+    try{const r=await fetch('/api/conversa',{method:'POST',headers:{'X-RJ':'1','Content-Type':'application/json'},body:JSON.stringify({acao:'iniciar',orientador_id:o.id,nome:n,email:e||null,texto:m})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.token){toast(d.erro||'Não foi possível enviar agora. Tenta de novo.');b.disabled=false;return}
+      location.href='conversa.html#'+d.token}
+    catch(_){toast('Sem ligação. Verifica a internet e tenta de novo.');b.disabled=false}});
   return f
 }
 function avisoForm(){

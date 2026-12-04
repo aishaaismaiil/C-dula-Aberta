@@ -19,13 +19,25 @@ async function sair(){await api('logout','POST',{});perfil=null;icones(false);en
 $('#perfilbtn').addEventListener('click',e=>{if(perfil)menuPerfil(e.currentTarget)});
 function icones(on){['#msgbtn','#notbtn','#perfilbtn'].forEach(i=>{$(i).hidden=!on});if(on)badges()}
 function notificacoes(){
-  const n=[],pend=pedidos.filter(p=>p.estado==='pendente').length;
+  const n=[],pend=precisamAtencao();
   if(pend)n.push({t:pend===1?'Tens 1 pedido por responder.':'Tens '+pend+' pedidos por responder.',b:'Ver pedidos',f:()=>abrirMensagens()});
   if(perfil&&perfil.aberto==null)n.push({t:'Ainda não indicaste se tens vaga. Neste momento a tua ficha aparece como “A confirmar”.',b:'Atualizar estado',f:()=>{tab='estado';vista()}});
   return n;
 }
+// Pedidos novos, ou conversas que chegaram ao limite e esperam a tua decisão sobre o e-mail.
+const precisamAtencao=()=>pedidos.filter(p=>p.estado==='pendente'||(p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null)).length;
+async function recarregarPedidos(){const a=await api('pedidos');if(a.ok)pedidos=a.d.pedidos}
+function abrirConversa(p,depois){
+  const chat=window.RJChat.montar({modo:'orientador',aviso:toast,
+    carregar:()=>api('pedidos?id='+p.id),enviar:t=>api('pedidos','POST',{id:p.id,texto:t}),partilhar:v=>api('pedidos','POST',{id:p.id,partilhar:v})});
+  const d=el('dialog',{'aria-labelledby':'dcv',style:'max-width:560px'},el('h2',{id:'dcv',style:'margin-top:0'},'Conversa com '+p.nome_junior),chat.raiz,
+    el('div',{class:'actions',style:'margin-top:12px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
+  document.body.append(d);d.showModal();
+  d.addEventListener('close',async()=>{chat.destruir();d.remove();await recarregarPedidos();badges();if(depois)depois()});
+  chat.atualizar();
+}
 function badges(){
-  const pend=pedidos.filter(p=>p.estado==='pendente').length,nn=notificacoes().length;
+  const pend=precisamAtencao(),nn=notificacoes().length;
   const set1=(id,n)=>{const d=$(id+' .dot');d.hidden=!n;d.textContent=String(n)};
   set1('#msgbtn',pend);set1('#notbtn',nn);
 }
@@ -334,7 +346,7 @@ async function carregar(){
   if(ir)history.replaceState(null,'',location.pathname);
 }
 function vista(){
-  const pend=pedidos.filter(p=>p.estado==='pendente').length;
+  const pend=precisamAtencao();
   badges();
   const mk=(id,lab,n)=>el('button',{class:'tab',type:'button',role:'tab','aria-selected':String(tab===id),onclick:()=>{tab=id;vista()}},lab,n?el('span',{class:'num'},String(n)):null);
   set(el('h1',{},'Olá, '+perfil.nome.split(' ')[0]),
@@ -435,11 +447,15 @@ function painelPedidos(onDone){
       if(estado==='aceite'||estado==='removido'){await perguntaVagas();pedidos=pedidos.filter(x=>x.estado!=='removido')}
       (onDone||vista)()};
     const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
+    const abrir=el('button',{class:'btn',type:'button'},'Abrir conversa');
+    abrir.addEventListener('click',()=>abrirConversa(p,onDone||vista));
+    const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null;
     box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
       el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
       p.mensagem?el('p',{},p.mensagem):null,
-      p.estado==='pendente'?el('div',{class:'actions'},mk('Aceitar','aceite'),mk('Recusar','recusado','ghost')):
-      el('div',{},el('span',{class:'tag'},'Aceite'),el('p',{style:'margin-top:8px'},'Contacto: ',el('a',{href:'mailto:'+p.email_junior},p.email_junior)),el('div',{class:'actions'},mk('Remover','removido','ghost')))));
+      p.estado==='pendente'?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Nova'):decide?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Decide o e-mail'):el('span',{class:'tag'},'Em conversa'),
+      el('div',{class:'actions',style:'margin-top:8px'},abrir,
+        p.estado==='pendente'?mk('Recusar','recusado','ghost'):mk('Remover','removido','ghost'))));
   });
   return box;
 }

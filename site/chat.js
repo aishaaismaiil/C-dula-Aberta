@@ -1,0 +1,75 @@
+(function(){
+'use strict';
+// Conversa ao vivo (júnior e orientador/a). Máximo de 5 mensagens de cada lado; no fim, e-mail por decisão do/a orientador/a.
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
+async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}}
+function hora(t){try{const d=new Date(t);return d.toLocaleDateString('pt-PT',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}catch(_){return ''}}
+// opts: {modo:'junior'|'orientador', carregar(), enviar(texto), partilhar(bool)?, aviso(msg)}
+function montar(opts){
+  const modo=opts.modo,eu=modo==='junior'?'junior':'orientador',outro=modo==='junior'?'orientador':'junior';
+  const raiz=el('div',{class:'chatbox'});
+  const lista=el('div',{class:'chat',role:'log','aria-live':'polite','aria-label':'Mensagens'});
+  const area=el('textarea',{rows:'2',maxlength:'500',placeholder:'Escreve a tua mensagem',style:'margin-bottom:8px'});
+  const env=el('button',{class:'btn',type:'button'},'Enviar');
+  const resto=el('p',{class:'hint',style:'margin:0 0 8px'});
+  const compos=el('div',{class:'compos'},area,el('div',{class:'actions'},env),resto);
+  const extra=el('div',{class:'chatextra'});
+  raiz.append(lista,compos,extra);
+  let ultimo='',parar=false,c=null;
+  function pintar(conv){
+    c=conv;const minhas=modo==='junior'?c.restantes_junior:c.restantes_orientador;
+    const fechada=c.estado==='recusado'||c.estado==='removido';
+    const perto=lista.scrollTop+lista.clientHeight>=lista.scrollHeight-40;
+    lista.replaceChildren(...c.mensagens.map(m=>el('div',{class:'bub'+(m.de===eu?' eu':'')},el('span',{},m.texto),el('small',{},(m.de===eu?'Tu':(modo==='junior'?c.orientador:c.junior))+' · '+hora(m.em)))));
+    if(!lista.children.length)lista.append(el('p',{class:'hint'},'Ainda não há mensagens.'));
+    if(perto||!ultimo)lista.scrollTop=lista.scrollHeight;
+    const bloq=fechada||minhas<=0;
+    area.disabled=bloq;env.disabled=bloq;
+    compos.hidden=false;
+    resto.textContent=fechada?'Esta conversa foi fechada.':minhas<=0?'Usaste as tuas 5 mensagens.':'Podes enviar mais '+minhas+(minhas===1?' mensagem.':' mensagens.');
+    area.placeholder=bloq?'':'Escreve a tua mensagem';
+    // E-mail
+    const nos=[];
+    if(modo==='junior'){
+      if(c.email_orientador){
+        const corpo=el('textarea',{rows:'4',maxlength:'1500',placeholder:'Escreve aqui o teu e-mail ao/à orientador/a',style:'margin-bottom:8px'});
+        const abrir=el('a',{class:'btn',href:'#',role:'button'},'Abrir no meu e-mail');
+        abrir.addEventListener('click',e=>{if(!corpo.value.trim()){e.preventDefault();opts.aviso&&opts.aviso('Escreve primeiro a mensagem.');return}
+          abrir.href='mailto:'+c.email_orientador+'?subject='+encodeURIComponent('Rumo Júnior: orientação')+'&body='+encodeURIComponent(corpo.value)});
+        nos.push(el('div',{class:'panel',style:'margin-top:16px'},el('h3',{style:'margin:0 0 6px'},'Escrever por e-mail'),
+          el('p',{class:'hint',style:'margin:0 0 8px'},c.orientador+(c.email_publico?' tem o e-mail visível no perfil: ':' partilhou o e-mail: '),el('b',{},c.email_orientador),'.'),
+          corpo,el('div',{class:'actions'},abrir)));
+      }else if(c.limite){
+        nos.push(el('p',{class:'notice',style:'margin-top:16px'},c.email_decisao===false?c.orientador+' prefere não partilhar o e-mail. Podes experimentar outro/a orientador/a na lista.':'Chegaste ao limite de mensagens. Pedimos a '+c.orientador+' que partilhe o e-mail. Esta página atualiza sozinha quando responder.'));
+      }
+    }else{
+      if(c.email_junior)nos.push(el('p',{class:'hint',style:'margin-top:12px'},'E-mail de '+c.junior+': ',el('a',{href:'mailto:'+c.email_junior},c.email_junior)));
+      if(c.limite&&!c.email_publico){
+        if(c.email_decisao==null&&opts.partilhar){
+          const sim=el('button',{class:'btn',type:'button'},'Sim, partilhar o meu e-mail'),nao=el('button',{class:'btn ghost',type:'button'},'Não');
+          sim.addEventListener('click',()=>once(sim,()=>decidir(true)));nao.addEventListener('click',()=>once(nao,()=>decidir(false)));
+          nos.push(el('div',{class:'notice',style:'margin-top:16px'},el('p',{style:'margin:0 0 10px'},'A conversa com '+c.junior+' chegou ao limite de mensagens. Queres partilhar o teu e-mail para continuarem por e-mail?'),el('div',{class:'actions'},sim,nao)));
+        }else nos.push(el('p',{class:'hint',style:'margin-top:12px'},c.email_decisao===true?'Partilhaste o teu e-mail com '+c.junior+'.':'Escolheste não partilhar o teu e-mail.'));
+      }else if(c.limite&&c.email_publico)nos.push(el('p',{class:'hint',style:'margin-top:12px'},'O teu e-mail é público no perfil, por isso '+c.junior+' pode escrever-te por e-mail.'));
+    }
+    extra.replaceChildren(...nos);
+    ultimo=JSON.stringify(c);
+  }
+  async function decidir(v){const r=await opts.partilhar(v);if(r.ok)pintar(r.d.conversa);else opts.aviso&&opts.aviso(r.d.erro||'Não foi possível guardar.')}
+  env.addEventListener('click',()=>once(env,async()=>{
+    const t=area.value.trim();if(!t)return;
+    const r=await opts.enviar(t);
+    if(!r.ok)return opts.aviso&&opts.aviso(r.d.erro||'Não foi possível enviar.');
+    area.value='';pintar(r.d.conversa)}));
+  async function atualizar(){
+    if(parar||document.hidden)return;
+    const r=await opts.carregar();
+    if(r&&r.ok&&JSON.stringify(r.d.conversa)!==ultimo)pintar(r.d.conversa);
+    return r;
+  }
+  const iv=setInterval(()=>{if(!raiz.isConnected){parar=true;clearInterval(iv);return}atualizar()},5000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)atualizar()});
+  return {raiz,atualizar,destruir:()=>{parar=true;clearInterval(iv)}};
+}
+window.RJChat={montar,el,once};
+})();

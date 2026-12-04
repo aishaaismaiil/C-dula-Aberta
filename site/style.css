@@ -141,3 +141,8 @@ dialog .panel{background:#fff;border:0;box-shadow:none;padding:0;margin:0}dialog
 .cbl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:230px;overflow:auto;background:#fff;border:1px solid var(--mb);border-radius:8px;box-shadow:0 8px 24px rgba(43,45,66,.14)}
 .cbi{display:block;width:100%;min-height:44px;padding:0 14px;border:0;border-bottom:1px solid #ECE7E1;background:#fff;color:var(--ink);text-align:left;font:inherit;font-size:15px;cursor:pointer}
 .cbi:hover,.cbi:focus-visible{background:#F4EFE9}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:52vh;min-height:120px;overflow:auto;padding:4px 2px 12px}
+.bub{max-width:86%;align-self:flex-start;padding:10px 12px;border-radius:12px;background:#F1ECE6;color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap}
+.bub.eu{align-self:flex-end;background:var(--ink);color:#fff}
+.bub small{display:block;margin-top:4px;font-size:12px;opacity:.7;white-space:normal}
+.compos{border-top:1px solid var(--line2);padding-top:12px}

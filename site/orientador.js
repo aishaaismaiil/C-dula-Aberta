@@ -16,7 +16,7 @@ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,sele
 async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}}
 const set=(...n)=>{app.replaceChildren(...n.flat().filter(Boolean))};
 async function sair(){await api('logout','POST',{});perfil=null;icones(false);entrar()}
-$('#perfilbtn').addEventListener('click',()=>{if(perfil)abrirPerfil()});
+$('#perfilbtn').addEventListener('click',e=>{if(perfil)menuPerfil(e.currentTarget)});
 function icones(on){['#msgbtn','#notbtn','#perfilbtn'].forEach(i=>{$(i).hidden=!on});if(on)badges()}
 function notificacoes(){
   const n=[],pend=pedidos.filter(p=>p.estado==='pendente').length;
@@ -68,21 +68,46 @@ function abrirEditar(){
     if(await guardar({nome:n,area:area.value.trim(),cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
 }
 function abrirDefinicoes(){
+  // Rascunho: só se grava em “Guardar alterações”.
   const avisos=el('input',{type:'checkbox',id:'eav'});avisos.checked=perfil.avisos_email===true;
+  const mail=el('input',{type:'checkbox',id:'emp'});mail.checked=!!perfil.mostrar_email;
   const gd=el('button',{class:'btn',type:'button'},'Guardar alterações');
-  gd.addEventListener('click',()=>once(gd,async()=>{if(await guardar({avisos_email:avisos.checked})){d.close()}}));
+  gd.addEventListener('click',()=>once(gd,async()=>{if(await guardar({avisos_email:avisos.checked,mostrar_email:mail.checked})){d.close()}}));
   const pw=el('button',{class:'btn ghost',type:'button'},'Mudar a palavra-passe');
   pw.addEventListener('click',()=>once(pw,async()=>{
     const r=await api('recuperar','POST',{email:perfil.email});
     toast(r.ok?'Enviámos para o teu e-mail uma ligação para escolheres uma nova palavra-passe.':(r.d.erro||'Não foi possível enviar.'))}));
+  const sec=(t)=>el('p',{style:'margin:20px 0 8px;font-weight:600'},t);
   const d=el('dialog',{'aria-labelledby':'ddf'},el('h2',{id:'ddf',style:'margin-top:0'},'Definições'),
-    el('p',{style:'margin:0 0 6px;font-weight:600'},'E-mails'),
+    sec('Notificações'),
     el('label',{class:'check'},avisos,el('span',{},'Avisar-me por e-mail quando recebo um pedido')),
-    el('p',{style:'margin:18px 0 8px;font-weight:600'},'Conta'),
+    sec('Privacidade'),
+    el('label',{class:'check'},mail,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
+    el('p',{class:'hint',style:'margin:6px 0 0'},'Por defeito o e-mail não aparece. Só os pedidos feitos pelo Rumo Júnior chegam até ti.'),
+    sec('Conta'),
     el('p',{class:'hint',style:'margin:0 0 10px'},'E-mail de acesso: '+(perfil.email||'')),pw,
-    el('p',{class:'hint',style:'margin:18px 0 0'},'Para apagar o teu perfil e a tua conta, escreve para ',el('a',{href:'mailto:rumojunior.pt@gmail.com?subject=Apagar%20o%20meu%20perfil'},'rumojunior.pt@gmail.com'),'. ',el('a',{href:'privacidade.html'},'Privacidade'),' · ',el('a',{href:'termos.html'},'Termos')),
-    el('div',{class:'actions',style:'margin-top:16px'},gd,el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
+    sec('Ajuda e dados'),
+    el('p',{class:'hint',style:'margin:0 0 6px'},'Dúvidas, corrigir dados ou receber uma cópia dos teus dados: ',el('a',{href:'mailto:rumojunior.pt@gmail.com?subject=Rumo%20J%C3%BAnior'},'rumojunior.pt@gmail.com'),'.'),
+    el('p',{class:'hint',style:'margin:0 0 6px'},'Para apagar o teu perfil e a tua conta: ',el('a',{href:'mailto:rumojunior.pt@gmail.com?subject=Apagar%20o%20meu%20perfil'},'pede-nos por e-mail'),'. Apagamos tudo.'),
+    el('p',{class:'hint',style:'margin:0'},el('a',{href:'privacidade.html'},'Política de privacidade'),' · ',el('a',{href:'termos.html'},'Termos de utilização')),
+    el('div',{class:'actions',style:'margin-top:20px'},gd,el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
+}
+function menuPerfil(btn){
+  const velho=document.getElementById('rj-menu');if(velho){velho.remove();return}
+  const fecha=()=>{m.remove();document.removeEventListener('click',fora,true);document.removeEventListener('keydown',tecla)};
+  const fora=e=>{if(!m.contains(e.target)&&!btn.contains(e.target))fecha()};
+  const tecla=e=>{if(e.key==='Escape'){fecha();btn.focus()}};
+  const it=(t,f,cls)=>el('button',{type:'button',role:'menuitem',class:'mitem'+(cls?' '+cls:''),onclick:()=>{fecha();f()}},t);
+  const lk=(t,h)=>el('a',{role:'menuitem',class:'mitem',href:h},t);
+  const m=el('div',{id:'rj-menu',class:'menu',role:'menu','aria-label':'O meu perfil'},
+    el('div',{class:'mhead'},el('b',{},perfil.nome),el('span',{},perfil.email||'')),
+    it('Editar perfil',abrirEditar),it('Ver o meu perfil público',abrirPerfil),it('Definições',abrirDefinicoes),
+    el('hr'),lk('Privacidade','privacidade.html'),lk('Termos de utilização','termos.html'),
+    el('hr'),it('Sair',sair,'sair'));
+  const rc=btn.getBoundingClientRect();m.style.top=(rc.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-rc.right)+'px';
+  document.body.append(m);setTimeout(()=>{document.addEventListener('click',fora,true);document.addEventListener('keydown',tecla)});
+  m.querySelector('.mitem').focus();
 }
 function abrirPerfil(){
   const d=el('dialog',{'aria-labelledby':'dpf'},el('h2',{id:'dpf',style:'margin-top:0'},'O meu perfil'),previewPerfil(),

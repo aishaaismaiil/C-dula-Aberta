@@ -54,17 +54,22 @@ function abrirNotificacoes(){
     x.href?el('a',{class:'btn',href:x.href,style:'min-height:40px'},x.b):el('button',{class:'btn',type:'button',style:'min-height:40px',onclick:()=>{d.close();x.f()}},x.b))):[el('p',{class:'hint'},'Sem notificações novas.')]));
   d=janela('rj-dnot','Notificações',corpo);
 }
-function abrirPerfil(){
-  const o=eu.perfil,[txt,cls]=o.aberto===true?['Com vaga','b-on']:o.aberto===false?['Sem vaga','b-off']:['A confirmar','b-q'];
-  const vagas=o.aberto===true?(o.vagas==null?'Aberto a novos pedidos':o.vagas+' disponível(is)'):o.aberto===false?'Sem vaga neste momento':'A confirmar';
-  const ini=o.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
-  const corpo=el('div',{style:'border:1px solid var(--line);border-radius:12px;padding:16px'},
-    el('div',{style:'display:flex;gap:12px;align-items:center;margin-bottom:12px'},el('span',{class:'av','aria-hidden':'true'},ini),el('b',{},o.nome),el('span',{class:'badge '+cls,style:'margin-left:auto;white-space:nowrap;flex:none'},txt)),
-    el('p',{style:'margin:0 0 6px'},el('b',{},'Zona: '),o.cidade||'A confirmar'),
-    el('p',{style:'margin:0'},el('b',{},'Vagas: '),vagas));
-  const sair=el('button',{class:'btn ghost',type:'button'},'Sair');
+function menuPerfil(btn){
+  const velho=document.getElementById('rj-menu');if(velho){velho.remove();return}
+  const fecha=()=>{m.remove();document.removeEventListener('click',fora,true);document.removeEventListener('keydown',tecla)};
+  const fora=e=>{if(!m.contains(e.target)&&!btn.contains(e.target))fecha()};
+  const tecla=e=>{if(e.key==='Escape'){fecha();btn.focus()}};
+  const lk=(t,h)=>el('a',{role:'menuitem',class:'mitem',href:h},t);
+  const sair=el('button',{type:'button',role:'menuitem',class:'mitem sair'},'Sair');
   sair.addEventListener('click',()=>once(sair,async()=>{await post('logout',{});location.reload()}));
-  janela('rj-dper','O meu perfil',corpo,[el('a',{class:'btn',href:'orientadores.html?ir=editar'},'Editar perfil'),el('a',{class:'btn ghost',href:'orientadores.html?ir=definicoes'},'Definições'),sair]);
+  const m=el('div',{id:'rj-menu',class:'menu',role:'menu','aria-label':'O meu perfil'},
+    el('div',{class:'mhead'},el('b',{},eu.perfil.nome),el('span',{},eu.perfil.email||'')),
+    lk('Editar perfil','orientadores.html?ir=editar'),lk('Ver o meu perfil público','orientadores.html?ir=perfil'),lk('Definições','orientadores.html?ir=definicoes'),
+    el('hr'),lk('Privacidade','privacidade.html'),lk('Termos de utilização','termos.html'),
+    el('hr'),sair);
+  const rc=btn.getBoundingClientRect();m.style.top=(rc.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-rc.right)+'px';
+  document.body.append(m);setTimeout(()=>{document.addEventListener('click',fora,true);document.addEventListener('keydown',tecla)});
+  m.querySelector('.mitem').focus();
 }
 function botao(id,cls,label,html,n,fn){
   const b=el('button',{type:'button',id,class:cls,'aria-label':label});b.innerHTML=html;
@@ -76,7 +81,7 @@ function botao(id,cls,label,html,n,fn){
   const ped=await get('pedidos');pedidos=ped&&ped.pedidos?ped.pedidos:[];
   const ini=eu.perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
   nav.querySelectorAll('a.btn').forEach(a=>{if(/orientadores\.html$/.test(a.getAttribute('href')||''))a.remove()});
-  const av=botao('rj-per','avatarbtn','O meu perfil',ini,0,abrirPerfil);av.querySelector('.dot').remove();
+  const av=botao('rj-per','avatarbtn','O meu perfil',ini,0,()=>menuPerfil(av));av.querySelector('.dot').remove();
   nav.append(botao('rj-msg','iconbtn','Mensagens: pedidos de orientação',ICON.msg,pend(),abrirMensagens),botao('rj-not','iconbtn','Notificações',ICON.not,nots().length,abrirNotificacoes),av);
 })();
 })();

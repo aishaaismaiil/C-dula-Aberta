@@ -164,12 +164,12 @@ function vista(){
   const mk=(id,lab,n)=>el('button',{class:'tab',type:'button',role:'tab','aria-selected':String(tab===id),onclick:()=>{tab=id;vista()}},lab,n?el('span',{class:'num'},String(n)):null);
   set(el('h1',{},'Olá, '+perfil.nome.split(' ')[0]),
     el('div',{class:'tabs',role:'tablist'},mk('estado','O meu estado'),mk('pedidos','Pedidos',pend),mk('juniores','À procura de orientador')),
-    tab==='estado'?painelEstado():tab==='pedidos'?painelPedidos():painelJuniores());
+    tab==='estado'?el('div',{class:'duas'},painelEstado(),previewPerfil()):tab==='pedidos'?painelPedidos():painelJuniores());
 }
 async function guardar(campos){
   const r=await api('perfil','POST',campos);
   if(!r.ok){toast(r.d.erro||'Não foi possível guardar.');return false}
-  Object.assign(perfil,r.d.perfil);toast('Guardado.');return true;
+  Object.assign(perfil,r.d.perfil);const pv=document.getElementById('prev');if(pv)pv.replaceWith(previewPerfil());toast('Guardado.');return true;
 }
 function stepper(valor,onSave){
   let v=valor==null?1:valor;
@@ -180,11 +180,26 @@ function stepper(valor,onSave){
   menos.addEventListener('click',()=>once(menos,async()=>{if(v>0){v--;upd();await onSave(v)}}));
   upd();return el('div',{class:'stepper',role:'group','aria-label':'Número de vagas'},menos,out,mais);
 }
+function previewPerfil(){
+  const o=perfil,[txt,cls]=o.aberto===true?['Com vaga','b-on']:o.aberto===false?['Sem vaga','b-off']:['A confirmar','b-q'];
+  const vagas=o.aberto===true?(o.sem_numero_fixo||o.vagas==null?'Aberto a novos pedidos':o.vagas+' disponível(is)'):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
+  const ini=o.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+  return el('aside',{class:'panel preview',id:'prev','aria-label':'Pré-visualização do teu perfil público'},
+    el('h2',{style:'margin:0 0 4px'},'Assim te veem os juniores'),
+    el('p',{class:'hint',style:'margin:0 0 16px'},'Atualiza sempre que guardas uma alteração.'),
+    el('div',{style:'border:1px solid var(--line);border-radius:12px;padding:16px'},
+      el('div',{style:'display:flex;gap:12px;align-items:center;margin-bottom:12px'},el('span',{class:'av','aria-hidden':'true'},ini),el('b',{},o.nome),el('span',{class:'badge '+cls,style:'margin-left:auto;white-space:nowrap;flex:none'},txt)),
+      el('p',{style:'margin:0 0 6px'},el('b',{},'Zona: '),o.cidade||'A confirmar'),
+      el('p',{style:'margin:0 0 6px'},el('b',{},'Área: '),o.area||'A confirmar'),
+      el('p',{style:'margin:0 0 6px'},el('b',{},'Vagas: '),vagas),
+      el('p',{style:'margin:0;color:var(--ink2)'},'E-mail: ',o.mostrar_email?el('b',{},o.email||''):'não aparece (só os pedidos chegam até ti)')));
+}
 function painelEstado(){
   const on=perfil.aberto===true;
   const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':String(on)},on?'Com vaga':'Sem vaga');
   sw.addEventListener('click',()=>once(sw,async()=>{
-    if(await guardar({aberto:!on})){await depoisDeAtualizar();vista()}}));
+    const c={aberto:!on};if(!on&&!perfil.sem_numero_fixo&&perfil.vagas==null)c.vagas=1;
+    if(await guardar(c)){await depoisDeAtualizar();vista()}}));
   const p=el('div',{class:'panel'},
     el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Tens vaga agora?'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Neste momento aparece “A confirmar”.':'É isto que os juniores veem.')),sw));
   if(on){
@@ -194,7 +209,7 @@ function painelEstado(){
       el('label',{class:'check'},(()=>{const c=el('input',{type:'checkbox'});c.checked=!!perfil.sem_numero_fixo;c.addEventListener('change',()=>once(c,async()=>{if(await guardar({sem_numero_fixo:c.checked})){vista()}else c.checked=!c.checked}));return c})(),el('span',{},'Sem número fixo: aceito pedidos enquanto fizer sentido')));
     p.append(num);
   }
-  p.append(el('details',{},el('summary',{},'Mais opções'),
+  p.append(el('details',{open:true},el('summary',{},'Mais opções'),
     el('label',{class:'check'},(()=>{const c=el('input',{type:'checkbox'});c.checked=!!perfil.mostrar_email;c.addEventListener('change',()=>once(c,async()=>{if(!(await guardar({mostrar_email:c.checked})))c.checked=!c.checked}));return c})(),
       el('span',{},'Mostrar o meu e-mail no meu perfil público')),
     el('p',{class:'hint'},'Por defeito o e-mail não aparece. Só os pedidos feitos pelo Rumo Júnior chegam até ti.')));

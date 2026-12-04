@@ -15,8 +15,29 @@ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,sele
 // Evita ação repetida por toque duplo: corre a função com o botão desativado.
 async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}}
 const set=(...n)=>{app.replaceChildren(...n.flat().filter(Boolean))};
-async function sair(){await api('logout','POST',{});perfil=null;$('#perfilbtn').hidden=true;entrar()}
+async function sair(){await api('logout','POST',{});perfil=null;icones(false);entrar()}
 $('#perfilbtn').addEventListener('click',()=>{if(perfil)abrirPerfil()});
+function icones(on){['#msgbtn','#notbtn','#perfilbtn'].forEach(i=>{$(i).hidden=!on});if(on)badges()}
+function notificacoes(){
+  const n=[],pend=pedidos.filter(p=>p.estado==='pendente').length;
+  if(pend)n.push({t:pend===1?'Tens 1 pedido por responder.':'Tens '+pend+' pedidos por responder.',b:'Ver pedidos',f:()=>{tab='pedidos';vista()}});
+  if(perfil&&perfil.aberto==null)n.push({t:'Ainda não indicaste se tens vaga. Neste momento a tua ficha aparece como “A confirmar”.',b:'Atualizar estado',f:()=>{tab='estado';vista()}});
+  return n;
+}
+function badges(){
+  const pend=pedidos.filter(p=>p.estado==='pendente').length,nn=notificacoes().length;
+  const set1=(id,n)=>{const d=$(id+' .dot');d.hidden=!n;d.textContent=String(n)};
+  set1('#msgbtn',pend);set1('#notbtn',nn);
+}
+$('#msgbtn').addEventListener('click',()=>{if(perfil){tab='pedidos';vista()}});
+$('#notbtn').addEventListener('click',()=>{
+  if(!perfil)return;
+  const n=notificacoes();
+  const d=el('dialog',{'aria-labelledby':'dnt'},el('h2',{id:'dnt',style:'margin-top:0'},'Notificações'),
+    ...(n.length?n.map(x=>el('div',{style:'padding:12px 0;border-top:1px solid var(--line)'},el('p',{style:'margin:0 0 8px'},x.t),el('button',{class:'btn',type:'button',style:'min-height:40px',onclick:()=>{d.close();x.f()}},x.b))):[el('p',{class:'hint'},'Sem notificações novas.')]),
+    el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
+  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
+});
 function abrirPerfil(){
   const d=el('dialog',{'aria-labelledby':'dpf'},el('h2',{id:'dpf',style:'margin-top:0'},'O meu perfil'),previewPerfil(),
     el('div',{class:'actions',style:'margin-top:16px'},
@@ -30,7 +51,7 @@ function abrirPerfil(){
 
 /* ---------- Entrar / criar conta / recuperar ---------- */
 function entrar(msg){
-  $('#perfilbtn').hidden=true;
+  icones(false);
   const f=el('form',{novalidate:true},
     el('label',{for:'em'},'E-mail'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
     el('label',{for:'pw'},'Palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'current-password',maxlength:'200',required:true}),
@@ -164,7 +185,7 @@ async function carregar(){
   const r=await api('eu');
   if(r.status===401)return entrar();
   if(!r.ok)return set(el('p',{class:'notice'},r.d.erro||'Não foi possível carregar. Tenta de novo.'));
-  perfil=r.d.perfil;if(perfil){const b=$('#perfilbtn');b.textContent=perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');b.hidden=false}
+  perfil=r.d.perfil;if(perfil){const b=$('#perfilbtn');b.textContent=perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');icones(true)}
   if(!perfil)return fichaForm();
   const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
   pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
@@ -172,6 +193,7 @@ async function carregar(){
 }
 function vista(){
   const pend=pedidos.filter(p=>p.estado==='pendente').length;
+  badges();
   const mk=(id,lab,n)=>el('button',{class:'tab',type:'button',role:'tab','aria-selected':String(tab===id),onclick:()=>{tab=id;vista()}},lab,n?el('span',{class:'num'},String(n)):null);
   set(el('h1',{},'Olá, '+perfil.nome.split(' ')[0]),
     el('div',{class:'tabs',role:'tablist'},mk('estado','O meu estado'),mk('pedidos','Pedidos',pend),mk('juniores','À procura de orientador')),

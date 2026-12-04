@@ -9,6 +9,10 @@ module.exports = async (req, res) => {
     const b = L.body(req), upd = {};
     if ('aberto' in b) { if (b.aberto !== null && typeof b.aberto !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd.aberto = b.aberto; }
     if ('vagas' in b) { if (b.vagas !== null && !(Number.isInteger(b.vagas) && b.vagas >= 0 && b.vagas <= 20)) return L.send(res, 400, { erro: 'O número de vagas tem de estar entre 0 e 20.' }); upd.vagas = b.vagas; }
+    if (b.sem_numero_fixo === true) return L.send(res, 400, { erro: 'Indica um número de vagas (1 ou mais).' });
+    if (upd.aberto === true && !(Number.isInteger(upd.vagas) && upd.vagas >= 1 && upd.vagas <= 20)) return L.send(res, 400, { erro: 'Indica quantas vagas tens (1 a 20).' });
+    if (upd.aberto === true) upd.sem_numero_fixo = false;
+    if (upd.vagas === 0) return L.send(res, 400, { erro: 'O número de vagas tem de estar entre 1 e 20.' });
     for (const k of BOOL) if (k in b) { if (typeof b[k] !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd[k] = b[k]; }
     if (!Object.keys(upd).length) return L.send(res, 400, { erro: 'Nada para guardar.' });
     // O orientador não tem permissão de leitura em user_id nem em mostrar_email/avisos_email:

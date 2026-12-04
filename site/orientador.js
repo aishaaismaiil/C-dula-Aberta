@@ -152,14 +152,11 @@ function fichaForm(){
   const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':'false'},'Sem vaga');
   const out=el('output',{'aria-live':'polite'},'1');
   const menos=el('button',{type:'button','aria-label':'Menos uma vaga'},'−'),mais=el('button',{type:'button','aria-label':'Mais uma vaga'},'+');
-  const semFixo=el('input',{type:'checkbox',id:'fsf'});
   const upd=()=>{out.textContent=String(vagas);menos.disabled=vagas<=1;mais.disabled=vagas>=20};
   menos.addEventListener('click',()=>{if(vagas>1){vagas--;upd()}});mais.addEventListener('click',()=>{if(vagas<20){vagas++;upd()}});
-  const num=el('div',{style:'margin-top:10px'},el('p',{style:'margin:0;font-weight:600'},'Quantas vagas?'),
-    el('div',{class:'stepper',id:'stp'},menos,out,mais),
-    el('label',{class:'check',style:'margin-top:8px'},semFixo,' Não tenho um número fixo'));
+  const num=el('div',{style:'margin-top:10px'},el('p',{style:'margin:0;font-weight:600'},'Quantas vagas? (uma estimativa, no mínimo 1)'),
+    el('div',{class:'stepper',id:'stp'},menos,out,mais));
   num.hidden=true;
-  semFixo.addEventListener('change',()=>{num.querySelector('#stp').hidden=semFixo.checked});
   sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',String(on));sw.textContent=on?'Com vaga':'Sem vaga';num.hidden=!on});
   upd();
   const mostrar=el('input',{type:'checkbox',id:'fme'}),ok=el('input',{type:'checkbox',id:'fc'});
@@ -182,7 +179,7 @@ function fichaForm(){
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const zonas=[...new Set([...dsel,...lsel.map(l=>DIST.find(d=>LOCAIS[d].includes(l)))].filter(Boolean).map(d=>ZONA_DE[d]).filter(Boolean))];
     const aberto=sw.getAttribute('aria-checked')==='true';
-    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area:f.fa.value.trim(),aberto,vagas:aberto&&!semFixo.checked?vagas:null,sem_numero_fixo:aberto&&semFixo.checked,mostrar_email:mostrar.checked,consentimento:true});
+    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area:f.fa.value.trim(),aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
     toast('Perfil criado.');carregar()})});
   lista();
@@ -220,9 +217,9 @@ function stepper(valor,onSave){
   let v=valor==null?1:valor;
   const out=el('output',{'aria-live':'polite'},String(v));
   const mais=el('button',{type:'button','aria-label':'Mais uma vaga'},'+'),menos=el('button',{type:'button','aria-label':'Menos uma vaga'},'−');
-  const upd=()=>{out.textContent=String(v);menos.disabled=v<=0;mais.disabled=v>=20};
+  const upd=()=>{out.textContent=String(v);menos.disabled=v<=1;mais.disabled=v>=20};
   mais.addEventListener('click',()=>once(mais,async()=>{if(v<20){v++;upd();await onSave(v)}}));
-  menos.addEventListener('click',()=>once(menos,async()=>{if(v>0){v--;upd();await onSave(v)}}));
+  menos.addEventListener('click',()=>once(menos,async()=>{if(v>1){v--;upd();await onSave(v)}}));
   upd();return el('div',{class:'stepper',role:'group','aria-label':'Número de vagas'},menos,out,mais);
 }
 function previewPerfil(){
@@ -243,16 +240,15 @@ function painelEstado(){
   const on=perfil.aberto===true;
   const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':String(on)},on?'Com vaga':'Sem vaga');
   sw.addEventListener('click',()=>once(sw,async()=>{
-    const c={aberto:!on};if(!on&&!perfil.sem_numero_fixo&&perfil.vagas==null)c.vagas=1;
+    const c={aberto:!on};if(!on){c.vagas=perfil.vagas>=1?perfil.vagas:1;c.sem_numero_fixo=false}
     if(await guardar(c)){await depoisDeAtualizar();vista()}}));
   const p=el('div',{class:'panel'},
     el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Tens vaga agora?'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Neste momento aparece “A confirmar”.':'É isto que os juniores veem.')),sw));
   if(on){
-    const num=el('div',{},
-      el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas?'),
-      perfil.sem_numero_fixo?null:stepper(perfil.vagas,async v=>{if(await guardar({vagas:v}))await depoisDeAtualizar()}),
-      el('label',{class:'check'},(()=>{const c=el('input',{type:'checkbox'});c.checked=!!perfil.sem_numero_fixo;c.addEventListener('change',()=>once(c,async()=>{if(await guardar({sem_numero_fixo:c.checked})){vista()}else c.checked=!c.checked}));return c})(),el('span',{},'Sem número fixo: aceito pedidos enquanto fizer sentido')));
-    p.append(num);
+    if(perfil.sem_numero_fixo||!(perfil.vagas>=1)){perfil.vagas=1;perfil.sem_numero_fixo=false;api('perfil','POST',{vagas:1,sem_numero_fixo:false})}
+    p.append(el('div',{},
+      el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa, no mínimo 1)'),
+      stepper(perfil.vagas,async v=>{if(await guardar({vagas:v}))await depoisDeAtualizar()})));
   }
   p.append(el('details',{open:true},el('summary',{},'Mais opções'),
     el('label',{class:'check'},(()=>{const c=el('input',{type:'checkbox'});c.checked=!!perfil.mostrar_email;c.addEventListener('change',()=>once(c,async()=>{if(!(await guardar({mostrar_email:c.checked})))c.checked=!c.checked}));return c})(),
@@ -280,7 +276,7 @@ function perguntaVagas(){
   return new Promise(res=>{
     let v=perfil.vagas==null?1:perfil.vagas;
     const d=el('dialog',{'aria-labelledby':'dv'},el('h2',{id:'dv',style:'margin-top:0'},'Atualizar as tuas vagas?'),
-      perfil.aberto===true&&!perfil.sem_numero_fixo?stepper(perfil.vagas,async n=>{v=n;await guardar({vagas:n})}):el('p',{},'Se alguma coisa mudou, atualiza o teu estado em “O meu estado”.'),
+      perfil.aberto===true?stepper(perfil.vagas,async n=>{v=n;await guardar({vagas:n})}):el('p',{},'Se alguma coisa mudou, atualiza o teu estado em “O meu estado”.'),
       el('div',{class:'actions'},el('button',{class:'btn',type:'button'},'Feito')));
     document.body.append(d);d.showModal();
     d.querySelector('.actions button').addEventListener('click',()=>{d.close();d.remove();res()});

@@ -55,3 +55,9 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 - Conta da Thaysa Araujo confirmada à mão (Hotmail aceitou o e-mail mas ficou retido). Pedro Taborda ainda não criou conta.
 - Antes de abrir júniores: medir 6–8 semanas, limite de 3 pedidos pendentes, 10 conversas com pessoas reais, consultar INPI e contabilista.
 - Por fazer (Aisha): BREVO_API_KEY na Vercel, proteção de passwords comprometidas no Supabase, SPF/DKIM/DMARC no Brevo.
+
+## 4 dez 2026 (manhã) — bug ao guardar o perfil (orientadores)
+- Sintoma (Tiago Estêvão): "não consigo mostrar o e-mail nem mudar o estado sem vaga". Causa: `api/perfil.js` fazia PATCH com `user_id=eq.…` e pedia a linha completa de volta; o papel `authenticated` não tem SELECT em user_id, email, mostrar_email, avisos_email, logo dava 42501 "permission denied". Afetava TODOS os orientadores.
+- Correção: obter o `id` via rpc `meu_perfil`, PATCH por `id` com `select=id`, reler via `meu_perfil`. Mesmo defeito corrigido em `api/pedidos.js` (nome do orientador no aviso ao júnior).
+- NÃO resolver com GRANT SELECT (expunha e-mails). Regra: nunca filtrar nem devolver colunas privadas pelo papel authenticated; usar `meu_perfil`.
+- Por testar em produção depois do deploy: guardar "aberto", "vagas" e "mostrar e-mail" com a conta de um orientador real.

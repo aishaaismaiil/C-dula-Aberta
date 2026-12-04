@@ -11,9 +11,17 @@ module.exports = async (req, res) => {
     if ('vagas' in b) { if (b.vagas !== null && !(Number.isInteger(b.vagas) && b.vagas >= 0 && b.vagas <= 20)) return L.send(res, 400, { erro: 'O número de vagas tem de estar entre 0 e 20.' }); upd.vagas = b.vagas; }
     for (const k of BOOL) if (k in b) { if (typeof b[k] !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd[k] = b[k]; }
     if (!Object.keys(upd).length) return L.send(res, 400, { erro: 'Nada para guardar.' });
-    const r = await L.sb('/rest/v1/orientadores?user_id=eq.' + s.uid, { method: 'PATCH', token: s.token, json: upd, headers: { Prefer: 'return=representation' } });
+    // O orientador não tem permissão de leitura em user_id nem em mostrar_email/avisos_email:
+    // filtramos por id (obtido pela função meu_perfil) e voltamos a ler o perfil pela mesma função.
+    const m0 = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+    const p0 = m0.ok && Array.isArray(m0.data) ? m0.data[0] : null;
+    if (!p0 || !L.UUID.test(String(p0.id || ''))) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
+    const r = await L.sb('/rest/v1/orientadores?select=id&id=eq.' + p0.id, { method: 'PATCH', token: s.token, json: upd, headers: { Prefer: 'return=representation' } });
     if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
-    const { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em } = r.data[0];
+    const m1 = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+    const p1 = m1.ok && Array.isArray(m1.data) ? m1.data[0] : null;
+    if (!p1) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
+    const { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em } = p1;
     L.send(res, 200, { perfil: { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em } });
   } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
 };

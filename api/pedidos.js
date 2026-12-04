@@ -18,8 +18,8 @@ module.exports = async (req, res) => {
     if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
     const p = r.data[0];
     if (['aceite', 'recusado'].includes(b.estado) && p.email_junior) {
-      const o = await L.sb('/rest/v1/orientadores?select=nome&user_id=eq.' + s.uid, { token: s.token });
-      await avisarJunior({ para: p.email_junior, nomeJunior: p.nome_junior, nomeOrientador: (o.ok && o.data && o.data[0] && o.data[0].nome) || 'Um/a orientador/a', estado: b.estado });
+      const o = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+      await avisarJunior({ para: p.email_junior, nomeJunior: p.nome_junior, nomeOrientador: (o.ok && Array.isArray(o.data) && o.data[0] && o.data[0].nome) || 'Um/a orientador/a', estado: b.estado });
     }
     L.send(res, 200, { ok: true });
   } catch (_) { L.send(res, 500, { erro: L.ERRO }); }

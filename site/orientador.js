@@ -46,30 +46,54 @@ $('#notbtn').addEventListener('click',()=>{
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
 });
 function abrirEditar(){
+  const SL=seletorLocais(perfil.cidade);
   const nome=el('input',{type:'text',id:'en',value:perfil.nome||'',maxlength:'80',autocomplete:'name'});
-  const area=el('input',{type:'text',id:'ea',value:perfil.area||'',maxlength:'80',placeholder:'Ex.: Clínica e da Saúde'});
+  const area=el('input',{type:'text',id:'ea',value:perfil.area||'',maxlength:'80',list:'areas2',placeholder:'Escolhe ou escreve'});
+  const dl=el('datalist',{id:'areas2'},...['Psicologia Clínica e da Saúde','Psicologia Educacional','Psicologia do Trabalho e das Organizações','Psicologia Social e Comunitária','Psicologia Forense','Neuropsicologia'].map(x=>el('option',{value:x})));
   const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
-  const avisos=el('input',{type:'checkbox',id:'eav'});avisos.checked=perfil.avisos_email===true;
-  const d=el('dialog',{'aria-labelledby':'dep'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
-    el('label',{for:'en'},'Nome'),nome,el('label',{for:'ea'},'Área'),area,
-    el('label',{class:'check'},mostrar,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
-    el('label',{class:'check'},avisos,el('span',{},'Avisar-me por e-mail quando recebo um pedido')),
-    el('p',{class:'hint'},'As localidades onde orientas não se alteram aqui. Se precisares, escreve-nos para rumojunior.pt@gmail.com.'),
+  const d=el('dialog',{'aria-labelledby':'dep',style:'max-width:560px;max-height:90vh;overflow:auto'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
+    el('label',{for:'en'},'Nome'),nome,
+    el('p',{style:'margin:14px 0 8px;font-weight:600'},'Onde orientas?'),SL.dbox,
+    el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),SL.busca,SL.res,SL.chosen,
+    el('label',{for:'ea'},'Área'),area,dl,
+    el('label',{class:'check',style:'margin-top:14px'},mostrar,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
     el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Cancelar'),el('button',{class:'btn',type:'button',id:'eg'},'Guardar')));
-  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
+  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());SL.lista();
   d.querySelector('#eg').addEventListener('click',e=>once(e.currentTarget,async()=>{
     const n=nome.value.trim();if(n.length<2)return toast('Escreve o teu nome.');
-    if(await guardar({nome:n,area:area.value.trim(),mostrar_email:mostrar.checked,avisos_email:avisos.checked})){d.close();vista()}}));
+    if(!SL.dsel.size&&!SL.lsel.length)return toast('Escolhe pelo menos um distrito ou localidade.');
+    const cidade=[...SL.dsel,...SL.lsel].join(', ');
+    if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
+    const z=zonasDe(SL.DIST,SL.dsel,SL.lsel);
+    if(await guardar({nome:n,area:area.value.trim(),cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
+}
+function abrirDefinicoes(){
+  const avisos=el('input',{type:'checkbox',id:'eav'});avisos.checked=perfil.avisos_email===true;
+  avisos.addEventListener('change',()=>once(avisos,async()=>{if(!(await guardar({avisos_email:avisos.checked})))avisos.checked=!avisos.checked}));
+  const pw=el('button',{class:'btn ghost',type:'button'},'Mudar a palavra-passe');
+  pw.addEventListener('click',()=>once(pw,async()=>{
+    const r=await api('recuperar','POST',{email:perfil.email});
+    toast(r.ok?'Enviámos para o teu e-mail uma ligação para escolheres uma nova palavra-passe.':(r.d.erro||'Não foi possível enviar.'))}));
+  const d=el('dialog',{'aria-labelledby':'ddf'},el('h2',{id:'ddf',style:'margin-top:0'},'Definições'),
+    el('p',{style:'margin:0 0 6px;font-weight:600'},'E-mails'),
+    el('label',{class:'check'},avisos,el('span',{},'Avisar-me por e-mail quando recebo um pedido')),
+    el('p',{style:'margin:18px 0 8px;font-weight:600'},'Conta'),
+    el('p',{class:'hint',style:'margin:0 0 10px'},'E-mail de acesso: '+(perfil.email||'')),pw,
+    el('p',{class:'hint',style:'margin:18px 0 0'},'Para apagar o teu perfil e a tua conta, escreve para ',el('a',{href:'mailto:rumojunior.pt@gmail.com?subject=Apagar%20o%20meu%20perfil'},'rumojunior.pt@gmail.com'),'. ',el('a',{href:'privacidade.html'},'Privacidade'),' · ',el('a',{href:'termos.html'},'Termos')),
+    el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
+  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
 }
 function abrirPerfil(){
   const d=el('dialog',{'aria-labelledby':'dpf'},el('h2',{id:'dpf',style:'margin-top:0'},'O meu perfil'),previewPerfil(),
     el('div',{class:'actions',style:'margin-top:16px'},
       el('button',{class:'btn',type:'button',id:'ed'},'Editar perfil'),
+      el('button',{class:'btn ghost',type:'button',id:'df'},'Definições'),
       el('button',{class:'btn ghost',type:'button',id:'fch'},'Fechar'),
       el('button',{class:'btn ghost',type:'button',id:'sr'},'Sair')));
   document.body.append(d);d.showModal();
   d.querySelector('#fch').addEventListener('click',()=>d.close());
   d.querySelector('#ed').addEventListener('click',()=>{d.close();abrirEditar()});
+  d.querySelector('#df').addEventListener('click',()=>{d.close();abrirDefinicoes()});
   d.querySelector('#sr').addEventListener('click',e=>once(e.currentTarget,async()=>{d.close();await sair()}));
   d.addEventListener('close',()=>d.remove());
 }
@@ -137,11 +161,9 @@ function novaPassword(){
   set(el('h1',{},'Define a nova palavra-passe'),el('div',{class:'panel'},f));
 }
 
-/* ---------- Área pessoal ---------- */
-function fichaForm(){
+function seletorLocais(cidadeAtual){
   const DIST=Object.keys(LOCAIS);
   const dsel=new Set(),lsel=[];
-  const hint=(t)=>el('p',{class:'hint',style:'margin:-6px 0 14px'},t);
   // Distritos: botões que se ligam/desligam
   const dbox=el('div',{role:'group','aria-label':'Distritos onde orientas',style:'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px'});
   DIST.forEach(d=>{const b=el('button',{type:'button',class:'chip','aria-pressed':'false'},d);
@@ -165,6 +187,17 @@ function fichaForm(){
   }
   busca.addEventListener('input',lista);
   busca.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(busca.value.trim())juntar(busca.value)}});
+  if(cidadeAtual)String(cidadeAtual).split(',').map(t=>t.trim()).filter(Boolean).forEach(t=>{if(DIST.includes(t))dsel.add(t);else if(!lsel.includes(t))lsel.push(t)});
+  pintar();
+  [...dbox.children].forEach(b=>b.setAttribute('aria-pressed',String(dsel.has(b.textContent))));
+  return {DIST,dsel,lsel,dbox,busca,res,chosen,lista};
+}
+function zonasDe(DIST,dsel,lsel){return [...new Set([...dsel,...lsel.map(l=>DIST.find(d=>LOCAIS[d].includes(l)))].filter(Boolean).map(d=>ZONA_DE[d]).filter(Boolean))]}
+
+/* ---------- Área pessoal ---------- */
+function fichaForm(){
+  const {DIST,dsel,lsel,dbox,busca,res,chosen,lista}=seletorLocais();
+  const hint=(t)=>el('p',{class:'hint',style:'margin:-6px 0 14px'},t);
   // Vagas: interruptor; só mostra o número quando está ligado
   let vagas=1;
   const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':'false'},'Sem vaga');
@@ -199,7 +232,7 @@ function fichaForm(){
     if(!ok.checked)return toast('Precisamos da tua autorização para criar o perfil.');
     const cidade=(lsel.length?lsel:[...dsel]).join(', ');
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
-    const zonas=[...new Set([...dsel,...lsel.map(l=>DIST.find(d=>LOCAIS[d].includes(l)))].filter(Boolean).map(d=>ZONA_DE[d]).filter(Boolean))];
+    const zonas=zonasDe(DIST,dsel,lsel);
     const aberto=sw.getAttribute('aria-checked')==='true';
     const r=await api('criar-ficha','POST',{nome,cidade,zonas,area:f.fa.value.trim(),aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
@@ -221,6 +254,7 @@ async function carregar(){
   if(ir==='notificacoes')$('#notbtn').click();
   if(ir==='perfil')abrirPerfil();
   if(ir==='editar')abrirEditar();
+  if(ir==='definicoes')abrirDefinicoes();
   if(ir)history.replaceState(null,'',location.pathname);
 }
 function vista(){

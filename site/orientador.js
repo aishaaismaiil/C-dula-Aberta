@@ -20,7 +20,7 @@ $('#perfilbtn').addEventListener('click',()=>{if(perfil)abrirPerfil()});
 function icones(on){['#msgbtn','#notbtn','#perfilbtn'].forEach(i=>{$(i).hidden=!on});if(on)badges()}
 function notificacoes(){
   const n=[],pend=pedidos.filter(p=>p.estado==='pendente').length;
-  if(pend)n.push({t:pend===1?'Tens 1 pedido por responder.':'Tens '+pend+' pedidos por responder.',b:'Ver pedidos',f:()=>{tab='pedidos';vista()}});
+  if(pend)n.push({t:pend===1?'Tens 1 pedido por responder.':'Tens '+pend+' pedidos por responder.',b:'Ver pedidos',f:()=>abrirMensagens()});
   if(perfil&&perfil.aberto==null)n.push({t:'Ainda não indicaste se tens vaga. Neste momento a tua ficha aparece como “A confirmar”.',b:'Atualizar estado',f:()=>{tab='estado';vista()}});
   return n;
 }
@@ -29,7 +29,14 @@ function badges(){
   const set1=(id,n)=>{const d=$(id+' .dot');d.hidden=!n;d.textContent=String(n)};
   set1('#msgbtn',pend);set1('#notbtn',nn);
 }
-$('#msgbtn').addEventListener('click',()=>{if(perfil){tab='pedidos';vista()}});
+function abrirMensagens(){
+  if(!perfil)return;
+  const old=document.getElementById('dmsg');if(old)old.remove();
+  const d=el('dialog',{id:'dmsg','aria-label':'Mensagens'},painelPedidos(()=>{d.close();vista();abrirMensagens()}),
+    el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
+  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
+}
+$('#msgbtn').addEventListener('click',abrirMensagens);
 $('#notbtn').addEventListener('click',()=>{
   if(!perfil)return;
   const n=notificacoes();
@@ -190,8 +197,8 @@ async function carregar(){
   const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
   pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
   const ir=new URLSearchParams(location.search).get('ir');
-  if(ir==='pedidos')tab='pedidos';
   vista();
+  if(ir==='pedidos')abrirMensagens();
   if(ir==='notificacoes')$('#notbtn').click();
   if(ir==='perfil')abrirPerfil();
   if(ir)history.replaceState(null,'',location.pathname);
@@ -279,7 +286,7 @@ function perguntaVagas(){
     d.querySelector('.actions button').addEventListener('click',()=>{d.close();d.remove();res()});
   });
 }
-function painelPedidos(){
+function painelPedidos(onDone){
   const lista=pedidos.filter(p=>p.estado!=='recusado');
   const box=el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Pedidos'));
   if(!lista.length){box.append(el('p',{},'Ainda não há pedidos.'));return box}
@@ -289,7 +296,7 @@ function painelPedidos(){
       if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
       p.estado=estado;
       if(estado==='aceite'||estado==='removido'){await perguntaVagas();pedidos=pedidos.filter(x=>x.estado!=='removido')}
-      vista()};
+      (onDone||vista)()};
     const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
     box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
       el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),

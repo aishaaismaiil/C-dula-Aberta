@@ -75,6 +75,8 @@ function abrirEditar(){
   const SL=seletorLocais(perfil.cidade);
   const nome=el('input',{type:'text',id:'en',value:perfil.nome||'',maxlength:'80',autocomplete:'name'});
   const SA=seletorAreas(perfil.area);
+  const dr={on:perfil.aberto===true,vagas:perfil.vagas>=1?perfil.vagas:1};
+  const CV=controloVagas(dr);
   const ced=el('input',{type:'text',id:'ec',maxlength:'30',autocomplete:'off',placeholder:perfil.cedula_estado==='enviada'?'Já enviada':'Ex.: 12345'});
   const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
   const d=el('dialog',{'aria-labelledby':'dep',style:'max-width:560px;max-height:90vh;overflow:auto'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
@@ -82,6 +84,7 @@ function abrirEditar(){
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Onde orientas?'),SL.dbox,
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),SL.caixa,SL.chosen,
     ...SA.nodes(),
+    el('p',{style:'margin:0 0 8px;font-weight:600'},'Vaga'),CV.sw,CV.num,
     ...(perfil.cedula_estado==='verificada'?[el('p',{class:'hint',style:'margin:14px 0 0'},'Cédula profissional: verificada. Obrigada!')]:[
       el('label',{for:'ec',style:'margin-top:14px'},'Número da cédula profissional'),ced,
       el('p',{class:'hint',style:'margin:-6px 0 0'},(perfil.cedula_estado==='enviada'?'Já recebemos o teu número. Só precisas de escrever se quiseres corrigi-lo. ':'Ainda não temos o teu número. ')+'Não fica visível para ninguém. Serve só para confirmarmos a tua inscrição na Ordem dos Psicólogos, e apagamos o número depois de confirmado.')]),
@@ -96,7 +99,7 @@ function abrirEditar(){
     const z=zonasDe(SL.DIST,SL.dsel,SL.lsel);
     const ar=SA.valor();if(ar.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
     const cv=ced.value.trim();if(cv&&(cv.length<3||!/\d{3,}/.test(cv)))return toast('Confirma o número da cédula.');
-    if(await guardar({...(cv?{cedula:cv}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
+    if(await guardar({...(cv?{cedula:cv}:{}),...(dr.on||perfil.aberto!=null?{aberto:dr.on}:{}),...(dr.on?{vagas:dr.vagas,sem_numero_fixo:false}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
 }
 function abrirDefinicoes(){
   // Rascunho: só se grava em “Guardar alterações”.
@@ -366,14 +369,19 @@ function previewPerfil(){
       el('p',{style:'margin:0 0 6px'},el('b',{},'Vagas: '),vagas),
       el('p',{style:'margin:0;color:var(--ink2)'},'E-mail: ',o.mostrar_email?el('b',{},o.email||''):'não aparece (só os pedidos chegam até ti)')));
 }
-function painelEstado(){
-  // Tudo é rascunho até carregar em “Guardar alterações”.
-  const dr={on:perfil.aberto===true,vagas:perfil.vagas>=1?perfil.vagas:1,email:!!perfil.mostrar_email};
+// Interruptor “Vaga” + número de vagas, sobre um rascunho dr={on,vagas}. Só se grava com “Guardar alterações”.
+function controloVagas(dr){
   const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':String(dr.on),'aria-label':'Vaga'});
   const num=el('div',{},el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 o interruptor desliga)'),
     stepper(dr.vagas,v=>{dr.vagas=v},()=>{dr.on=false;mostra()}));
   const mostra=()=>{sw.setAttribute('aria-checked',String(dr.on));num.hidden=!dr.on};
   sw.addEventListener('click',()=>{dr.on=!dr.on;if(dr.on&&dr.vagas<1)dr.vagas=1;mostra()});
+  mostra();return {sw,num};
+}
+function painelEstado(){
+  // Tudo é rascunho até carregar em “Guardar alterações”.
+  const dr={on:perfil.aberto===true,vagas:perfil.vagas>=1?perfil.vagas:1,email:!!perfil.mostrar_email};
+  const {sw,num}=controloVagas(dr);
   const em=el('input',{type:'checkbox'});em.checked=dr.email;em.addEventListener('change',()=>{dr.email=em.checked});
   const gb=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Guardar alterações');
   gb.addEventListener('click',()=>once(gb,async()=>{
@@ -381,7 +389,6 @@ function painelEstado(){
     if(await guardar(c)){await depoisDeAtualizar();vista()}}));
   const p=el('div',{class:'panel'},
     el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Vaga'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Liga o interruptor se tens vaga. Neste momento aparece “A confirmar”.':'Liga se tens vaga, desliga se não tens. Só conta depois de guardares.')),sw),num);
-  mostra();
   p.append(el('details',{open:true},el('summary',{},'Mais opções'),
     el('label',{class:'check'},em,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
     el('p',{class:'hint'},'Por defeito o e-mail não aparece. Só os pedidos feitos pelo Rumo Júnior chegam até ti.')),gb);

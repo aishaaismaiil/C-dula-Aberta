@@ -49,15 +49,17 @@ function abrirEditar(){
   const nome=el('input',{type:'text',id:'en',value:perfil.nome||'',maxlength:'80',autocomplete:'name'});
   const area=el('input',{type:'text',id:'ea',value:perfil.area||'',maxlength:'80',placeholder:'Ex.: Clínica e da Saúde'});
   const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
+  const avisos=el('input',{type:'checkbox',id:'eav'});avisos.checked=perfil.avisos_email===true;
   const d=el('dialog',{'aria-labelledby':'dep'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
     el('label',{for:'en'},'Nome'),nome,el('label',{for:'ea'},'Área'),area,
     el('label',{class:'check'},mostrar,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
+    el('label',{class:'check'},avisos,el('span',{},'Avisar-me por e-mail quando recebo um pedido')),
     el('p',{class:'hint'},'As localidades onde orientas não se alteram aqui. Se precisares, escreve-nos para rumojunior.pt@gmail.com.'),
     el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Cancelar'),el('button',{class:'btn',type:'button',id:'eg'},'Guardar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
   d.querySelector('#eg').addEventListener('click',e=>once(e.currentTarget,async()=>{
     const n=nome.value.trim();if(n.length<2)return toast('Escreve o teu nome.');
-    if(await guardar({nome:n,area:area.value.trim(),mostrar_email:mostrar.checked})){d.close();vista()}}));
+    if(await guardar({nome:n,area:area.value.trim(),mostrar_email:mostrar.checked,avisos_email:avisos.checked})){d.close();vista()}}));
 }
 function abrirPerfil(){
   const d=el('dialog',{'aria-labelledby':'dpf'},el('h2',{id:'dpf',style:'margin-top:0'},'O meu perfil'),previewPerfil(),

@@ -182,6 +182,7 @@ function fichaForm(){
     el('label',{for:'fn'},'Nome'),el('input',{type:'text',id:'fn',maxlength:'120',autocomplete:'name',required:true}),
     el('p',{style:'margin:6px 0 8px;font-weight:600'},'Onde orientas?'),hint('Escolhe um ou mais distritos. Depois afina por localidade, se quiseres.'),dbox,
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),busca,res,chosen,
+    el('label',{for:'fc2'},'Número da cédula profissional'),el('input',{type:'text',id:'fc2',maxlength:'30',inputmode:'text',autocomplete:'off',required:true,placeholder:'Ex.: 12345'}),hint('Não fica visível para ninguém. Serve só para confirmarmos que estás inscrito/a na Ordem dos Psicólogos, e apagamos o número depois de confirmado.'),
     el('label',{for:'fa'},'Área'),el('input',{type:'text',id:'fa',maxlength:'80',list:'areas',placeholder:'Escolhe ou escreve (opcional)'}),dl,
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Tens vaga agora?'),sw,num,
     el('label',{class:'check',style:'margin-top:22px'},mostrar,' Mostrar o meu e-mail no perfil público'),
@@ -190,13 +191,15 @@ function fichaForm(){
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
     const nome=f.fn.value.trim();
     if(nome.length<2)return toast('Escreve o teu nome.');
+    const cedula=f.fc2.value.trim();
+    if(cedula.length<3||!/\d{3,}/.test(cedula))return toast('Escreve o número da tua cédula profissional.');
     if(!dsel.size&&!lsel.length)return toast('Escolhe pelo menos um distrito ou localidade.');
     if(!ok.checked)return toast('Precisamos da tua autorização para criar o perfil.');
     const cidade=(lsel.length?lsel:[...dsel]).join(', ');
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const zonas=[...new Set([...dsel,...lsel.map(l=>DIST.find(d=>LOCAIS[d].includes(l)))].filter(Boolean).map(d=>ZONA_DE[d]).filter(Boolean))];
     const aberto=sw.getAttribute('aria-checked')==='true';
-    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area:f.fa.value.trim(),aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,consentimento:true});
+    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area:f.fa.value.trim(),aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
     toast('Perfil criado.');carregar()})});
   lista();

@@ -6,18 +6,77 @@ const ICON={
  msg:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5 12 13l8.5-5.5"/></svg>',
  not:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17h12l-1.6-2.2V10a4.4 4.4 0 0 0-8.8 0v4.8L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'};
 async function get(p){try{const r=await fetch('/api/'+p,{headers:{'X-RJ':'1'},credentials:'same-origin'});if(!r.ok)return null;return await r.json()}catch(_){return null}}
-function link(cls,label,ir,html,n){
-  const a=document.createElement('a');a.href='orientadores.html?ir='+ir;a.className=cls;a.setAttribute('aria-label',label);a.innerHTML=html;
-  if(n){const d=document.createElement('span');d.className='dot';d.textContent=String(n);a.append(d)}
-  return a;
+async function post(p,b){try{const r=await fetch('/api/'+p,{method:'POST',headers:{'X-RJ':'1','Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(b||{})});let d={};try{d=await r.json()}catch(_){}return{ok:r.ok,d}}catch(_){return{ok:false,d:{erro:'Sem ligação. Verifica a internet e tenta de novo.'}}}}
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
+// Evita ação repetida por toque duplo.
+async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}}
+let eu=null,pedidos=[];
+const pend=()=>pedidos.filter(p=>p.estado==='pendente').length;
+const nots=()=>{const n=[];const k=pend();
+  if(k)n.push({t:k===1?'Tens 1 pedido por responder.':'Tens '+k+' pedidos por responder.',b:'Ver pedidos',f:abrirMensagens});
+  if(eu.perfil.aberto==null)n.push({t:'Ainda não indicaste se tens vaga. Neste momento a tua ficha aparece como “A confirmar”.',b:'Atualizar estado',href:'orientadores.html'});
+  return n};
+function badges(){
+  [['#rj-msg',pend()],['#rj-not',nots().length]].forEach(([id,n])=>{const d=document.querySelector(id+' .dot');if(d){d.hidden=!n;d.textContent=String(n)}});
+}
+// Janela pequena por cima da página onde a pessoa está. Só vai para outra página quando ela escolhe editar o perfil.
+function janela(id,titulo,corpo,extra){
+  const old=document.getElementById(id);if(old)old.remove();
+  const d=el('dialog',{id,'aria-labelledby':id+'-t'},el('h2',{id:id+'-t',style:'margin-top:0'},titulo),corpo,
+    el('p',{class:'hint',id:id+'-e',role:'alert',hidden:true}),
+    el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar'),extra));
+  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());return d;
+}
+function erro(id,m){const e=document.getElementById(id+'-e');if(e){e.textContent=m;e.hidden=false}}
+function abrirMensagens(){
+  const lista=pedidos.filter(p=>p.estado!=='recusado');
+  const box=el('div',{class:'panel'});
+  if(!lista.length)box.append(el('p',{},'Ainda não há pedidos.'));
+  lista.forEach(p=>{
+    const acao=async(estado)=>{
+      const r=await post('pedidos',{id:p.id,estado});
+      if(!r.ok)return erro('rj-dmsg',r.d.erro||'Não foi possível guardar.');
+      p.estado=estado;if(estado==='removido')pedidos=pedidos.filter(x=>x.estado!=='removido');
+      badges();abrirMensagens();
+    };
+    const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
+    box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
+      el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
+      p.mensagem?el('p',{},p.mensagem):null,
+      p.estado==='pendente'?el('div',{class:'actions'},mk('Aceitar','aceite'),mk('Recusar','recusado','ghost')):
+      el('div',{},el('span',{class:'tag'},'Aceite'),el('p',{style:'margin-top:8px'},'Contacto: ',el('a',{href:'mailto:'+p.email_junior},p.email_junior)),el('div',{class:'actions'},mk('Remover','removido','ghost')))));
+  });
+  janela('rj-dmsg','Pedidos',box);
+}
+function abrirNotificacoes(){
+  const n=nots();let d;
+  const corpo=el('div',{},...(n.length?n.map(x=>el('div',{style:'padding:12px 0;border-top:1px solid var(--line)'},el('p',{style:'margin:0 0 8px'},x.t),
+    x.href?el('a',{class:'btn',href:x.href,style:'min-height:40px'},x.b):el('button',{class:'btn',type:'button',style:'min-height:40px',onclick:()=>{d.close();x.f()}},x.b))):[el('p',{class:'hint'},'Sem notificações novas.')]));
+  d=janela('rj-dnot','Notificações',corpo);
+}
+function abrirPerfil(){
+  const o=eu.perfil,[txt,cls]=o.aberto===true?['Com vaga','b-on']:o.aberto===false?['Sem vaga','b-off']:['A confirmar','b-q'];
+  const vagas=o.aberto===true?(o.vagas==null?'Aberto a novos pedidos':o.vagas+' disponível(is)'):o.aberto===false?'Sem vaga neste momento':'A confirmar';
+  const ini=o.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+  const corpo=el('div',{style:'border:1px solid var(--line);border-radius:12px;padding:16px'},
+    el('div',{style:'display:flex;gap:12px;align-items:center;margin-bottom:12px'},el('span',{class:'av','aria-hidden':'true'},ini),el('b',{},o.nome),el('span',{class:'badge '+cls,style:'margin-left:auto;white-space:nowrap;flex:none'},txt)),
+    el('p',{style:'margin:0 0 6px'},el('b',{},'Zona: '),o.cidade||'A confirmar'),
+    el('p',{style:'margin:0'},el('b',{},'Vagas: '),vagas));
+  const sair=el('button',{class:'btn ghost',type:'button'},'Sair');
+  sair.addEventListener('click',()=>once(sair,async()=>{await post('logout',{});location.reload()}));
+  janela('rj-dper','O meu perfil',corpo,[el('a',{class:'btn',href:'orientadores.html'},'Editar perfil'),sair]);
+}
+function botao(id,cls,label,html,n,fn){
+  const b=el('button',{type:'button',id,class:cls,'aria-label':label});b.innerHTML=html;
+  const d=el('span',{class:'dot'});d.hidden=!n;d.textContent=String(n||'');b.append(d);
+  b.addEventListener('click',fn);return b;
 }
 (async()=>{
-  const eu=await get('eu');if(!eu||!eu.perfil)return;
-  const ped=await get('pedidos');
-  const pend=ped&&ped.pedidos?ped.pedidos.filter(p=>p.estado==='pendente').length:0;
-  const nn=pend+(eu.perfil.aberto==null?1:0);
+  eu=await get('eu');if(!eu||!eu.perfil)return;
+  const ped=await get('pedidos');pedidos=ped&&ped.pedidos?ped.pedidos:[];
   const ini=eu.perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
   nav.querySelectorAll('a.btn').forEach(a=>{if(/orientadores\.html$/.test(a.getAttribute('href')||''))a.remove()});
-  nav.append(link('iconbtn','Mensagens: pedidos de orientação','pedidos',ICON.msg,pend),link('iconbtn','Notificações','notificacoes',ICON.not,nn),link('avatarbtn','O meu perfil','perfil',ini,0));
+  const av=botao('rj-per','avatarbtn','O meu perfil',ini,0,abrirPerfil);av.querySelector('.dot').remove();
+  nav.append(botao('rj-msg','iconbtn','Mensagens: pedidos de orientação',ICON.msg,pend(),abrirMensagens),botao('rj-not','iconbtn','Notificações',ICON.not,nots().length,abrirNotificacoes),av);
 })();
 })();

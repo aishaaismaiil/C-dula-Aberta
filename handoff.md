@@ -61,3 +61,10 @@ Diretório gratuito e independente que liga psicólogos/as em Ano Profissional J
 - Correção: obter o `id` via rpc `meu_perfil`, PATCH por `id` com `select=id`, reler via `meu_perfil`. Mesmo defeito corrigido em `api/pedidos.js` (nome do orientador no aviso ao júnior).
 - NÃO resolver com GRANT SELECT (expunha e-mails). Regra: nunca filtrar nem devolver colunas privadas pelo papel authenticated; usar `meu_perfil`.
 - Por testar em produção depois do deploy: guardar "aberto", "vagas" e "mostrar e-mail" com a conta de um orientador real.
+
+## 4 dez 2026 (manhã) — registo aberto para orientadores novos
+- Decisão da Aisha: qualquer orientador cria conta e fica ativo de imediato (sem aprovação manual; ela achou que dava trabalho a mais).
+- Fluxo: Criar conta (e-mail+password) → confirma e-mail → entra → sem ficha ligada aparece "Cria o teu perfil" (nome, cidade, zonas N/C/L/S, área, consentimento) → rpc `criar_perfil_orientador` (migração 0007, SECURITY DEFINER, só `authenticated`) cria a ficha com o e-mail da conta, `consentimento_origem='registo no site'`.
+- `api/registo.js` já não usa `pode_registar` (a função fica, sem uso). Limites: por IP+e-mail e por IP (8/15 min cada). Nova função Vercel: `api/criar-ficha.js` (10 no total, limite Hobby 12).
+- Risco aceite: perfis falsos e envio de e-mails a estranhos (quota Brevo). Mitigação: rever fichas com `consentimento_origem='registo no site'` periodicamente e confirmar na OPP; ligar BREVO_API_KEY/SPF/DKIM.
+- Ficha de teste: "Teste Orientador (apagar)" (tasmiya.ismail07+teste@gmail.com) — apagar depois do teste.

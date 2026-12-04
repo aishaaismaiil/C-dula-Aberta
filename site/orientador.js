@@ -51,7 +51,7 @@ function registo(){
 }
 function registoForm(){
   const f=el('form',{novalidate:true},
-    el('label',{for:'em'},'E-mail em que te contactámos'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
+    el('label',{for:'em'},'O teu e-mail'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
     el('label',{for:'pw'},'Escolhe uma palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'new-password',maxlength:'72',required:true}),
     el('p',{class:'hint'},'Pelo menos 10 caracteres, com letras e números.'),
     el('button',{class:'btn',type:'submit',style:'margin-top:14px'},'Criar conta'));
@@ -62,7 +62,7 @@ function registoForm(){
     const r=await api('registo','POST',{email,password});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar a conta.');
     entrar(r.d.mensagem)})});
-  set(el('h1',{},'Criar conta'),el('p',{class:'sub'},'Só funciona com o e-mail em que confirmaste que querias estar no Rumo Júnior.'),el('p',{class:'hint'},'Vamos enviar-te um e-mail de ola@rumojunior.com. Se não o vires em poucos minutos, procura no spam e marca "Não é spam".'),
+  set(el('h1',{},'Criar conta'),el('p',{class:'sub'},'Para psicólogos/as que orientam estagiários. Usa o teu e-mail profissional.'),el('p',{class:'hint'},'Vamos enviar-te um e-mail de ola@rumojunior.com. Se não o vires em poucos minutos, procura no spam e marca "Não é spam".'),
     el('div',{class:'panel'},f,el('p',{},el('button',{class:'linkbtn',type:'button',onclick:()=>entrar()},'Já tenho conta'))));
 }
 function recuperar(){
@@ -81,12 +81,32 @@ function novaPassword(){
 }
 
 /* ---------- Área pessoal ---------- */
+function fichaForm(){
+  const ZN=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
+  const zs=el('div',{role:'group','aria-label':'Zonas onde orientas'},...ZN.map(([k,l])=>el('label',{class:'check',style:'margin:0 14px 0 0'},el('input',{type:'checkbox',value:k}),' '+l)));
+  const ok=el('input',{id:'fc',type:'checkbox'});
+  const f=el('form',{novalidate:true},
+    el('label',{for:'fn'},'Nome'),el('input',{id:'fn',maxlength:'120',autocomplete:'name',required:true}),
+    el('label',{for:'fcid'},'Cidade'),el('input',{id:'fcid',maxlength:'120',autocomplete:'address-level2'}),
+    el('p',{style:'margin:14px 0 6px;font-weight:600'},'Zonas onde orientas'),zs,
+    el('label',{for:'fa'},'Área (opcional)'),el('input',{id:'fa',maxlength:'80',placeholder:'Ex.: Clínica, Escolar, Organizacional'}),
+    el('label',{class:'check',style:'margin-top:14px'},ok,' Aceito que o meu nome, cidade, zonas, área e vagas apareçam no diretório público. O e-mail só aparece se o escolheres.'),
+    el('button',{class:'btn',type:'submit',style:'margin-top:14px'},'Criar o meu perfil'));
+  f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
+    const nome=f.fn.value.trim();
+    if(nome.length<2)return toast('Escreve o teu nome.');
+    if(!ok.checked)return toast('Precisamos da tua autorização para criar o perfil.');
+    const r=await api('criar-ficha','POST',{nome,cidade:f.fcid.value.trim(),area:f.fa.value.trim(),zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),consentimento:true});
+    if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
+    toast('Perfil criado.');carregar()})});
+  set(el('h1',{},'Cria o teu perfil'),el('p',{class:'sub'},'É isto que os psicólogos juniores vão ver. Podes mudar tudo depois.'),el('div',{class:'panel'},f,el('p',{class:'hint'},'Mais informação na ',el('a',{href:'privacidade.html'},'política de privacidade'),'.')));
+}
 async function carregar(){
   const r=await api('eu');
   if(r.status===401)return entrar();
   if(!r.ok)return set(el('p',{class:'notice'},r.d.erro||'Não foi possível carregar. Tenta de novo.'));
   perfil=r.d.perfil;$('#sair').hidden=false;
-  if(!perfil)return set(el('h1',{},'Ainda não te encontramos'),el('p',{class:'sub'},'Esta conta não está ligada a nenhum perfil de orientador. Escreve para rumojunior.pt@gmail.com com o e-mail que usaste e ligamos.'));
+  if(!perfil)return fichaForm();
   const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
   pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
   vista();

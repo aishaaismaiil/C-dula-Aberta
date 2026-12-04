@@ -36,14 +36,14 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   s = await run('login', 'POST', { email: 'a@b.pt', password: 'errada' });
   assert.equal(s.statusCode, 401); assert(!/Invalid/.test(JSON.stringify(s.body)), 'sem erros técnicos');
 
-  // registo: resposta igual com e sem permissão; signup só se pode_registar
-  for (const pode of [true, false]) {
-    calls.length = 0;
-    handler = (u) => u.includes('registar_tentativa') ? ok(true) : u.includes('pode_registar') ? ok(pode) : ok({});
-    s = await run('registo', 'POST', { email: 'a@b.pt', password: 'Palavra123456' });
-    assert.equal(s.statusCode, 200);
-    assert.equal(calls.some(c => c.url.includes('/auth/v1/signup')), pode, 'signup só para orientadores');
-  }
+  // registo aberto: qualquer e-mail cria conta; resposta sempre igual; sem limite → 429
+  calls.length = 0;
+  handler = (u) => u.includes('registar_tentativa') ? ok(true) : ok({});
+  s = await run('registo', 'POST', { email: 'novo@b.pt', password: 'Palavra123456' });
+  assert.equal(s.statusCode, 200);
+  assert(calls.some(c => c.url.includes('/auth/v1/signup')), 'signup aberto');
+  handler = (u) => u.includes('registar_tentativa') ? ok(false) : ok({});
+  s = await run('registo', 'POST', { email: 'novo@b.pt', password: 'Palavra123456' }); assert.equal(s.statusCode, 429);
   s = await run('registo', 'POST', { email: 'a@b.pt', password: 'curta1' }); assert.equal(s.statusCode, 400);
   s = await run('registo', 'POST', { email: 'a@b.pt', password: 'soletrasaqui' }); assert.equal(s.statusCode, 400);
 
@@ -60,9 +60,12 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   s = await run('perfil', 'POST', { vagas: 99 }, C); assert.equal(s.statusCode, 400);
   s = await run('perfil', 'POST', { aberto: 'sim' }, C); assert.equal(s.statusCode, 400);
   s = await run('perfil', 'POST', { nome: 'Outro' }, C); assert.equal(s.statusCode, 400, 'campos não permitidos');
-  calls.length = 0; handler = () => ok([{ aberto: true, vagas: 2 }]);
+  calls.length = 0; handler = () => ok([{ id: '11111111-1111-1111-1111-111111111111', aberto: true, vagas: 2 }]);
   s = await run('perfil', 'POST', { aberto: true, vagas: 2 }, C);
-  assert.equal(s.statusCode, 200); assert(calls[0].url.endsWith('user_id=eq.u1'));
+  assert.equal(s.statusCode, 200);
+  const patch = calls.find(c => c.o && c.o.method === 'PATCH');
+  assert(patch.url.includes('id=eq.11111111-1111-1111-1111-111111111111') && !patch.url.includes('user_id'), 'grava por id, não por user_id');
+  assert(patch.url.includes('select=id'), 'só pede colunas legíveis');
 
   // pedidos
   s = await run('pedidos', 'POST', { id: 'x', estado: 'aceite' }, C); assert.equal(s.statusCode, 400);
@@ -78,7 +81,15 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   handler = (u) => u.includes('registar_tentativa') ? ok(false) : ok('j@x.pt');
   s = await run('juniores', 'POST', { id: '11111111-1111-1111-1111-111111111111' }, C); assert.equal(s.statusCode, 429);
 
+  // criar-ficha: exige sessão e consentimento; envia só zonas válidas
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', consentimento: true }); assert.equal(s.statusCode, 401);
+  handler = (u) => u.includes('registar_tentativa') ? ok(true) : ok(true);
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'] }, C); assert.equal(s.statusCode, 400, 'sem consentimento');
+  calls.length = 0;
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', cidade: 'Porto', zonas: ['N', 'XX'], consentimento: true }, C); assert.equal(s.statusCode, 200);
+  assert.deepEqual(JSON.parse(calls.find(c => c.url.includes('criar_perfil_orientador')).o.body).p_zonas, ['N'], 'zonas filtradas');
+
   // logout limpa cookies
   s = await run('logout', 'POST', {}, C); assert(/Max-Age=0/.test(s.headers['Set-Cookie'][0]));
   console.log('todos os testes passaram');
-})().catch(e => { console.error('FALHOU:', e.message); process.exit(1); });
+})().catch(e => { console.error('FALHOU:', e.stack.split('\n').slice(0,3).join(' | ')); process.exit(1); });

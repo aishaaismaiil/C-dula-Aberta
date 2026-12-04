@@ -76,12 +76,16 @@ function abrirEditar(){
   const SL=seletorLocais(perfil.cidade);
   const nome=el('input',{type:'text',id:'en',value:perfil.nome||'',maxlength:'80',autocomplete:'name'});
   const SA=seletorAreas(perfil.area);
+  const ced=el('input',{type:'text',id:'ec',maxlength:'30',autocomplete:'off',placeholder:perfil.cedula_estado==='enviada'?'Já enviada':'Ex.: 12345'});
   const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
   const d=el('dialog',{'aria-labelledby':'dep',style:'max-width:560px;max-height:90vh;overflow:auto'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
     el('label',{for:'en'},'Nome'),nome,
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Onde orientas?'),SL.dbox,
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),SL.busca,SL.res,SL.chosen,
     ...SA.nodes(),
+    ...(perfil.cedula_estado==='verificada'?[el('p',{class:'hint',style:'margin:14px 0 0'},'Cédula profissional: verificada. Obrigada!')]:[
+      el('label',{for:'ec',style:'margin-top:14px'},'Número da cédula profissional'),ced,
+      el('p',{class:'hint',style:'margin:-6px 0 0'},(perfil.cedula_estado==='enviada'?'Já recebemos o teu número. Só precisas de escrever se quiseres corrigi-lo. ':'Ainda não temos o teu número. ')+'Não fica visível para ninguém. Serve só para confirmarmos a tua inscrição na Ordem dos Psicólogos, e apagamos o número depois de confirmado.')]),
     el('label',{class:'check',style:'margin-top:14px'},mostrar,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
     el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Cancelar'),el('button',{class:'btn',type:'button',id:'eg'},'Guardar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());SL.lista();
@@ -92,7 +96,8 @@ function abrirEditar(){
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const z=zonasDe(SL.DIST,SL.dsel,SL.lsel);
     const ar=SA.valor();if(ar.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
-    if(await guardar({nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
+    const cv=ced.value.trim();if(cv&&(cv.length<3||!/\d{3,}/.test(cv)))return toast('Confirma o número da cédula.');
+    if(await guardar({...(cv?{cedula:cv}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
 }
 function abrirDefinicoes(){
   // Rascunho: só se grava em “Guardar alterações”.

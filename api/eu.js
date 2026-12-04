@@ -10,6 +10,7 @@ module.exports = async (req, res) => {
     const p = r.ok && Array.isArray(r.data) ? r.data[0] : null;
     if (!p) return L.send(res, 200, { perfil: null });
     const { id, nome, cidade, zonas, area, aberto, vagas, sem_numero_fixo, mostrar_email, email, avisos_email, atualizado_em } = p;
-    L.send(res, 200, { perfil: { id, nome, cidade, zonas, area, aberto, vagas, sem_numero_fixo, mostrar_email, email, avisos_email, atualizado_em } });
+    const cedula_estado = p.cedula_verificada ? 'verificada' : p.cedula ? 'enviada' : 'em_falta';
+    L.send(res, 200, { perfil: { cedula_estado, id, nome, cidade, zonas, area, aberto, vagas, sem_numero_fixo, mostrar_email, email, avisos_email, atualizado_em } });
   } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
 };

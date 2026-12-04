@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
     if (upd.aberto === true) upd.sem_numero_fixo = false;
     if (upd.vagas === 0) return L.send(res, 400, { erro: 'O número de vagas tem de estar entre 1 e 20.' });
     if ('nome' in b) { const n = String(b.nome || '').trim(); if (n.length < 2 || n.length > 80) return L.send(res, 400, { erro: 'Escreve o teu nome (2 a 80 letras).' }); upd.nome = n; }
-    if ('area' in b) { const a = String(b.area || '').trim(); if (a.length > 80) return L.send(res, 400, { erro: 'A área é demasiado longa (máximo 80 letras).' }); upd.area = a; }
+    if ('area' in b) { const a = String(b.area || '').trim(); if (a.length > 200) return L.send(res, 400, { erro: 'A área é demasiado longa (máximo 200 letras).' }); upd.area = a; }
     if ('cidade' in b) { const c = String(b.cidade || '').trim(); if (c.length < 1 || c.length > 120) return L.send(res, 400, { erro: 'Confirma as localidades.' }); upd.cidade = c; }
     if ('zonas' in b) { if (!Array.isArray(b.zonas)) return L.send(res, 400, { erro: 'Dados inválidos.' }); upd.zonas = b.zonas.filter((z) => ['N', 'C', 'L', 'S'].includes(z)); }
     for (const k of BOOL) if (k in b) { if (typeof b[k] !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd[k] = b[k]; }

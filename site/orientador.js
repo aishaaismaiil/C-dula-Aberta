@@ -45,17 +45,43 @@ $('#notbtn').addEventListener('click',()=>{
     el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
 });
+const AREAS_SUG=['Psicologia Clínica e da Saúde','Psicoterapia','Psicologia Educacional','Psicologia do Trabalho e das Organizações','Psicologia Social e Comunitária','Psicologia Forense','Neuropsicologia','Psicologia do Desenvolvimento','Psicologia do Desporto','Psicologia da Família e Casal'];
+// Várias áreas: escolhe das sugestões ou escreve a tua. Guarda-se como texto separado por "; ".
+function seletorAreas(atual){
+  const sel=[];
+  const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  String(atual||'').split(';').map(t=>t.trim()).filter(t=>t&&t!=='A confirmar').forEach(t=>sel.push(t));
+  const chosen=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0'});
+  const campo=el('input',{type:'text',id:'fa',maxlength:'80',autocomplete:'off',placeholder:'Escreve a tua área (ou escolhe em baixo)'});
+  const sug=el('div',{role:'group','aria-label':'Sugestões de áreas',style:'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0'});
+  const mais=el('button',{type:'button',class:'btn ghost',style:'margin-top:8px'},'Adicionar outra área');
+  const juntar=t=>{t=t.trim();if(t&&!sel.some(x=>norm(x)===norm(t)))sel.push(t);campo.value='';pintar()};
+  function pintar(){
+    chosen.replaceChildren(...sel.map(n=>{const c=el('button',{type:'button',class:'chip','aria-pressed':'true','aria-label':'Remover '+n},n+' ×');c.addEventListener('click',()=>{sel.splice(sel.indexOf(n),1);pintar()});return c}));
+    const q=norm(campo.value.trim());
+    const itens=AREAS_SUG.filter(a=>!sel.some(x=>norm(x)===norm(a))&&(!q||norm(a).includes(q)));
+    const bts=itens.map(a=>{const b=el('button',{type:'button',class:'chip'},'+ '+a);b.addEventListener('click',()=>juntar(a));return b});
+    const livre=campo.value.trim();
+    if(livre&&!AREAS_SUG.some(a=>norm(a)===q)){const b=el('button',{type:'button',class:'chip',style:'border-color:var(--cta);color:var(--cta)'},'Adicionar “'+livre+'”');b.addEventListener('click',()=>juntar(livre));bts.unshift(b)}
+    sug.replaceChildren(...bts);
+    mais.hidden=!sel.length||!!livre;
+  }
+  mais.addEventListener('click',()=>campo.focus());
+  campo.addEventListener('input',pintar);
+  campo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(campo.value.trim())juntar(campo.value)}});
+  pintar();
+  return {chosen,campo,sug,mais,valor:()=>{if(campo.value.trim())juntar(campo.value);return sel.join('; ')},nodes:()=>[el('label',{for:'fa'},'Áreas'),chosen,campo,sug,mais]};
+}
 function abrirEditar(){
   const SL=seletorLocais(perfil.cidade);
   const nome=el('input',{type:'text',id:'en',value:perfil.nome||'',maxlength:'80',autocomplete:'name'});
-  const area=el('input',{type:'text',id:'ea',value:perfil.area||'',maxlength:'80',list:'areas2',placeholder:'Escolhe ou escreve'});
-  const dl=el('datalist',{id:'areas2'},...['Psicologia Clínica e da Saúde','Psicologia Educacional','Psicologia do Trabalho e das Organizações','Psicologia Social e Comunitária','Psicologia Forense','Neuropsicologia'].map(x=>el('option',{value:x})));
+  const SA=seletorAreas(perfil.area);
   const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
   const d=el('dialog',{'aria-labelledby':'dep',style:'max-width:560px;max-height:90vh;overflow:auto'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
     el('label',{for:'en'},'Nome'),nome,
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Onde orientas?'),SL.dbox,
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),SL.busca,SL.res,SL.chosen,
-    el('label',{for:'ea'},'Área'),area,dl,
+    ...SA.nodes(),
     el('label',{class:'check',style:'margin-top:14px'},mostrar,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
     el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Cancelar'),el('button',{class:'btn',type:'button',id:'eg'},'Guardar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());SL.lista();
@@ -65,7 +91,8 @@ function abrirEditar(){
     const cidade=[...SL.dsel,...SL.lsel].join(', ');
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const z=zonasDe(SL.DIST,SL.dsel,SL.lsel);
-    if(await guardar({nome:n,area:area.value.trim(),cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
+    const ar=SA.valor();if(ar.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
+    if(await guardar({nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
 }
 function abrirDefinicoes(){
   // Rascunho: só se grava em “Guardar alterações”.
@@ -238,13 +265,13 @@ function fichaForm(){
   sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',String(on));num.hidden=!on});
   upd();
   const mostrar=el('input',{type:'checkbox',id:'fme'}),ok=el('input',{type:'checkbox',id:'fc'});
-  const dl=el('datalist',{id:'areas'},...['Psicologia Clínica e da Saúde','Psicologia Educacional','Psicologia do Trabalho e das Organizações','Psicologia Social e Comunitária','Psicologia Forense','Neuropsicologia'].map(a=>el('option',{value:a})));
+  const SA=seletorAreas('');
   const f=el('form',{novalidate:true,style:'max-width:620px'},
     el('label',{for:'fn'},'Nome'),el('input',{type:'text',id:'fn',maxlength:'120',autocomplete:'name',required:true}),
     el('p',{style:'margin:6px 0 8px;font-weight:600'},'Onde orientas?'),hint('Escolhe um ou mais distritos. Depois afina por localidade, se quiseres.'),dbox,
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),busca,res,chosen,
     el('label',{for:'fc2'},'Número da cédula profissional'),el('input',{type:'text',id:'fc2',maxlength:'30',inputmode:'text',autocomplete:'off',required:true,placeholder:'Ex.: 12345'}),hint('Não fica visível para ninguém. Serve só para confirmarmos que estás inscrito/a na Ordem dos Psicólogos, e apagamos o número depois de confirmado.'),
-    el('label',{for:'fa'},'Área'),el('input',{type:'text',id:'fa',maxlength:'80',list:'areas',placeholder:'Escolhe ou escreve (opcional)'}),dl,
+    ...SA.nodes(),
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Vaga'),sw,num,
     el('label',{class:'check',style:'margin-top:22px'},mostrar,' Mostrar o meu e-mail no perfil público'),
     el('label',{class:'check'},ok,' Aceito que o meu nome, localidades, área e vagas apareçam no diretório público.'),
@@ -256,11 +283,12 @@ function fichaForm(){
     if(cedula.length<3||!/\d{3,}/.test(cedula))return toast('Escreve o número da tua cédula profissional.');
     if(!dsel.size&&!lsel.length)return toast('Escolhe pelo menos um distrito ou localidade.');
     if(!ok.checked)return toast('Precisamos da tua autorização para criar o perfil.');
+    const area=SA.valor();if(area.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
     const cidade=(lsel.length?lsel:[...dsel]).join(', ');
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const zonas=zonasDe(DIST,dsel,lsel);
     const aberto=sw.getAttribute('aria-checked')==='true';
-    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area:f.fa.value.trim(),aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,consentimento:true});
+    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area,aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
     toast('Perfil criado.');carregar()})});
   lista();

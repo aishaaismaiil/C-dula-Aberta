@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
     if (cedula.length < 3 || cedula.length > 30 || !/\d{3,}/.test(cedula)) return L.send(res, 400, { erro: 'Escreve o número da tua cédula profissional.' });
     const zonas = Array.isArray(b.zonas) ? b.zonas.filter((z) => ZONAS.includes(z)) : [];
     if (b.consentimento !== true) return L.send(res, 400, { erro: 'Precisamos da tua autorização para criar o perfil.' });
-    if (nome.length < 2 || nome.length > 120 || cidade.length > 120 || area.length > 80) return L.send(res, 400, { erro: 'Confirma o nome, a cidade e a área.' });
+    if (nome.length < 2 || nome.length > 120 || cidade.length > 120 || area.length > 200) return L.send(res, 400, { erro: 'Confirma o nome, a cidade e a área.' });
     if (!(await L.allow('ficha:' + s.uid))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
     const aberto = b.aberto === true;
     const vagas = Number.isInteger(b.vagas) ? b.vagas : null;

@@ -146,3 +146,7 @@ dialog .panel{background:#fff;border:0;box-shadow:none;padding:0;margin:0}dialog
 .bub.eu{align-self:flex-end;background:var(--ink);color:#fff}
 .bub small{display:block;margin-top:4px;font-size:12px;opacity:.7;white-space:normal}
 .compos{border-top:1px solid var(--line2);padding-top:12px}
+/* Lenis: o scroll suave não pode brigar com o scroll nativo */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}

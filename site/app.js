@@ -30,8 +30,8 @@ function detail(o){
   const vagas=o.aberto===true?(o.sem_numero_fixo?'Aberto a novos pedidos':(o.vagas!=null?o.vagas+' disponível(is)':'Aberto a novos pedidos')):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
   const left=el('div',{},el('h3',{},'Sobre '+o.nome),el('p',{},el('b',{},'Zona: '),o.cidade||'A confirmar'),el('p',{},el('b',{},'Área: '),o.area||'A confirmar'),el('p',{},el('b',{},'Vagas: '),vagas),el('p',{style:'margin-top:14px;color:var(--ink2)'},'E-mail: ',mail));
   const right=el('div',{});
-  if(C.pedidosAtivos)right.append(pedidoForm(o));
-  else right.append(el('h3',{},'Enviar mensagem'),el('p',{class:'notice',role:'status'},'Os pedidos abrem assim que os orientadores confirmarem o perfil. Deixa o teu e-mail em baixo, em “Avisar-me”, e dizemos-te.'));
+  if(C.pedidosAtivos&&o.aberto===true)right.append(pedidoForm(o));
+  else right.append(el('h3',{},'Enviar mensagem'),el('p',{class:'notice',role:'status'},C.pedidosAtivos?(o.aberto===false?'Neste momento '+o.nome+' não tem vaga. Experimenta outro orientador na lista, ou usa o filtro “Só com vaga”.':'Ainda não sabemos se '+o.nome+' tem vaga. Experimenta outro orientador, ou usa o filtro “Só com vaga”.'):'Os pedidos abrem em breve.'));
   return el('div',{class:'detail'},left,right)
 }
 function pedidoForm(o){
@@ -65,7 +65,7 @@ function filters(){const z=$('#zonas');
   z.replaceChildren(mk('Todas',!zona,()=>zona=null),...ZONAS.map(([k,l])=>mk(l,zona===k,()=>zona=zona===k?null:k)),mk('Só com vaga',soVaga,()=>soVaga=!soVaga))}
 function juniorForm(){
   const box=$('#procura-box');
-  if(!C.juniorAtivo){box.append(el('p',{class:'notice',role:'status'},'Os perfis abrem assim que os primeiros orientadores entrarem na área pessoal. Deixa o teu e-mail em baixo, em “Avisem-me”, e dizemos-te.'));return}
+  if(!C.juniorAtivo){box.append(el('p',{class:'notice',role:'status'},'O perfil de júnior abre em breve. Deixa o teu e-mail em baixo, em “Avisem-me”, e dizemos-te.'));return}
   const zs=el('div',{class:'filters',role:'group','aria-label':'Zonas onde procuras',style:'background:#fff'},...ZONAS.map(([k,l])=>el('label',{class:'check',style:'margin:0'},el('input',{type:'checkbox',value:k}),el('span',{},l))));
   const f=el('form',{novalidate:'',style:'max-width:560px'},
     el('label',{for:'jn'},'O teu nome'),el('input',{id:'jn',type:'text',autocomplete:'name',maxlength:'80',required:''}),

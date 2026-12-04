@@ -51,26 +51,25 @@ function seletorAreas(atual){
   const sel=[];
   const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   String(atual||'').split(';').map(t=>t.trim()).filter(t=>t&&t!=='A confirmar').forEach(t=>sel.push(t));
-  const chosen=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0'});
-  const campo=el('input',{type:'text',id:'fa',maxlength:'80',autocomplete:'off',placeholder:'Escreve a tua área (ou escolhe em baixo)'});
-  const sug=el('div',{role:'group','aria-label':'Sugestões de áreas',style:'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0'});
-  const mais=el('button',{type:'button',class:'btn ghost',style:'margin-top:8px'},'Adicionar outra área');
-  const juntar=t=>{t=t.trim();if(t&&!sel.some(x=>norm(x)===norm(t)))sel.push(t);campo.value='';pintar()};
+  const chosen=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px'});
+  const campo=el('input',{type:'text',id:'fa',maxlength:'80',autocomplete:'off',placeholder:'Escolhe ou escreve a tua área',style:'margin-bottom:0'});
+  const lista=el('div',{role:'listbox','aria-label':'Sugestões de áreas'});
+  const caixa=caixaCombo(campo,lista);
+  const juntar=t=>{t=t.trim();if(t&&!sel.some(x=>norm(x)===norm(t)))sel.push(t);campo.value='';pintar();caixa.fechar()};
+  const item=(txt,cor,f)=>{const b=el('button',{type:'button',role:'option',class:'cbi',style:cor?'color:'+cor+';font-weight:600':''},txt);b.addEventListener('click',f);return b};
   function pintar(){
     chosen.replaceChildren(...sel.map(n=>{const c=el('button',{type:'button',class:'chip','aria-pressed':'true','aria-label':'Remover '+n},n+' ×');c.addEventListener('click',()=>{sel.splice(sel.indexOf(n),1);pintar()});return c}));
     const q=norm(campo.value.trim());
-    const itens=AREAS_SUG.filter(a=>!sel.some(x=>norm(x)===norm(a))&&(!q||norm(a).includes(q)));
-    const bts=itens.map(a=>{const b=el('button',{type:'button',class:'chip'},'+ '+a);b.addEventListener('click',()=>juntar(a));return b});
+    const itens=AREAS_SUG.filter(a=>!sel.some(x=>norm(x)===norm(a))&&(!q||norm(a).includes(q))).map(a=>item(a,'',()=>juntar(a)));
     const livre=campo.value.trim();
-    if(livre&&!AREAS_SUG.some(a=>norm(a)===q)){const b=el('button',{type:'button',class:'chip',style:'border-color:var(--cta);color:var(--cta)'},'Adicionar “'+livre+'”');b.addEventListener('click',()=>juntar(livre));bts.unshift(b)}
-    sug.replaceChildren(...bts);
-    mais.hidden=!sel.length||!!livre;
+    if(livre&&!AREAS_SUG.some(a=>norm(a)===q))itens.push(item('Adicionar “'+livre+'”','var(--cta)',()=>juntar(livre)));
+    if(!itens.length)itens.push(el('p',{class:'hint',style:'padding:10px 14px;margin:0'},'Já escolheste todas as sugestões. Escreve outra área.'));
+    lista.replaceChildren(...itens);
   }
-  mais.addEventListener('click',()=>campo.focus());
   campo.addEventListener('input',pintar);
   campo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(campo.value.trim())juntar(campo.value)}});
   pintar();
-  return {chosen,campo,sug,mais,valor:()=>{if(campo.value.trim())juntar(campo.value);return sel.join('; ')},nodes:()=>[el('label',{for:'fa'},'Áreas'),chosen,campo,sug,mais]};
+  return {valor:()=>{if(campo.value.trim())juntar(campo.value);return sel.join('; ')},nodes:()=>[el('label',{for:'fa'},'Áreas (podes juntar várias)'),chosen,caixa,el('div',{style:'height:14px'})]};
 }
 function abrirEditar(){
   const SL=seletorLocais(perfil.cidade);
@@ -81,7 +80,7 @@ function abrirEditar(){
   const d=el('dialog',{'aria-labelledby':'dep',style:'max-width:560px;max-height:90vh;overflow:auto'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
     el('label',{for:'en'},'Nome'),nome,
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Onde orientas?'),SL.dbox,
-    el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),SL.busca,SL.res,SL.chosen,
+    el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),SL.caixa,SL.chosen,
     ...SA.nodes(),
     ...(perfil.cedula_estado==='verificada'?[el('p',{class:'hint',style:'margin:14px 0 0'},'Cédula profissional: verificada. Obrigada!')]:[
       el('label',{for:'ec',style:'margin-top:14px'},'Número da cédula profissional'),ced,
@@ -219,6 +218,20 @@ function novaPassword(){
   set(el('h1',{},'Define a nova palavra-passe'),el('div',{class:'panel'},f));
 }
 
+// Caixa com seta: a lista abre ao clicar na caixa, na seta ou ao escrever, e filtra à medida que se escreve.
+function caixaCombo(input,lista){
+  const w=el('div',{class:'cb'});
+  const seta=el('button',{type:'button',class:'cbarrow','aria-label':'Ver opções','aria-expanded':'false'});
+  seta.innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  lista.classList.add('cbl');lista.hidden=true;
+  const abre=()=>{lista.hidden=false;seta.setAttribute('aria-expanded','true')};
+  const fecha=()=>{lista.hidden=true;seta.setAttribute('aria-expanded','false')};
+  input.addEventListener('focus',abre);input.addEventListener('click',abre);input.addEventListener('input',abre);
+  seta.addEventListener('click',()=>{lista.hidden?(abre(),input.focus()):fecha()});
+  input.addEventListener('keydown',e=>{if(e.key==='Escape')fecha()});
+  document.addEventListener('click',e=>{if(!w.isConnected)return;if(!w.contains(e.target))fecha()});
+  w.fechar=fecha;w.append(input,seta,lista);return w;
+}
 function seletorLocais(cidadeAtual){
   const DIST=Object.keys(LOCAIS);
   const dsel=new Set(),lsel=[];
@@ -227,12 +240,13 @@ function seletorLocais(cidadeAtual){
   DIST.forEach(d=>{const b=el('button',{type:'button',class:'chip','aria-pressed':'false'},d);
     b.addEventListener('click',()=>{dsel.has(d)?dsel.delete(d):dsel.add(d);b.setAttribute('aria-pressed',String(dsel.has(d)));lista()});dbox.append(b)});
   // Localidades: pesquisa dentro das opções + texto livre
-  const busca=el('input',{type:'text',id:'fl',placeholder:'Pesquisa ou escreve a localidade',autocomplete:'off',maxlength:'60',style:'margin-bottom:8px'});
-  const res=el('div',{role:'listbox','aria-label':'Localidades',style:'max-height:210px;overflow:auto;border:1px solid var(--mb);border-radius:8px;margin-bottom:8px'});
+  const busca=el('input',{type:'text',id:'fl',placeholder:'Pesquisa ou escreve a localidade',autocomplete:'off',maxlength:'60',style:'margin-bottom:0'});
+  const res=el('div',{role:'listbox','aria-label':'Localidades'});
+  const caixa=caixaCombo(busca,res);
   const chosen=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px'});
   const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   const pintar=()=>{chosen.replaceChildren(...lsel.map(n=>{const c=el('button',{type:'button',class:'chip','aria-pressed':'true','aria-label':'Remover '+n},n+' ×');c.addEventListener('click',()=>{lsel.splice(lsel.indexOf(n),1);pintar();lista()});return c}))};
-  const juntar=n=>{n=n.trim();if(n&&!lsel.some(x=>norm(x)===norm(n))){lsel.push(n);pintar()}busca.value='';lista()};
+  const juntar=n=>{n=n.trim();if(n&&!lsel.some(x=>norm(x)===norm(n))){lsel.push(n);pintar()}busca.value='';lista();caixa.fechar()};
   function lista(){
     const q=norm(busca.value.trim());
     const ds=dsel.size?[...dsel]:DIST;
@@ -248,13 +262,13 @@ function seletorLocais(cidadeAtual){
   if(cidadeAtual)String(cidadeAtual).split(',').map(t=>t.trim()).filter(Boolean).forEach(t=>{if(DIST.includes(t))dsel.add(t);else if(!lsel.includes(t))lsel.push(t)});
   pintar();
   [...dbox.children].forEach(b=>b.setAttribute('aria-pressed',String(dsel.has(b.textContent))));
-  return {DIST,dsel,lsel,dbox,busca,res,chosen,lista};
+  return {DIST,dsel,lsel,dbox,busca,res,caixa,chosen,lista};
 }
 function zonasDe(DIST,dsel,lsel){return [...new Set([...dsel,...lsel.map(l=>DIST.find(d=>LOCAIS[d].includes(l)))].filter(Boolean).map(d=>ZONA_DE[d]).filter(Boolean))]}
 
 /* ---------- Área pessoal ---------- */
 function fichaForm(){
-  const {DIST,dsel,lsel,dbox,busca,res,chosen,lista}=seletorLocais();
+  const {DIST,dsel,lsel,dbox,caixa,chosen,lista}=seletorLocais();
   const hint=(t)=>el('p',{class:'hint',style:'margin:-6px 0 14px'},t);
   // Vagas: interruptor; só mostra o número quando está ligado
   let vagas=1;
@@ -274,7 +288,7 @@ function fichaForm(){
   const f=el('form',{novalidate:true,style:'max-width:620px'},
     el('label',{for:'fn'},'Nome'),el('input',{type:'text',id:'fn',maxlength:'120',autocomplete:'name',required:true}),
     el('p',{style:'margin:6px 0 8px;font-weight:600'},'Onde orientas?'),hint('Escolhe um ou mais distritos. Depois afina por localidade, se quiseres.'),dbox,
-    el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),busca,res,chosen,
+    el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),caixa,chosen,
     el('label',{for:'fc2'},'Número da cédula profissional'),el('input',{type:'text',id:'fc2',maxlength:'30',inputmode:'text',autocomplete:'off',required:true,placeholder:'Ex.: 12345'}),hint('Não fica visível para ninguém. Serve só para confirmarmos que estás inscrito/a na Ordem dos Psicólogos, e apagamos o número depois de confirmado.'),
     ...SA.nodes(),
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Vaga'),sw,num,

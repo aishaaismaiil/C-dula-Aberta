@@ -133,3 +133,11 @@ dialog .panel{background:#fff;border:0;box-shadow:none;padding:0;margin:0}dialog
 .mitem{display:block;width:100%;text-align:left;min-height:44px;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;text-decoration:none;cursor:pointer}
 .mitem:hover,.mitem:focus-visible{background:#F4EFE9}
 .mitem.sair{color:#9A3B2E}
+
+.cb{position:relative}
+.cb input{padding-right:48px}
+.cbarrow{position:absolute;right:4px;top:4px;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:6px;background:none;color:var(--ink2);display:grid;place-items:center;cursor:pointer}
+.cbarrow svg{transition:transform .15s}.cbarrow[aria-expanded=true] svg{transform:rotate(180deg)}
+.cbl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:230px;overflow:auto;background:#fff;border:1px solid var(--mb);border-radius:8px;box-shadow:0 8px 24px rgba(43,45,66,.14)}
+.cbi{display:block;width:100%;min-height:44px;padding:0 14px;border:0;border-bottom:1px solid #ECE7E1;background:#fff;color:var(--ink);text-align:left;font:inherit;font-size:15px;cursor:pointer}
+.cbi:hover,.cbi:focus-visible{background:#F4EFE9}

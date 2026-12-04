@@ -189,7 +189,12 @@ async function carregar(){
   if(!perfil)return fichaForm();
   const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
   pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
+  const ir=new URLSearchParams(location.search).get('ir');
+  if(ir==='pedidos')tab='pedidos';
   vista();
+  if(ir==='notificacoes')$('#notbtn').click();
+  if(ir==='perfil')abrirPerfil();
+  if(ir)history.replaceState(null,'',location.pathname);
 }
 function vista(){
   const pend=pedidos.filter(p=>p.estado==='pendente').length;

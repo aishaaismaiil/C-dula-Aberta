@@ -15,11 +15,22 @@ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,sele
 // Evita ação repetida por toque duplo: corre a função com o botão desativado.
 async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}}
 const set=(...n)=>{app.replaceChildren(...n.flat().filter(Boolean))};
-$('#sair').addEventListener('click',e=>once(e.currentTarget,async()=>{await api('logout','POST',{});perfil=null;$('#sair').hidden=true;entrar()}));
+async function sair(){await api('logout','POST',{});perfil=null;$('#perfilbtn').hidden=true;entrar()}
+$('#perfilbtn').addEventListener('click',()=>{if(perfil)abrirPerfil()});
+function abrirPerfil(){
+  const d=el('dialog',{'aria-labelledby':'dpf'},el('h2',{id:'dpf',style:'margin-top:0'},'O meu perfil'),previewPerfil(),
+    el('div',{class:'actions',style:'margin-top:16px'},
+      el('button',{class:'btn',type:'button',id:'fch'},'Fechar'),
+      el('button',{class:'btn ghost',type:'button',id:'sr'},'Sair')));
+  document.body.append(d);d.showModal();
+  d.querySelector('#fch').addEventListener('click',()=>d.close());
+  d.querySelector('#sr').addEventListener('click',e=>once(e.currentTarget,async()=>{d.close();await sair()}));
+  d.addEventListener('close',()=>d.remove());
+}
 
 /* ---------- Entrar / criar conta / recuperar ---------- */
 function entrar(msg){
-  $('#sair').hidden=true;
+  $('#perfilbtn').hidden=true;
   const f=el('form',{novalidate:true},
     el('label',{for:'em'},'E-mail'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
     el('label',{for:'pw'},'Palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'current-password',maxlength:'200',required:true}),
@@ -153,7 +164,7 @@ async function carregar(){
   const r=await api('eu');
   if(r.status===401)return entrar();
   if(!r.ok)return set(el('p',{class:'notice'},r.d.erro||'Não foi possível carregar. Tenta de novo.'));
-  perfil=r.d.perfil;$('#sair').hidden=false;
+  perfil=r.d.perfil;if(perfil){const b=$('#perfilbtn');b.textContent=perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');b.hidden=false}
   if(!perfil)return fichaForm();
   const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
   pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
@@ -164,7 +175,7 @@ function vista(){
   const mk=(id,lab,n)=>el('button',{class:'tab',type:'button',role:'tab','aria-selected':String(tab===id),onclick:()=>{tab=id;vista()}},lab,n?el('span',{class:'num'},String(n)):null);
   set(el('h1',{},'Olá, '+perfil.nome.split(' ')[0]),
     el('div',{class:'tabs',role:'tablist'},mk('estado','O meu estado'),mk('pedidos','Pedidos',pend),mk('juniores','À procura de orientador')),
-    tab==='estado'?el('div',{class:'duas'},painelEstado(),previewPerfil()):tab==='pedidos'?painelPedidos():painelJuniores());
+    tab==='estado'?painelEstado():tab==='pedidos'?painelPedidos():painelJuniores());
 }
 async function guardar(campos){
   const r=await api('perfil','POST',campos);

@@ -45,13 +45,29 @@ $('#notbtn').addEventListener('click',()=>{
     el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
 });
+function abrirEditar(){
+  const nome=el('input',{type:'text',id:'en',value:perfil.nome||'',maxlength:'80',autocomplete:'name'});
+  const area=el('input',{type:'text',id:'ea',value:perfil.area||'',maxlength:'80',placeholder:'Ex.: Clínica e da Saúde'});
+  const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
+  const d=el('dialog',{'aria-labelledby':'dep'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
+    el('label',{for:'en'},'Nome'),nome,el('label',{for:'ea'},'Área'),area,
+    el('label',{class:'check'},mostrar,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
+    el('p',{class:'hint'},'As localidades onde orientas não se alteram aqui. Se precisares, escreve-nos para rumojunior.pt@gmail.com.'),
+    el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Cancelar'),el('button',{class:'btn',type:'button',id:'eg'},'Guardar')));
+  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());
+  d.querySelector('#eg').addEventListener('click',e=>once(e.currentTarget,async()=>{
+    const n=nome.value.trim();if(n.length<2)return toast('Escreve o teu nome.');
+    if(await guardar({nome:n,area:area.value.trim(),mostrar_email:mostrar.checked})){d.close();vista()}}));
+}
 function abrirPerfil(){
   const d=el('dialog',{'aria-labelledby':'dpf'},el('h2',{id:'dpf',style:'margin-top:0'},'O meu perfil'),previewPerfil(),
     el('div',{class:'actions',style:'margin-top:16px'},
-      el('button',{class:'btn',type:'button',id:'fch'},'Fechar'),
+      el('button',{class:'btn',type:'button',id:'ed'},'Editar perfil'),
+      el('button',{class:'btn ghost',type:'button',id:'fch'},'Fechar'),
       el('button',{class:'btn ghost',type:'button',id:'sr'},'Sair')));
   document.body.append(d);d.showModal();
   d.querySelector('#fch').addEventListener('click',()=>d.close());
+  d.querySelector('#ed').addEventListener('click',()=>{d.close();abrirEditar()});
   d.querySelector('#sr').addEventListener('click',e=>once(e.currentTarget,async()=>{d.close();await sair()}));
   d.addEventListener('close',()=>d.remove());
 }
@@ -152,9 +168,10 @@ function fichaForm(){
   const sw=el('button',{class:'switch',type:'button',role:'switch','aria-checked':'false'},'Sem vaga');
   const out=el('output',{'aria-live':'polite'},'1');
   const menos=el('button',{type:'button','aria-label':'Menos uma vaga'},'−'),mais=el('button',{type:'button','aria-label':'Mais uma vaga'},'+');
-  const upd=()=>{out.textContent=String(vagas);menos.disabled=vagas<=1;mais.disabled=vagas>=20};
-  menos.addEventListener('click',()=>{if(vagas>1){vagas--;upd()}});mais.addEventListener('click',()=>{if(vagas<20){vagas++;upd()}});
-  const num=el('div',{style:'margin-top:10px'},el('p',{style:'margin:0;font-weight:600'},'Quantas vagas? (uma estimativa, no mínimo 1)'),
+  const upd=()=>{out.textContent=String(vagas);menos.disabled=false;mais.disabled=vagas>=20};
+  const desligar=()=>{sw.setAttribute('aria-checked','false');sw.textContent='Sem vaga';num.hidden=true;vagas=1;upd()};
+  menos.addEventListener('click',()=>{if(vagas>1){vagas--;upd()}else desligar()});mais.addEventListener('click',()=>{if(vagas<20){vagas++;upd()}});
+  const num=el('div',{style:'margin-top:10px'},el('p',{style:'margin:0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 passas a “Sem vaga”)'),
     el('div',{class:'stepper',id:'stp'},menos,out,mais));
   num.hidden=true;
   sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',String(on));sw.textContent=on?'Com vaga':'Sem vaga';num.hidden=!on});
@@ -198,6 +215,7 @@ async function carregar(){
   if(ir==='pedidos')abrirMensagens();
   if(ir==='notificacoes')$('#notbtn').click();
   if(ir==='perfil')abrirPerfil();
+  if(ir==='editar')abrirEditar();
   if(ir)history.replaceState(null,'',location.pathname);
 }
 function vista(){
@@ -213,13 +231,13 @@ async function guardar(campos){
   if(!r.ok){toast(r.d.erro||'Não foi possível guardar.');return false}
   Object.assign(perfil,r.d.perfil);const pv=document.getElementById('prev');if(pv)pv.replaceWith(previewPerfil());toast('Guardado.');return true;
 }
-function stepper(valor,onSave){
+function stepper(valor,onSave,onZero){
   let v=valor==null?1:valor;
   const out=el('output',{'aria-live':'polite'},String(v));
   const mais=el('button',{type:'button','aria-label':'Mais uma vaga'},'+'),menos=el('button',{type:'button','aria-label':'Menos uma vaga'},'−');
-  const upd=()=>{out.textContent=String(v);menos.disabled=v<=1;mais.disabled=v>=20};
+  const upd=()=>{out.textContent=String(v);menos.disabled=onZero?v<1:v<=1;mais.disabled=v>=20};
   mais.addEventListener('click',()=>once(mais,async()=>{if(v<20){v++;upd();await onSave(v)}}));
-  menos.addEventListener('click',()=>once(menos,async()=>{if(v>1){v--;upd();await onSave(v)}}));
+  menos.addEventListener('click',()=>once(menos,async()=>{if(v>1){v--;upd();await onSave(v)}else if(onZero)await onZero()}));
   upd();return el('div',{class:'stepper',role:'group','aria-label':'Número de vagas'},menos,out,mais);
 }
 function previewPerfil(){
@@ -247,8 +265,8 @@ function painelEstado(){
   if(on){
     if(perfil.sem_numero_fixo||!(perfil.vagas>=1)){perfil.vagas=1;perfil.sem_numero_fixo=false;api('perfil','POST',{vagas:1,sem_numero_fixo:false})}
     p.append(el('div',{},
-      el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa, no mínimo 1)'),
-      stepper(perfil.vagas,async v=>{if(await guardar({vagas:v}))await depoisDeAtualizar()})));
+      el('p',{style:'margin:18px 0 0;font-weight:600'},'Quantas vagas? (uma estimativa; ao chegar a 0 passas a “Sem vaga”)'),
+      stepper(perfil.vagas,async v=>{if(await guardar({vagas:v}))await depoisDeAtualizar()},async()=>{if(await guardar({aberto:false})){await depoisDeAtualizar();vista()}})));
   }
   p.append(el('details',{open:true},el('summary',{},'Mais opções'),
     el('label',{class:'check'},(()=>{const c=el('input',{type:'checkbox'});c.checked=!!perfil.mostrar_email;c.addEventListener('change',()=>once(c,async()=>{if(!(await guardar({mostrar_email:c.checked})))c.checked=!c.checked}));return c})(),
@@ -276,7 +294,7 @@ function perguntaVagas(){
   return new Promise(res=>{
     let v=perfil.vagas==null?1:perfil.vagas;
     const d=el('dialog',{'aria-labelledby':'dv'},el('h2',{id:'dv',style:'margin-top:0'},'Atualizar as tuas vagas?'),
-      perfil.aberto===true?stepper(perfil.vagas,async n=>{v=n;await guardar({vagas:n})}):el('p',{},'Se alguma coisa mudou, atualiza o teu estado em “O meu estado”.'),
+      perfil.aberto===true?stepper(perfil.vagas,async n=>{v=n;await guardar({vagas:n})},async()=>{if(await guardar({aberto:false})){d.close();d.remove();res()}}):el('p',{},'Se alguma coisa mudou, atualiza o teu estado em “O meu estado”.'),
       el('div',{class:'actions'},el('button',{class:'btn',type:'button'},'Feito')));
     document.body.append(d);d.showModal();
     d.querySelector('.actions button').addEventListener('click',()=>{d.close();d.remove();res()});

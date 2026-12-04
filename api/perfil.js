@@ -13,6 +13,8 @@ module.exports = async (req, res) => {
     if (upd.aberto === true && !(Number.isInteger(upd.vagas) && upd.vagas >= 1 && upd.vagas <= 20)) return L.send(res, 400, { erro: 'Indica quantas vagas tens (1 a 20).' });
     if (upd.aberto === true) upd.sem_numero_fixo = false;
     if (upd.vagas === 0) return L.send(res, 400, { erro: 'O número de vagas tem de estar entre 1 e 20.' });
+    if ('nome' in b) { const n = String(b.nome || '').trim(); if (n.length < 2 || n.length > 80) return L.send(res, 400, { erro: 'Escreve o teu nome (2 a 80 letras).' }); upd.nome = n; }
+    if ('area' in b) { const a = String(b.area || '').trim(); if (a.length > 80) return L.send(res, 400, { erro: 'A área é demasiado longa (máximo 80 letras).' }); upd.area = a; }
     for (const k of BOOL) if (k in b) { if (typeof b[k] !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd[k] = b[k]; }
     if (!Object.keys(upd).length) return L.send(res, 400, { erro: 'Nada para guardar.' });
     // O orientador não tem permissão de leitura em user_id nem em mostrar_email/avisos_email:
@@ -25,7 +27,7 @@ module.exports = async (req, res) => {
     const m1 = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
     const p1 = m1.ok && Array.isArray(m1.data) ? m1.data[0] : null;
     if (!p1) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
-    const { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em } = p1;
-    L.send(res, 200, { perfil: { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em } });
+    const { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em, nome, area } = p1;
+    L.send(res, 200, { perfil: { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em, nome, area } });
   } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
 };

@@ -64,7 +64,7 @@ function abrirPerfil(){
     el('p',{style:'margin:0'},el('b',{},'Vagas: '),vagas));
   const sair=el('button',{class:'btn ghost',type:'button'},'Sair');
   sair.addEventListener('click',()=>once(sair,async()=>{await post('logout',{});location.reload()}));
-  janela('rj-dper','O meu perfil',corpo,[el('a',{class:'btn',href:'orientadores.html'},'Editar perfil'),sair]);
+  janela('rj-dper','O meu perfil',corpo,[el('a',{class:'btn',href:'orientadores.html?ir=editar'},'Editar perfil'),sair]);
 }
 function botao(id,cls,label,html,n,fn){
   const b=el('button',{type:'button',id,class:cls,'aria-label':label});b.innerHTML=html;

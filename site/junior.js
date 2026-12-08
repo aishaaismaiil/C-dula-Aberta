@@ -102,7 +102,7 @@ function perfilForm(p){
     el('p',{class:'hint',style:'margin:-6px 0 14px'},'Só orientadores registados o veem. Se o deixares em branco, só te contactam pelo chat.'),
     el('label',{class:'check'},el('input',{id:'jv',type:'checkbox',checked:p.visivel!==false}),el('span',{},'Mostrar o meu perfil a orientadores registados')),
     el('p',{id:'jvaviso',class:'notice',role:'status',hidden:p.visivel!==false?true:false,style:'margin:-4px 0 14px'},'Com o perfil escondido, nenhum/a orientador/a te encontra: só podes contactar tu os orientadores da lista.'),
-    novo&&el('label',{class:'check'},el('input',{id:'jk',type:'checkbox',required:true,'aria-required':'true'}),el('span',{},'(Obrigatório) Aceito que o Rumo Júnior guarde estes dados e os mostre a orientadores registados, até 12 meses depois da última atividade. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
+    novo&&el('label',{class:'check'},el('input',{id:'jk',type:'checkbox',required:true,'aria-required':'true'}),el('span',{},'(Obrigatório) Aceito que o Rumo Júnior guarde estes dados e os mostre a orientadores registados, enquanto a conta existir. Podes apagá-los quando quiseres. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
     el('button',{class:'btn',type:'submit'},novo?'Guardar perfil':'Guardar alterações'),
     !novo&&el('button',{class:'btn ghost',type:'button',style:'margin-left:10px',onclick:()=>painel()},'Cancelar'));
   f.jt.value=p.notas||'';

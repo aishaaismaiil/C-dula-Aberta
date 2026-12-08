@@ -30,12 +30,13 @@ function detail(o){
   const vagas=o.aberto===true?(o.sem_numero_fixo?'Aberto a novos pedidos':(o.vagas!=null?o.vagas+' disponível(is)':'Aberto a novos pedidos')):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
   const left=el('div',{},el('h3',{},'Sobre '+o.nome),el('p',{},el('b',{},'Zona: '),o.cidade||'A confirmar'),el('p',{},el('b',{},'Área: '),o.area||'A confirmar'),el('p',{},el('b',{},'Vagas: '),vagas),el('p',{style:'margin-top:14px;color:var(--ink2)'},'E-mail: ',mail));
   const right=el('div',{});
-  if(C.pedidosAtivos&&o.aberto===true)right.append(pedidoForm(o));
-  else right.append(el('h3',{},'Enviar mensagem'),el('p',{class:'notice',role:'status'},C.pedidosAtivos?(o.aberto===false?'Neste momento '+o.nome+' não tem vaga. Experimenta outro orientador na lista, ou usa o filtro “Só com vaga”.':'Ainda não sabemos se '+o.nome+' tem vaga. Experimenta outro orientador, ou usa o filtro “Só com vaga”.'):'Os pedidos abrem em breve.'));
+  if(C.pedidosAtivos)right.append(pedidoForm(o));
+  else right.append(el('h3',{},'Enviar mensagem'),el('p',{class:'notice',role:'status'},'As mensagens abrem em breve. Deixa o teu e-mail em baixo, em “Avisem-me”, e dizemos-te.'));
   return el('div',{class:'detail'},left,right)
 }
 function pedidoForm(o){
   const f=el('form',{novalidate:''},el('h3',{},'Falar com '+o.nome),
+    o.aberto!==true?el('p',{class:'notice',role:'status',style:'margin:0 0 12px'},o.aberto===false?o.nome+' indicou que não tem vaga neste momento. Podes escrever na mesma; responde se puder.':'Ainda não sabemos se '+o.nome+' tem vaga. Podes escrever na mesma.'):null,
     el('p',{class:'hint',style:'margin:0 0 12px'},'Abres uma conversa: podes enviar até 5 mensagens e '+o.nome+' também. Depois, '+o.nome+' decide se partilha o e-mail para continuarem por lá.'),
     el('label',{for:'pn'},'O teu nome'),el('input',{id:'pn',type:'text',autocomplete:'name',maxlength:'120',required:''}),
     el('label',{for:'pm'},'A tua primeira mensagem'),el('textarea',{id:'pm',rows:'4',maxlength:'500',required:'',placeholder:'Apresenta-te e diz o que procuras.'}),

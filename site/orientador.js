@@ -94,8 +94,8 @@ function painelLocal(){
   const CL=controloLocal(null,'locp');
   const b=el('button',{class:'btn',type:'button',style:'margin-top:12px'},'Guardar resposta');
   b.addEventListener('click',()=>once(b,async()=>{if(!CL.valor())return toast('Escolhe uma das opções.');if(await guardar({local_estagio:CL.valor()}))vista()}));
-  return el('div',{class:'panel',style:'margin-bottom:16px'},el('h2',{style:'margin:0 0 6px'},'Uma pergunta rápida'),
-    el('p',{class:'hint',style:'margin:0'},'Muitos júniores só procuram orientador depois de terem local de estágio. Diz-lhes se podes acolhê-los no teu local de trabalho. Fica visível no teu perfil público.'),...CL.nodes,b);
+  return el('div',{class:'panel',style:'margin-bottom:16px'},el('h2',{style:'margin:0 0 6px'},'Tarefa pendente: responde a esta pergunta'),
+    el('p',{class:'hint',style:'margin:0'},'Muitos júniores só procuram orientador depois de terem local de estágio. Diz-lhes se podes acolhê-los no teu local de trabalho. A resposta é obrigatória para abrires vaga e fica visível no teu perfil público.'),...CL.nodes,b);
 }
 function abrirEditar(){
   const SL=seletorLocais(perfil.cidade);
@@ -125,6 +125,7 @@ function abrirEditar(){
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const z=zonasDe(SL.DIST,SL.dsel,SL.lsel);
     const ar=SA.valor();if(ar.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
+    if(dr.on&&!CL.valor())return toast('Para abrir vaga, responde se a orientação pode incluir estágio no teu local de trabalho.');
     const cv=ced.value.trim();if(cv&&(cv.length<3||!/\d{3,}/.test(cv)))return toast('Confirma o número da cédula.');
     if(await guardar({...(cv?{cedula:cv}:{}),...(dr.on||perfil.aberto!=null?{aberto:dr.on}:{}),...(dr.on?{vagas:dr.vagas,sem_numero_fixo:false}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked,...(CL.valor()?{local_estagio:CL.valor()}:{})})){d.close();vista()}}));
 }
@@ -339,6 +340,7 @@ function fichaForm(){
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const zonas=zonasDe(DIST,dsel,lsel);
     const aberto=sw.getAttribute('aria-checked')==='true';
+    if(aberto&&!CL.valor())return toast('Para abrir vaga, responde se a orientação pode incluir estágio no teu local de trabalho.');
     const r=await api('criar-ficha','POST',{nome,cidade,zonas,area,aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
     if(CL.valor())await api('perfil','POST',{local_estagio:CL.valor()});

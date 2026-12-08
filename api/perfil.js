@@ -27,6 +27,7 @@ module.exports = async (req, res) => {
     const m0 = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
     const p0 = m0.ok && Array.isArray(m0.data) ? m0.data[0] : null;
     if (!p0 || !L.UUID.test(String(p0.id || ''))) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
+    if ((upd.aberto === true) && !upd.local_estagio && !p0.local_estagio) return L.send(res, 400, { erro: 'Antes de abrir vaga, responde se a tua orientação pode incluir estágio no teu local de trabalho.' });
     if (ced !== null) {
       const c = await L.sb('/rest/v1/rpc/guardar_cedula', { method: 'POST', token: s.token, json: { p_cedula: ced } });
       if (!c.ok || c.data !== true) return L.send(res, 400, { erro: 'Não foi possível guardar a cédula (se já está verificada, não precisas de a enviar).' });

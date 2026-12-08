@@ -80,8 +80,17 @@ function novaPassword(){
 /* ---------- Estrutura da área (barra lateral + conteúdo) ---------- */
 let aba='resumo';
 const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['perfil','Perfil'],['plano','Plano'],['definicoes','Definições']];
+function topo(){
+  const nav=document.querySelector('header nav');if(!nav)return;
+  nav.querySelectorAll('.jtop').forEach(x=>x.remove());
+  const p=dados&&dados.perfil;if(!p)return;
+  const ini=(p.nome||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+  const aco=p.plano==='premium'?el('span',{class:'tg ok jtop'},'Conta Premium'):el('button',{class:'btn jtop',type:'button',onclick:()=>ir('plano')},'Atualizar para conta Premium');
+  const av=el('button',{class:'avatarbtn jtop',type:'button','aria-label':'O meu perfil',onclick:()=>ir('perfil')},ini);
+  nav.insertBefore(aco,$('#sair'));nav.insertBefore(av,$('#sair'));
+}
 function shell(...conteudo){
-  $('#sair').hidden=false;
+  $('#sair').hidden=false;topo();
   const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...ABAS.map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)),el('a',{href:'index.html#lista',class:'lnk'},'Lista de orientadores'));
   set(el('div',{class:'shell'},nav,el('div',{class:'main'},barra(),...conteudo)));
 }
@@ -127,7 +136,7 @@ function barra(){
   return el('div',{class:'planobar',role:'status'},
     el('span',{class:'tg'+(prem?' ok':'')},prem?'Conta Premium':'Conta grátis'),
     el('span',{class:'hint',style:'margin:0'},prem?'Contactas até '+p.limite+' orientadores.':'Falaste com '+p.contactados+' de '+p.limite+' orientadores.'),
-    !prem&&el('button',{class:'btn',type:'button',onclick:planos},'Atualizar para conta Premium'));
+    null);
 }
 function linha(ok,t){return el('li',{class:ok?'sim':'nao'},el('span',{class:'ic','aria-hidden':'true'},ok?'✓':'✕'),el('span',{},t),el('span',{class:'sr'},ok?' (incluído)':' (não incluído)'))}
 async function pagar(btn){

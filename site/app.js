@@ -4,16 +4,19 @@ const $=s=>document.querySelector(s);
 const ZONAS=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
 let all=[],zona=null,soVaga=false,aberto=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
-function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}kids.flat().forEach(c=>e.append(c));return e}
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 function ini(n){const p=n.replace(/\b(de|da|do|dos|das|e)\b/gi,'').trim().split(/\s+/);return((p[0]||'')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase()}
-function estado(o){return o.aberto===true?['Com vaga','b-on']:o.aberto===false?['Sem vaga','b-off']:['A confirmar','b-q']}
+function nvagas(o){return o.aberto===true&&!o.sem_numero_fixo&&o.vagas>0?o.vagas:null}
+function estado(o){return o.aberto===true?[nvagas(o)?'Com vaga · '+nvagas(o):'Com vaga','b-on']:o.aberto===false?['Sem vaga','b-off']:['Por confirmar','b-q']}
+function rank(o){return o.aberto===true?0:o.aberto===false?1:2}
+function ordenar(a,b){return rank(a)-rank(b)||(nvagas(b)||0)-(nvagas(a)||0)||a.nome.localeCompare(b.nome,'pt')}
 async function load(){
-  try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url&order=nome',{headers:H});
+  try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta&order=nome',{headers:H});
     if(!r.ok)throw new Error(r.status);all=await r.json();render()}
   catch(e){$('#rows').replaceChildren(el('p',{class:'notice'},'Não conseguimos carregar a lista agora. Tenta de novo daqui a pouco.'))}
 }
 function render(){
-  const list=all.filter(o=>(!zona||(o.zonas||[]).includes(zona))&&(!soVaga||o.aberto===true));
+  const list=all.filter(o=>(!zona||(o.zonas||[]).includes(zona))&&(!soVaga||o.aberto===true)).sort(ordenar);
   $('#count').textContent=all.filter(o=>o.aberto===true).length;
   const rows=$('#rows');rows.replaceChildren();
   if(!list.length){rows.append(el('div',{class:'row'},'Nenhum resultado com estes filtros. Tira um para ver mais.'));return}
@@ -27,12 +30,28 @@ function render(){
 function detail(o){
   const mail=el('span',{style:'font-weight:600'},'—');
   fetch(C.url+'/rest/v1/rpc/email_do_orientador',{method:'POST',headers:H,body:JSON.stringify({p_id:o.id})}).then(r=>r.json()).then(v=>{if(typeof v==='string'&&v){mail.replaceChildren(el('a',{href:'mailto:'+v},v))}else mail.textContent='Contacta através do Rumo Júnior'}).catch(()=>{mail.textContent='Contacta através do Rumo Júnior'});
-  const vagas=o.aberto===true?(o.sem_numero_fixo?'Aberto a novos pedidos':(o.vagas!=null?o.vagas+' disponível(is)':'Aberto a novos pedidos')):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
+  const vagas=o.aberto===true?(o.sem_numero_fixo?'Aberto a novos pedidos':(o.vagas!=null?o.vagas+(o.vagas===1?' disponível':' disponíveis'):'Aberto a novos pedidos')):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
   const left=el('div',{},el('h3',{},'Sobre '+o.nome),el('p',{},el('b',{},'Zona: '),o.cidade||'A confirmar'),el('p',{},el('b',{},'Área: '),o.area||'A confirmar'),el('p',{},el('b',{},'Vagas: '),vagas),el('p',{style:'margin-top:14px;color:var(--ink2)'},'E-mail: ',mail));
   const right=el('div',{});
-  if(C.pedidosAtivos)right.append(pedidoForm(o));
+  if(o.tem_conta===false)right.append(ativarForm(o));
+  else if(C.pedidosAtivos)right.append(pedidoForm(o));
   else right.append(el('h3',{},'Enviar mensagem'),el('p',{class:'notice',role:'status'},'As mensagens abrem em breve. Deixa o teu e-mail em baixo, em “Avisem-me”, e dizemos-te.'));
   return el('div',{class:'detail'},left,right)
+}
+function ativarForm(o){
+  const f=el('form',{novalidate:''},el('h3',{},o.nome+' ainda não ativou o perfil'),
+    el('p',{class:'notice',role:'status',style:'margin:0 0 12px'},'Não sabemos se tem vaga e ainda não é possível enviar-lhe mensagem aqui. Deixa o teu e-mail e avisamos-te quando o perfil estiver ativo.'),
+    el('label',{for:'ae2'},'O teu e-mail'),el('input',{id:'ae2',name:'ae2',type:'email',autocomplete:'email',maxlength:'254',required:''}),
+    el('label',{class:'check'},el('input',{name:'ac2',type:'checkbox'}),el('span',{},'Aceito que o Rumo Júnior guarde este e-mail para me avisar, até 12 meses. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
+    el('button',{class:'btn',type:'submit'},'Avisem-me'));
+  f.addEventListener('submit',async ev=>{ev.preventDefault();const b=f.querySelector('button');if(b.disabled)return;
+    const e=f.ae2.value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return toast('Confirma o e-mail.');
+    if(!f.ac2.checked)return toast('Para enviar, aceita o tratamento do e-mail.');
+    b.disabled=true;
+    try{const r=await fetch(C.url+'/rest/v1/avisos',{method:'POST',headers:{...H,Prefer:'return=minimal'},body:JSON.stringify({orientador_id:o.id,email:e})});
+      if(!r.ok&&r.status!==409)throw 0;f.replaceChildren(el('p',{role:'status',style:'font-weight:600;font-size:18px'},'Feito. Avisamos-te quando '+o.nome+' ativar o perfil.'))}
+    catch(_){toast('Não foi possível guardar agora. Tenta de novo.');b.disabled=false}});
+  return f
 }
 function pedidoForm(o){
   const f=el('form',{novalidate:''},el('h3',{},'Falar com '+o.nome),

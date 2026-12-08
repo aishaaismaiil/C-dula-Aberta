@@ -1,0 +1,103 @@
+'use strict';
+// Conta de júnior: perfil, estado e conversas (sessão por cookie, o mesmo login dos orientadores).
+const crypto = require('crypto');
+const L = require('./_lib');
+const SITE = process.env.SITE_URL || 'https://rumojunior.com';
+const ZONAS = ['N', 'C', 'L', 'S'];
+const txt = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+const ERROS = {
+  email_por_confirmar: 'Confirma primeiro o e-mail da conta (vê a tua caixa de entrada e o spam).',
+  consentimento: 'Precisamos da tua autorização para criar o perfil.'
+};
+async function estadoCompleto(s) {
+  const p = await L.sb('/rest/v1/rpc/meu_perfil_junior', { method: 'POST', token: s.token, json: {} });
+  const perfil = p.ok && p.data && typeof p.data === 'object' ? p.data : null;
+  let conversas = [];
+  if (perfil) {
+    const c = await L.sb('/rest/v1/rpc/minhas_conversas_junior', { method: 'POST', token: s.token, json: {} });
+    if (c.ok && Array.isArray(c.data)) conversas = c.data;
+  }
+  return { perfil, conversas };
+}
+function lerCru(req) {
+  return new Promise((ok, falha) => {
+    const partes = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > 200000) { falha(new Error('grande')); req.destroy(); } else partes.push(c); });
+    req.on('end', () => ok(Buffer.concat(partes)));
+    req.on('error', falha);
+  });
+}
+// Webhook do Stripe: assinatura verificada com STRIPE_WEBHOOK_SECRET; só então o plano é ativado.
+async function webhook(req, res, cru) {
+  const seg = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!seg) return L.send(res, 503, { erro: 'Pagamentos por configurar.' });
+  const partes = Object.fromEntries(String(req.headers['stripe-signature'] || '').split(',').map((x) => x.split('=')).filter((x) => x.length === 2));
+  const t = Number(partes.t);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300) return L.send(res, 400, { erro: 'Assinatura inválida.' });
+  const esperado = crypto.createHmac('sha256', seg).update(t + '.' + cru.toString('utf8')).digest('hex');
+  const a = Buffer.from(esperado), b = Buffer.from(String(partes.v1 || ''));
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return L.send(res, 400, { erro: 'Assinatura inválida.' });
+  let ev; try { ev = JSON.parse(cru.toString('utf8')); } catch (_) { return L.send(res, 400, { erro: 'Dados inválidos.' }); }
+  if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
+    const x = ev.data && ev.data.object;
+    if (x && x.payment_status === 'paid' && L.UUID.test(String(x.client_reference_id || ''))) {
+      const r = await L.sb('/rest/v1/rpc/ativar_premium', { method: 'POST', json: { p_user: x.client_reference_id, p_sessao: String(x.id), p_cliente: String(x.customer || ''), p_segredo: process.env.PREMIUM_DB_SECRET || '' } });
+      if (!r.ok) return L.send(res, 500, { erro: L.ERRO });
+    }
+  }
+  L.send(res, 200, { ok: true });
+}
+async function checkout(s, res) {
+  const chave = process.env.STRIPE_SECRET_KEY;
+  if (!chave) return L.send(res, 503, { erro: 'O Premium ainda não está disponível.' });
+  if (!(await L.allow('jpay:' + s.uid))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
+  const e = await estadoCompleto(s);
+  if (!e.perfil) return L.send(res, 400, { erro: 'Cria primeiro o teu perfil.' });
+  if (e.perfil.plano === 'premium') return L.send(res, 400, { erro: 'Já tens o plano Premium.' });
+  const cents = Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '300', 10) || 300));
+  const f = new URLSearchParams({ mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur',
+    'line_items[0][price_data][unit_amount]': String(cents), 'line_items[0][price_data][product_data][name]': 'Rumo Júnior Premium (12 meses)',
+    client_reference_id: s.uid, success_url: SITE + '/junior.html?premium=ok', cancel_url: SITE + '/junior.html?premium=cancelado', locale: 'pt' });
+  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.url) return L.send(res, 502, { erro: 'Não foi possível abrir o pagamento. Tenta de novo.' });
+  L.send(res, 200, { url: d.url });
+}
+module.exports = async (req, res) => {
+  let cru = Buffer.alloc(0);
+  try { if (req.method === 'POST' && typeof req.on === 'function') cru = await lerCru(req); } catch (_) { return L.send(res, 413, { erro: 'Pedido inválido.' }); }
+  if (req.headers['stripe-signature']) { try { return await webhook(req, res, cru); } catch (_) { return L.send(res, 500, { erro: L.ERRO }); } }
+  if (cru.length) { try { req.body = JSON.parse(cru.toString('utf8')); } catch (_) { req.body = {}; } }
+  if (!L.guard(req, res, ['GET', 'POST'])) return;
+  try {
+    const s = await L.session(req, res);
+    if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
+    if (req.method === 'GET') return L.send(res, 200, await estadoCompleto(s));
+    const b = L.body(req);
+    if (b.acao === 'guardar') {
+      const nome = txt(b.nome, 80);
+      if (nome.length < 2) return L.send(res, 400, { erro: 'Escreve o teu nome.' });
+      const email = txt(b.email_contacto, 254).toLowerCase();
+      if (email && !L.EMAIL.test(email)) return L.send(res, 400, { erro: 'Confirma o e-mail de contacto ou deixa-o em branco.' });
+      if (!(await L.allow('jperfil:' + s.uid))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
+      const zonas = Array.isArray(b.zonas) ? b.zonas.filter((z) => ZONAS.includes(z)) : [];
+      const r = await L.sb('/rest/v1/rpc/guardar_perfil_junior', { method: 'POST', token: s.token, json: {
+        p_nome: nome, p_cidade: txt(b.cidade, 120), p_zonas: zonas, p_formacao: txt(b.formacao, 150), p_interesses: txt(b.interesses, 200),
+        p_onde: txt(b.onde, 200), p_notas: txt(b.notas, 600), p_email_contacto: email, p_visivel: b.visivel !== false, p_consentimento: b.consentimento === true } });
+      if (!r.ok || r.data !== true) return L.send(res, 400, { erro: ERROS[String((r.data && r.data.message) || '').trim()] || 'Não foi possível guardar.' });
+      return L.send(res, 200, await estadoCompleto(s));
+    }
+    if (b.acao === 'checkout') return checkout(s, res);
+    if (b.acao === 'voltar') {
+      await L.sb('/rest/v1/rpc/junior_voltar_a_procurar', { method: 'POST', token: s.token, json: {} });
+      return L.send(res, 200, await estadoCompleto(s));
+    }
+    if (b.acao === 'apagar') {
+      await L.sb('/rest/v1/rpc/apagar_perfil_junior_conta', { method: 'POST', token: s.token, json: {} });
+      return L.send(res, 200, { perfil: null, conversas: [] });
+    }
+    L.send(res, 400, { erro: 'Dados inválidos.' });
+  } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
+};
+
+module.exports.config = { api: { bodyParser: false } };

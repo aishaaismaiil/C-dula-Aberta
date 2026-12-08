@@ -20,6 +20,11 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { pedidos: r.data.map(x => (x.estado === 'aceite' ? x : { ...x, email_junior: null })) });
     }
     const b = L.body(req);
+    if (L.UUID.test(String(b.id || '')) && b.aceitar === true) {
+      const c = await L.sb('/rest/v1/rpc/chat_orientador_aceitar', { method: 'POST', token: s.token, json: { p_pedido: b.id } });
+      if (!c.ok || !c.data) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
+      return L.send(res, 200, { conversa: c.data });
+    }
     if (L.UUID.test(String(b.id || '')) && ('texto' in b || 'partilhar' in b)) {
       const c = 'texto' in b
         ? await L.sb('/rest/v1/rpc/chat_orientador_enviar', { method: 'POST', token: s.token, json: { p_pedido: b.id, p_texto: String(b.texto || '') } })

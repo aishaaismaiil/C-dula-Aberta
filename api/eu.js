@@ -8,7 +8,10 @@ module.exports = async (req, res) => {
     await L.sb('/rest/v1/rpc/ligar_conta', { method: 'POST', token: s.token, json: {} });
     const r = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
     const p = r.ok && Array.isArray(r.data) ? r.data[0] : null;
-    if (!p) return L.send(res, 200, { perfil: null });
+    if (!p) {
+      const m = (L.jwtPayload ? L.jwtPayload(s.token) : null);
+      return L.send(res, 200, { perfil: null, junior: !!(m && m.user_metadata && m.user_metadata.tipo === 'junior') });
+    }
     const { id, nome, cidade, zonas, area, aberto, vagas, sem_numero_fixo, mostrar_email, email, avisos_email, atualizado_em } = p;
     const cedula_estado = p.cedula_verificada ? 'verificada' : p.cedula ? 'enviada' : 'em_falta';
     L.send(res, 200, { perfil: { cedula_estado, id, nome, cidade, zonas, area, aberto, vagas, sem_numero_fixo, mostrar_email, email, avisos_email, atualizado_em } });

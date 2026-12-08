@@ -52,6 +52,19 @@ function montar(opts){
         }else nos.push(el('p',{class:'hint',style:'margin-top:12px'},c.email_decisao===true?'Partilhaste o teu e-mail com '+c.junior+'.':'Escolheste não partilhar o teu e-mail.'));
       }else if(c.limite&&c.email_publico)nos.push(el('p',{class:'hint',style:'margin-top:12px'},'O teu e-mail é público no perfil, por isso '+c.junior+' pode escrever-te por e-mail.'));
     }
+    // Acordo: quando os dois aceitam, a vaga do orientador desce uma e o júnior fica "Já com orientador".
+    const nomeOutro=modo==='junior'?c.orientador:c.junior,eleAceitou=modo==='junior'?c.aceite_orientador:c.aceite_junior,euAceitei=modo==='junior'?c.aceite_junior:c.aceite_orientador;
+    const temResposta=c.mensagens.some(m=>m.de==='orientador');
+    if(c.acordo){
+      nos.push(el('p',{class:'notice',style:'margin-top:16px',role:'status'},modo==='junior'?'Acordo fechado com '+c.orientador+'. O teu estado passou a “Já com orientador” e a vaga foi atualizada.':'Acordo fechado com '+c.junior+'. A tua vaga desceu uma.'));
+    }else if(!fechada&&temResposta&&opts.aceitar){
+      const ac=el('button',{class:'btn',type:'button'},euAceitei?'Aceitaste':(eleAceitou?'Aceitar e fechar acordo':'Aceitar esta orientação'));
+      ac.disabled=euAceitei;
+      ac.addEventListener('click',()=>once(ac,async()=>{const r=await opts.aceitar();if(r.ok)pintar(r.d.conversa);else opts.aviso&&opts.aviso(r.d.erro||'Não foi possível guardar.')}));
+      nos.push(el('div',{class:'panel',style:'margin-top:16px'},el('h3',{style:'margin:0 0 6px'},'Combinaram?'),
+        el('p',{class:'hint',style:'margin:0 0 10px'},eleAceitou?nomeOutro+' já aceitou.':euAceitei?'À espera que '+nomeOutro+' aceite.':'Quando os dois aceitarem, a vaga de '+(modo==='junior'?c.orientador:'tu')+' desce uma e o perfil do júnior passa a “Já com orientador”.'),
+        el('div',{class:'actions'},ac)));
+    }
     extra.replaceChildren(...nos);
     ultimo=JSON.stringify(c);
   }

@@ -6,9 +6,9 @@ module.exports = async (req, res) => {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     if (req.method === 'GET') {
-      const r = await L.sb('/rest/v1/juniores?select=id,nome,cidade,zonas,area,mensagem,criado_em&order=criado_em.desc&limit=200', { token: s.token });
-      if (!r.ok) return L.send(res, 500, { erro: L.ERRO });
-      return L.send(res, 200, { juniores: r.data });
+      const r = await L.sb('/rest/v1/rpc/juniores_para_orientador', { method: 'POST', token: s.token, json: {} });
+      if (!r.ok || !Array.isArray(r.data)) return L.send(res, 500, { erro: L.ERRO });
+      return L.send(res, 200, { juniores: r.data.slice(0, 200) });
     }
     const b = L.body(req);
     if (!L.UUID.test(String(b.id || ''))) return L.send(res, 400, { erro: 'Dados inválidos.' });

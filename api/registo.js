@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
     if (!(await L.allow('registo:' + L.hash(L.ip(req) + '|' + email)))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
     if (!(await L.allow('registoip:' + L.hash(L.ip(req))))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
     // Registo aberto a qualquer orientador; a resposta é sempre a mesma (não revela se o e-mail já tem conta).
-    await L.sb('/auth/v1/signup', { method: 'POST', json: { email, password } });
+    await L.sb('/auth/v1/signup', { method: 'POST', json: b.tipo === 'junior' ? { email, password, data: { tipo: 'junior' } } : { email, password } });
     L.send(res, 200, { mensagem: MSG });
   } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
 };

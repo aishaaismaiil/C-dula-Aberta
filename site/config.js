@@ -3,4 +3,4 @@ window.CEDULA={url:'https://zdochnihovnbfivylutv.supabase.co',key:'eyJhbGciOiJIU
   // Pedidos abertos: já há orientadores na área pessoal. Só se pode pedir a quem tem vaga.
   pedidosAtivos:true,
   // O perfil dos juniores abre ao mesmo tempo, para haver quem os veja.
-  juniorAtivo:false};
+  juniorAtivo:true};

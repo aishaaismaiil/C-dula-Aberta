@@ -29,7 +29,7 @@ const precisamAtencao=()=>pedidos.filter(p=>p.estado==='pendente'||(p.estado==='
 async function recarregarPedidos(){const a=await api('pedidos');if(a.ok)pedidos=a.d.pedidos}
 function abrirConversa(p,depois){
   const chat=window.RJChat.montar({modo:'orientador',aviso:toast,
-    carregar:()=>api('pedidos?id='+p.id),enviar:t=>api('pedidos','POST',{id:p.id,texto:t}),partilhar:v=>api('pedidos','POST',{id:p.id,partilhar:v})});
+    carregar:()=>api('pedidos?id='+p.id),enviar:t=>api('pedidos','POST',{id:p.id,texto:t}),partilhar:v=>api('pedidos','POST',{id:p.id,partilhar:v}),aceitar:()=>api('pedidos','POST',{id:p.id,aceitar:true})});
   const d=el('dialog',{'aria-labelledby':'dcv',style:'max-width:560px'},el('h2',{id:'dcv',style:'margin-top:0'},'Conversa com '+p.nome_junior),chat.raiz,
     el('div',{class:'actions',style:'margin-top:12px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
   document.body.append(d);d.showModal();
@@ -187,7 +187,8 @@ function entrar(msg){
     msg&&el('p',{class:'notice',role:'status'},msg),
     el('div',{class:'panel'},f,
       el('p',{},el('button',{class:'linkbtn',type:'button',onclick:recuperar},'Esqueci-me da palavra-passe')),
-      el('p',{},'Primeira vez? ',el('button',{class:'linkbtn',type:'button',onclick:registo},'Criar conta'))));
+      el('p',{},'Primeira vez? ',el('button',{class:'linkbtn',type:'button',onclick:registo},'Criar conta')),
+      el('p',{class:'hint'},'És psicólogo/a júnior? ',el('a',{href:'junior.html'},'Entra na área do júnior.'))));
 }
 function registo(){
   set(el('h1',{},'Antes de começar'),
@@ -333,6 +334,7 @@ async function carregar(){
   if(r.status===401)return entrar();
   if(!r.ok)return set(el('p',{class:'notice'},r.d.erro||'Não foi possível carregar. Tenta de novo.'));
   perfil=r.d.perfil;if(perfil){const b=$('#perfilbtn');b.textContent=perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');icones(true)}
+  if(!perfil&&r.d.junior){location.replace('junior.html');return}
   if(!perfil)return fichaForm();
   const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
   pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
@@ -468,10 +470,11 @@ function painelJuniores(){
     const b=el('button',{class:'btn ghost',type:'button'},'Ver contacto');
     b.addEventListener('click',()=>once(b,async()=>{
       const r=await api('juniores','POST',{id:j.id});
-      if(!r.ok)return toast(r.d.erro||'Não foi possível obter o contacto.');
+      if(!r.ok)return toast(j.conta?'Este/a júnior não deixou e-mail de contacto.':(r.d.erro||'Não foi possível obter o contacto.'));
       out.replaceChildren(el('p',{},'E-mail: ',el('a',{href:'mailto:'+r.d.email},r.d.email)));b.hidden=true}));
     box.append(el('div',{class:'item'},el('h3',{},j.nome),
       el('p',{class:'meta'},[j.cidade,(j.zonas||[]).join(', '),j.area].filter(Boolean).join(' · ')),
+      j.formacao?el('p',{style:'margin:0'},el('b',{},'Formação: '),j.formacao):null,j.interesses?el('p',{style:'margin:0'},el('b',{},'Interesses: '),j.interesses):null,j.onde?el('p',{style:'margin:0'},el('b',{},'Onde quer fazer o estágio: '),j.onde):null,
       j.mensagem?el('p',{},j.mensagem):null,out,el('div',{class:'actions'},b)));
   });
   return box;

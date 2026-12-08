@@ -108,29 +108,8 @@ function filters(){
   $('#f-q').addEventListener('input',e=>{busca=e.target.value;render()})}
 function juniorForm(){
   const box=$('#procura-box');
-  if(!C.juniorAtivo){box.append(el('p',{class:'notice',role:'status'},'O perfil de júnior abre em breve. Deixa o teu e-mail em baixo, em “Avisem-me”, e dizemos-te.'));return}
-  const zs=el('div',{class:'filters',role:'group','aria-label':'Zonas onde procuras',style:'background:#fff'},...ZONAS.map(([k,l])=>el('label',{class:'check',style:'margin:0'},el('input',{type:'checkbox',value:k}),el('span',{},l))));
-  const f=el('form',{novalidate:'',style:'max-width:560px'},
-    el('label',{for:'jn'},'O teu nome'),el('input',{id:'jn',type:'text',autocomplete:'name',maxlength:'80',required:''}),
-    el('label',{for:'je'},'O teu e-mail'),el('input',{id:'je',type:'email',autocomplete:'email',maxlength:'254',required:''}),
-    el('label',{for:'jc'},'Cidade'),el('input',{id:'jc',type:'text',autocomplete:'address-level2',maxlength:'120'}),
-    el('p',{style:'font-weight:600;margin:0 0 6px'},'Zonas onde procuras'),zs,
-    el('label',{for:'ja'},'Área de interesse'),el('input',{id:'ja',type:'text',maxlength:'80'}),
-    el('label',{for:'jm'},'Uma frase sobre o que procuras (opcional)'),el('textarea',{id:'jm',rows:'3',maxlength:'600'}),
-    el('label',{class:'check'},el('input',{id:'jk',type:'checkbox'}),el('span',{},'Aceito que o Rumo Júnior mostre este perfil a orientadores registados e partilhe o meu e-mail com quem me contactar. Guardamos até 12 meses e podes apagar quando quiseres. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
-    el('button',{class:'btn',type:'submit'},'Deixar o meu perfil'));
-  f.addEventListener('submit',async ev=>{ev.preventDefault();const b=f.querySelector('button');if(b.disabled)return;
-    const nome=f.jn.value.trim(),email=f.je.value.trim();
-    if(nome.length<2||!/^\S+@\S+\.\S+$/.test(email))return toast('Confirma o nome e o e-mail.');
-    if(!f.jk.checked)return toast('Para guardar, aceita o tratamento dos dados.');
-    b.disabled=true;
-    try{const r=await fetch(C.url+'/rest/v1/rpc/criar_perfil_junior',{method:'POST',headers:H,body:JSON.stringify({p_nome:nome,p_email:email,p_cidade:f.jc.value.trim(),p_zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),p_area:f.ja.value.trim(),p_mensagem:f.jm.value.trim(),p_consentimento:true})});
-      if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(/limite/.test(e.message||'')?'limite':'erro')}
-      const t=await r.json();
-      f.replaceChildren(el('p',{role:'status',style:'font-weight:600;font-size:18px'},'Perfil guardado. Os orientadores podem contactar-te por e-mail.'),
-        el('p',{},'Guarda esta ligação: é a única forma de apagares o perfil quando quiseres. ',el('a',{href:'apagar.html?t='+encodeURIComponent(t)},'Ligação para apagar o perfil')))}
-    catch(e){toast(e.message==='limite'?'Demasiadas tentativas. Tenta mais tarde.':'Não foi possível guardar agora. Se já deixaste um perfil com este e-mail, apaga-o primeiro.');b.disabled=false}});
-  box.append(f)
+  box.append(el('p',{class:'hint',style:'margin:0 0 14px'},'Com conta, guardas o perfil, acompanhas o estado da tua procura e voltas às tuas conversas. Quando combinares com um/a orientador/a, o teu perfil sai da lista.'),
+    el('div',{class:'actions'},el('a',{class:'btn',href:'junior.html'},'Criar conta ou entrar')))
 }
 filters();avisoForm();juniorForm();load();
 })();

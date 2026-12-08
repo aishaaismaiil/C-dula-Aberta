@@ -112,4 +112,4 @@ function passwordOk(p) {
 const PASS_MSG = 'A palavra-passe precisa de pelo menos 10 caracteres, com letras e números.';
 const ERRO = 'Não foi possível concluir agora. Tenta de novo daqui a pouco.';
 
-module.exports = { send, cookies, setSession, clearSession, guard, body, sb, session, ip, hash, allow, passwordOk, PASS_MSG, ERRO, UUID, EMAIL };
+module.exports = { jwtPayload, send, cookies, setSession, clearSession, guard, body, sb, session, ip, hash, allow, passwordOk, PASS_MSG, ERRO, UUID, EMAIL };

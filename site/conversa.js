@@ -15,7 +15,8 @@ async function api(b){
   const c=r.d.conversa;
   const chat=montar({modo:'junior',aviso:toast,
     carregar:()=>api({acao:'ver',token}),
-    enviar:t=>api({acao:'enviar',token,texto:t})});
+    enviar:t=>api({acao:'enviar',token,texto:t}),
+    aceitar:()=>api({acao:'aceitar',token})});
   const copiar=el('button',{class:'btn ghost',type:'button'},'Copiar a ligação desta conversa');
   copiar.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);toast('Ligação copiada.')}catch(_){toast('Guarda o endereço desta página para voltares.')}});
   document.title='Conversa com '+c.orientador+' — Rumo Júnior';

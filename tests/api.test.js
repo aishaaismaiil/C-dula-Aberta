@@ -106,5 +106,19 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
 
   // logout limpa cookies
   s = await run('logout', 'POST', {}, C); assert(/Max-Age=0/.test(s.headers['Set-Cookie'][0]));
-  console.log('todos os testes passaram');
+    // júnior: sem sessão não entra; webhook rejeita assinatura inválida
+  s = await run('junior', 'GET'); assert.equal(s.statusCode, 401, 'junior sem sessão');
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_teste';
+  s = await run('junior', 'POST', {}, { 'stripe-signature': 't=1,v1=abc' }); assert.equal(s.statusCode, 400, 'webhook assinatura inválida');
+  {
+    const crypto = require('crypto'); const t = Math.floor(Date.now() / 1000);
+    const cru = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_1', payment_status: 'paid', client_reference_id: '11111111-1111-1111-1111-111111111111', customer: 'cus_1' } } });
+    const sig = crypto.createHmac('sha256', 'whsec_teste').update(t + '.' + cru).digest('hex');
+    const { EventEmitter } = require('events'); const q = new EventEmitter(); q.method = 'POST'; q.headers = { host: 'site.pt', 'stripe-signature': 't=' + t + ',v1=' + sig };
+    const r2 = { headers: {}, setHeader() {}, end(b) { this.body = b ? JSON.parse(b) : null; } };
+    handler = (u) => u.includes('ativar_premium') ? ok(true) : ok(null);
+    const p = require('../api/junior')(q, r2); q.emit('data', Buffer.from(cru)); q.emit('end'); await p;
+    assert.equal(r2.statusCode, 200, 'webhook válido'); assert(calls.some((c) => c.url.includes('ativar_premium')), 'ativa premium');
+  }
+console.log('todos os testes passaram');
 })().catch(e => { console.error('FALHOU:', e.stack.split('\n').slice(0,3).join(' | ')); process.exit(1); });

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /orientadores.html
+Disallow: /conversa.html
+Disallow: /apagar.html
+
+Sitemap: https://rumojunior.com/sitemap.xml

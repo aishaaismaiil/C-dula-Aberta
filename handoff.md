@@ -28,3 +28,10 @@ Tudo em produção. Último commit: chat ao vivo (c7829f5). Testes: `node tests/
 - Decidir se mantém pedidosAtivos:true sem alertas por e-mail.
 - Júnior tem de guardar a ligação da conversa (único acesso).
 - Filipa: perfil por pôr "Com vaga · 2" (a Aisha não confirmou).
+
+## Sessão 2026-12-08 (conta de júnior + Premium)
+- Objetivo: conta de júnior (e-mail+palavra-passe), perfil rico, estado (À procura / Em conversa / Já com orientador), acordo mútuo que desce 1 vaga, Premium (10 orientadores em vez de 2) via Stripe em TESTE.
+- Feito: migrações 0017 (limite 2), 0018 (junior_perfis, acordo, RPCs), 0019 (premium_segredo, pagamentos, ativar_premium) aplicadas no Supabase. api/junior.js (perfil, voltar, apagar, checkout, webhook Stripe com assinatura; 12 funções = limite Vercel). site/junior.html+junior.js, botão Aceitar no chat (chat.js), menu "Entrar (júnior)", privacidade/termos atualizados, testes passam.
+- Pendente (Aisha): env vars no Vercel: STRIPE_SECRET_KEY (sk_test_…), STRIPE_WEBHOOK_SECRET (whsec_…, endpoint https://rumojunior.com/api/junior, evento checkout.session.completed), PREMIUM_DB_SECRET (segredo gerado na tabela premium_segredo; falta pôr no Vercel), opcional PREMIUM_CENTS (300). BREVO_API_KEY. Depois redeploy.
+- Por testar de ponta a ponta: registo júnior real, aceitar dos dois lados, pagamento com cartão de teste 4242 4242 4242 4242.
+- Ideias: bolhas do chat real iguais às do topo; "Premium em breve" no site; post LinkedIn.

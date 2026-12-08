@@ -110,8 +110,35 @@ function perfilForm(p){
     const r=await api('junior','POST',{acao:'guardar',nome:f.jn.value,cidade:f.jc.value,onde:f.jo.value,formacao:f.jf.value,interesses:f.ji.value,notas:f.jt.value,email_contacto:em,
       zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),visivel:f.jv.checked,consentimento:novo?f.jk.checked:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
-    dados=r.d;toast('Guardado.');painel()})});
-  set(el('h1',{},novo?'Cria o teu perfil':'Editar perfil'),el('p',{class:'sub'},'É isto que os orientadores veem. Podes mudar tudo depois.'),el('div',{class:'panel'},f));
+    dados=r.d;toast('Guardado.');novo?planos():painel()})});
+  set(!novo&&barra(),el('h1',{},novo?'Cria o teu perfil':'Editar perfil'),el('p',{class:'sub'},'É isto que os orientadores veem. Podes mudar tudo depois.'),el('div',{class:'panel'},f));
+}
+
+
+/* ---------- Plano ---------- */
+const euros=c=>(c/100).toLocaleString('pt-PT',{minimumFractionDigits:c%100?2:0})+' €';
+function barra(){
+  const p=dados.perfil,prem=p.plano==='premium';
+  return el('div',{class:'planobar',role:'status'},
+    el('span',{class:'tg'+(prem?' ok':'')},prem?'Conta Premium':'Conta grátis'),
+    el('span',{class:'hint',style:'margin:0'},prem?'Contactas até '+p.limite+' orientadores.':'Falaste com '+p.contactados+' de '+p.limite+' orientadores.'),
+    !prem&&el('button',{class:'btn',type:'button',onclick:planos},'Atualizar para conta Premium'));
+}
+function linha(ok,t){return el('li',{class:ok?'sim':'nao'},el('span',{class:'ic','aria-hidden':'true'},ok?'✓':'✕'),el('span',{},t),el('span',{class:'sr'},ok?' (incluído)':' (não incluído)'))}
+async function pagar(btn){
+  await once(btn,async()=>{const r=await api('junior','POST',{acao:'checkout'});if(r.ok&&r.d.url)location.href=r.d.url;else toast(r.d.erro||'Não foi possível abrir o pagamento.')});
+}
+function planos(){
+  const p=dados.perfil,prem=p.plano==='premium',preco=euros(dados.preco||300);
+  const gratis=el('section',{class:'plano'},el('h2',{},'Grátis'),el('p',{class:'preco'},'0 €'),
+    el('ul',{class:'feat'},linha(true,'Perfil visível a orientadores'),linha(true,'Falar com até 2 orientadores'),linha(true,'Chat com cada orientador'),linha(false,'Falar com até 10 orientadores'),linha(false,'Alertas de vaga por e-mail (em breve)'),linha(false,'Guardar favoritos (em breve)')),
+    el('button',{class:'btn ghost',type:'button',onclick:()=>painel()},prem?'Voltar':'Continuar com o plano grátis'));
+  const premium=el('section',{class:'plano destaque'},el('h2',{},'Premium'),
+    el('p',{class:'preco'},el('small',{},'Apenas '),el('b',{},preco),el('small',{},' únicos')),
+    el('p',{class:'hint',style:'margin:-6px 0 12px'},'Um só pagamento, 12 meses, sem renovação automática.'),
+    el('ul',{class:'feat'},linha(true,'Tudo do plano grátis'),linha(true,'Falar com até 10 orientadores'),linha(true,'Alertas de vaga por e-mail (em breve, sem custo extra)'),linha(true,'Guardar favoritos (em breve, sem custo extra)')),
+    prem?el('p',{class:'notice'},'Já tens o Premium.'):el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget)},'Passar a Premium por '+preco+' únicos'));
+  set(barra(),el('h1',{},'Escolhe o teu plano'),el('p',{class:'sub'},'Podes começar grátis e passar a Premium quando quiseres.'),el('div',{class:'planos'},gratis,premium));
 }
 
 /* ---------- Painel ---------- */
@@ -124,16 +151,10 @@ function painel(){
   if(p.estado==='encontrou')acoes.unshift(el('button',{class:'btn',type:'button',onclick:e=>once(e.currentTarget,async()=>{const r=await api('junior','POST',{acao:'voltar'});if(r.ok){dados=r.d;painel()}else toast(r.d.erro||'Não foi possível guardar.')})},'Voltar a procurar'));
   const lista=cs.length?el('ul',{class:'convs'},...cs.map(c=>el('li',{},el('a',{href:'conversa.html#'+c.token},'Conversa com '+c.orientador),
     el('span',{class:'tg'+(c.acordo?' ok':'')},c.acordo?'Acordo fechado':c.aceite_junior?'À espera do/a orientador/a':c.aceite_orientador?'O/A orientador/a aceitou':'Em conversa')))):el('p',{class:'hint'},'Ainda não falaste com nenhum/a orientador/a. ',el('a',{href:'index.html#lista'},'Ver orientadores'));
-  const plano=el('div',{class:'panel'},el('h2',{style:'margin-top:0'},p.plano==='premium'?'Plano Premium':'Plano base'),
-    el('p',{},'Falaste com '+p.contactados+' de '+p.limite+' orientadores possíveis.'),
-    p.plano==='premium'?el('p',{class:'hint'},'Obrigada por apoiares o Rumo Júnior. Ativo até '+new Date(p.plano_ate).toLocaleDateString('pt-PT')+'.'):el('div',{},
-      el('p',{class:'hint'},'Premium: falar com até 10 orientadores em vez de 2. Pagamento único, sem renovação automática.'),
-      el('button',{class:'btn',type:'button',onclick:e=>once(e.currentTarget,async()=>{const r=await api('junior','POST',{acao:'checkout'});if(r.ok&&r.d.url)location.href=r.d.url;else toast(r.d.erro||'Não foi possível abrir o pagamento.')})},'Passar a Premium')));
-  set(el('h1',{},'Olá, '+p.nome.split(/\s+/)[0]),
+  set(barra(),el('h1',{},'Olá, '+p.nome.split(/\s+/)[0]),
     p.estado==='encontrou'&&p.orientador&&el('p',{class:'notice',role:'status'},'Já estás com '+p.orientador+'. O teu perfil deixou de aparecer na lista dos orientadores.'),
     el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'O teu estado'),passos,el('div',{class:'actions',style:'margin-top:14px'},...acoes)),
     el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'As tuas conversas'),lista),
-    plano,
     el('p',{class:'hint'},p.visivel?'O teu perfil está visível para orientadores registados.':'O teu perfil está escondido dos orientadores.'),
     el('p',{},el('button',{class:'linkbtn',type:'button',onclick:apagar},'Apagar o meu perfil')));
 }

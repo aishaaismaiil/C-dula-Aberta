@@ -17,7 +17,7 @@ async function estadoCompleto(s) {
     const c = await L.sb('/rest/v1/rpc/minhas_conversas_junior', { method: 'POST', token: s.token, json: {} });
     if (c.ok && Array.isArray(c.data)) conversas = c.data;
   }
-  return { perfil, conversas };
+  return { perfil, conversas, preco: Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '300', 10) || 300)) };
 }
 function lerCru(req) {
   return new Promise((ok, falha) => {
@@ -60,7 +60,11 @@ async function checkout(s, res) {
     client_reference_id: s.uid, success_url: SITE + '/junior.html?premium=ok', cancel_url: SITE + '/junior.html?premium=cancelado', locale: 'pt' });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || !d.url) return L.send(res, 502, { erro: 'Não foi possível abrir o pagamento. Tenta de novo.' });
+  if (!r.ok || !d.url) {
+    const m = d && d.error ? [d.error.type, d.error.code, d.error.message].filter(Boolean).join(' | ') : 'sem resposta';
+    console.error('stripe_checkout', r.status, m);
+    return L.send(res, 502, { erro: 'Não foi possível abrir o pagamento. Tenta de novo.' });
+  }
   L.send(res, 200, { url: d.url });
 }
 module.exports = async (req, res) => {

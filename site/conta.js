@@ -92,6 +92,7 @@ function botao(id,cls,label,html,n,fn){
   eu=await get('eu');if(!eu||!eu.perfil)return;
   const ped=await get('pedidos');pedidos=ped&&ped.pedidos?ped.pedidos:[];
   const ini=eu.perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+  const en=document.getElementById('entrar');if(en)en.remove();
   nav.querySelectorAll('a.btn').forEach(a=>{if(/orientadores\.html$/.test(a.getAttribute('href')||''))a.remove()});
   const av=botao('rj-per','avatarbtn','O meu perfil',ini,0,()=>menuPerfil(av));av.querySelector('.dot').remove();
   nav.append(botao('rj-msg','iconbtn','Mensagens: pedidos de orientação',ICON.msg,pend(),abrirMensagens),botao('rj-not','iconbtn','Notificações',ICON.not,nots().length,abrirNotificacoes),av);

@@ -5,7 +5,7 @@ const ZONAS=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
 let all=[],zona=null,soVaga=false,aberto=null,busca='';
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
-function ini(n){const p=n.replace(/\b(de|da|do|dos|das|e)\b/gi,'').trim().split(/\s+/);return((p[0]||'')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase()}
+function ini(n){const p=n.replace(/^(dra?|prof)\.?\s+/i,'').replace(/\b(de|da|do|dos|das|e)\b/gi,'').trim().split(/\s+/);return((p[0]||'')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase()}
 function nvagas(o){return o.aberto===true&&!o.sem_numero_fixo&&o.vagas>0?o.vagas:null}
 function estado(o){return o.aberto===true?[nvagas(o)?'Com vaga · '+nvagas(o):'Com vaga','b-on']:o.aberto===false?['Sem vaga','b-off']:['Por confirmar','b-q']}
 function rank(o){return o.aberto===true?0:o.aberto===false?1:2}

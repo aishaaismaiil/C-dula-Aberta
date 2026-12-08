@@ -79,13 +79,13 @@ function novaPassword(){
 
 /* ---------- Estrutura da área (barra lateral + conteúdo) ---------- */
 let aba='resumo';
-const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['perfil','Perfil'],['plano','Plano']];
+const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['perfil','Perfil'],['plano','Plano'],['definicoes','Definições']];
 function shell(...conteudo){
   $('#sair').hidden=false;
   const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...ABAS.map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)));
   set(el('div',{class:'shell'},nav,el('div',{class:'main'},barra(),...conteudo)));
 }
-function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,perfil:()=>perfilForm(dados.perfil),plano:planos})[k]()}
+function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,perfil:()=>perfilForm(dados.perfil),plano:planos,definicoes:definicoes})[k]()}
 /* ---------- Perfil ---------- */
 function perfilForm(p){
   const novo=!p;p=p||{zonas:[],visivel:true};
@@ -115,8 +115,7 @@ function perfilForm(p){
       zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),visivel:f.jv.checked,consentimento:novo?f.jk.checked:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
     dados=r.d;toast('Guardado.');novo?planos():painel()})});
-  const conteudo=[el('h1',{},novo?'Cria o teu perfil':'Editar perfil'),el('p',{class:'sub'},'É isto que os orientadores veem. Podes mudar tudo depois.'),el('div',{class:'panel'},f),
-    !novo&&el('p',{},el('button',{class:'linkbtn',type:'button',onclick:apagar},'Apagar o meu perfil'))];
+  const conteudo=[el('h1',{},novo?'Cria o teu perfil':'Editar perfil'),el('p',{class:'sub'},'É isto que os orientadores veem. Podes mudar tudo depois.'),el('div',{class:'panel'},f)];
   if(novo){$('#sair').hidden=false;set(el('div',{class:'onboard'},...conteudo))}else{aba='perfil';shell(...conteudo)}
 }
 
@@ -193,6 +192,14 @@ function favoritos(){
       el('button',{class:'linkbtn',type:'button',onclick:e=>once(e.currentTarget,async()=>{const r=await api('junior','POST',{acao:'favorito',orientador:f.id});if(r.ok){dados=r.d;favoritos()}else toast(r.d.erro||'Não foi possível guardar.')})},'Remover'))))):el('p',{class:'hint'},'Ainda não tens favoritos.');
   const al=el('label',{class:'check'},el('input',{type:'checkbox',checked:p.alertas!==false,onchange:e=>once(e.target,async()=>{const r=await api('junior','POST',{acao:'alertas',sim:e.target.checked});if(r.ok){dados=r.d;toast(e.target.checked?'Alertas ligados.':'Alertas desligados.')}else toast(r.d.erro||'Não foi possível guardar.')})}),el('span',{},'Avisar-me por e-mail quando um favorito abrir uma vaga'));
   shell(el('h1',{},'Favoritos'),el('div',{class:'panel'},el('div',{class:'row'},sel,add),el('div',{style:'margin-top:14px'},al)),el('div',{class:'panel'},lista));
+}
+function definicoes(){
+  aba='definicoes';
+  shell(el('h1',{},'Definições'),
+    el('div',{class:'panel'},el('h3',{style:'margin:0 0 8px'},'Os teus dados'),el('p',{},'Guardamos só o necessário: o e-mail de acesso, o perfil que preencheste, o estado da procura, as conversas e o plano. Ficam enquanto a conta existir. Podes apagá-los quando quiseres.'),
+      el('p',{style:'margin:0'},el('a',{href:'privacidade.html'},'Política de privacidade'),' · ',el('a',{href:'termos.html'},'Termos de utilização'))),
+    el('div',{class:'panel',style:'margin-top:16px'},el('h3',{style:'margin:0 0 8px'},'Apagar o meu perfil'),el('p',{},'O perfil deixa de existir e sai da lista dos orientadores. Não dá para desfazer.'),
+      el('button',{class:'btn ghost',type:'button',onclick:apagar},'Apagar o meu perfil')))
 }
 function apagar(){
   const d=el('dialog',{'aria-labelledby':'dap'},el('h2',{id:'dap',style:'margin-top:0'},'Apagar o perfil?'),el('p',{},'O perfil deixa de existir. As conversas já iniciadas ficam como estão. A conta de e-mail mantém-se.'),

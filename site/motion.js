@@ -20,20 +20,27 @@
 
   // Números: contam uma vez quando os dados chegam.
   function contar(el,n){var o={v:0};el.textContent='0';gsap.to(o,{v:n,duration:1.1,ease:'power2.out',onUpdate:function(){el.textContent=Math.round(o.v)},onComplete:function(){el.textContent=n}})}
-  // Cartões do topo: entram em sequência, depois flutuam e seguem o rato com profundidades diferentes.
+  // Imagem do topo: a conversa aparece mensagem a mensagem, os pontos "a escrever" saltam,
+  // o aviso do e-mail entra no fim; depois a janela flutua e segue o rato de leve.
   function topo(){
     var box=document.getElementById('vis');if(!box)return;
-    var cs=gsap.utils.toArray('#vis .c');if(!cs.length)return;
-    gsap.fromTo(cs,{autoAlpha:0,y:34},{autoAlpha:1,y:0,duration:.8,ease:'power3.out',stagger:.14,delay:.15,onComplete:function(){
-      cs.forEach(function(c,i){gsap.to(c,{y:-8-i*2,duration:3.2+i*.7,ease:'sine.inOut',yoyo:true,repeat:-1,delay:i*.35})});
-    }});
+    var cw=box.querySelector('.cw'),msgs=gsap.utils.toArray('#vis .m'),chip=box.querySelector('.chip2'),pontos=gsap.utils.toArray('#vis .typ i');
+    if(!cw)return;
+    gsap.set(msgs,{autoAlpha:0,y:12});gsap.set(chip,{autoAlpha:0,y:16,scale:.96});
+    var tl=gsap.timeline({delay:.2,defaults:{ease:'power3.out'}});
+    tl.fromTo(cw,{autoAlpha:0,y:30},{autoAlpha:1,y:0,duration:.8});
+    msgs.forEach(function(m,i){tl.to(m,{autoAlpha:1,y:0,duration:.45},i===0?'+=.1':'+=.7')});
+    tl.to(chip,{autoAlpha:1,y:0,scale:1,duration:.55,ease:'back.out(1.6)'},'+=.5');
+    tl.add(function(){
+      gsap.to(pontos,{y:-4,duration:.4,ease:'sine.inOut',yoyo:true,repeat:-1,stagger:.12});
+      gsap.to(cw,{y:-7,duration:3.6,ease:'sine.inOut',yoyo:true,repeat:-1});
+      gsap.to(chip,{y:-5,duration:2.8,ease:'sine.inOut',yoyo:true,repeat:-1,delay:.4});
+    });
     if(window.matchMedia('(hover:hover) and (pointer:fine)').matches){
-      var qx=cs.map(function(c){return gsap.quickTo(c,'x',{duration:.9,ease:'power3.out'})});
-      var prof=[14,24,34];
-      box.parentNode.addEventListener('pointermove',function(e){
-        var r=box.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width-.5)*2;
-        qx.forEach(function(f,i){f(-nx*prof[i%3])})});
-      box.parentNode.addEventListener('pointerleave',function(){qx.forEach(function(f){f(0)})});
+      var qa=gsap.quickTo(cw,'x',{duration:.9,ease:'power3.out'}),qb=gsap.quickTo(chip,'x',{duration:.9,ease:'power3.out'});
+      box.addEventListener('pointermove',function(e){
+        var r=box.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width-.5)*2;qa(-nx*12);qb(-nx*26)});
+      box.addEventListener('pointerleave',function(){qa(0);qb(0)});
     }
   }
   var feitoDados=false;
@@ -41,9 +48,9 @@
     if(feitoDados||!window.__rjDados)return;feitoDados=true;
     contar(document.getElementById('count'),window.__rjDados.vaga);
     contar(document.getElementById('total'),window.__rjDados.total);
-    topo();
   }
   if(window.__rjDados)dados();else document.addEventListener('rj:dados',dados);
+  topo();
 
   // Cartões da lista: sobem ao entrar no ecrã, só na primeira apresentação (filtros e pesquisa não repetem o efeito).
   var rows=document.getElementById('rows');

@@ -4,7 +4,7 @@
 *Rascunho. Não é aconselhamento jurídico: deve ser revisto antes do lançamento.*
 
 ## 1. O que é
-O Rumo Júnior é um diretório gratuito que ajuda psicólogos/as em Ano Profissional Júnior (APJ) a encontrar orientadores/as e entidades com vaga. É um projeto independente e **não pertence nem é aprovado pela Ordem dos Psicólogos Portugueses (OPP)**.
+O Rumo Júnior é um diretório que ajuda psicólogos/as em Ano Profissional Júnior (APJ) a encontrar orientadores/as e entidades com vaga. É um projeto independente e **não pertence nem é aprovado pela Ordem dos Psicólogos Portugueses (OPP)**.
 
 ## 2. O que não somos
 Não somos parte de nenhum acordo de orientação. Não garantimos que um/a orientador/a tenha vaga, aceite um pedido ou seja adequado/a para si. A informação de vagas é atualizada pelos próprios orientadores/as e pode estar desatualizada. Antes de iniciar o APJ, confirme sempre as regras e requisitos junto da OPP.

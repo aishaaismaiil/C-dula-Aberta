@@ -1,6 +1,6 @@
 # Rumo Júnior
 
-Diretório gratuito e independente de orientadores do Ano Profissional Júnior (APJ). Não é da OPP.
+Diretório independente de orientadores do Ano Profissional Júnior (APJ). Não é da OPP.
 
 - `site/`: site estático (HTML/CSS/JS sem dependências)
 - `api/`: funções Vercel do login seguro e da área do orientador

@@ -12,7 +12,7 @@ function rank(o){return o.aberto===true?0:o.aberto===false?1:2}
 function ordenar(a,b){return rank(a)-rank(b)||(nvagas(b)||0)-(nvagas(a)||0)||a.nome.localeCompare(b.nome,'pt')}
 async function load(){
   try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta&order=nome',{headers:H});
-    if(!r.ok)throw new Error(r.status);all=await r.json();render();vis();window.__rjDados={vaga:all.filter(o=>o.aberto===true).length,total:all.length};document.dispatchEvent(new CustomEvent('rj:dados'))}
+    if(!r.ok)throw new Error(r.status);all=await r.json();render();window.__rjDados={vaga:all.filter(o=>o.aberto===true).length,total:all.length};document.dispatchEvent(new CustomEvent('rj:dados'))}
   catch(e){$('#rows').replaceChildren(el('p',{class:'notice',style:'grid-column:1/-1'},'Não conseguimos carregar a lista agora. Tenta de novo daqui a pouco.'))}
 }
 function zonasTxt(o){return(o.zonas||[]).map(k=>(ZONAS.find(z=>z[0]===k)||[])[1]).filter(Boolean)}
@@ -43,13 +43,6 @@ function render(){
     const g=list.filter(o=>rank(o)===r);if(!g.length)return;
     rows.append(el('h3',{class:'gt'},t+' · '+g.length));
     g.forEach(o=>{const isOpen=aberto===o.id;rows.append(cartao(o,isOpen));if(isOpen)rows.append(detail(o))})})
-}
-function vis(){
-  const box=$('#vis');if(!box)return;box.replaceChildren();
-  const top=[...all].sort(ordenar).slice(0,3);
-  if(!top.length){box.hidden=true;return}
-  top.forEach(o=>{const [txt,cls]=estado(o);
-    box.append(el('div',{class:'c'},el('div',{class:'t'},el('span',{class:'av'},o.foto_url?el('img',{src:o.foto_url,alt:''}):ini(o.nome)),el('div',{},el('b',{},o.nome),el('small',{},[o.area,o.cidade].filter(Boolean).join(' · ')||'Orientador/a'))),el('span',{class:'tg '+(cls==='b-on'?'ok':cls==='b-q'?'q':'')},txt)))})
 }
 function detail(o){
   const mail=el('span',{style:'font-weight:600'},'—');
@@ -84,7 +77,7 @@ function pedidoForm(o){
     el('label',{for:'pn'},'O teu nome'),el('input',{id:'pn',type:'text',autocomplete:'name',maxlength:'120',required:''}),
     el('label',{for:'pm'},'A tua primeira mensagem'),el('textarea',{id:'pm',rows:'4',maxlength:'500',required:'',placeholder:'Apresenta-te e diz o que procuras.'}),
     el('label',{for:'pe'},'O teu e-mail (opcional)'),el('input',{id:'pe',type:'email',autocomplete:'email',maxlength:'254'}),
-    el('p',{class:'hint',style:'margin:-8px 0 14px'},'Só é mostrado a '+o.nome+' depois de responder. Não precisas de conta: ficas com uma ligação privada para voltar à conversa.'),
+    el('p',{class:'hint',style:'margin:-8px 0 14px'},'Só é mostrado a '+o.nome+' depois de responder. Não precisas de conta: ficas com uma ligação privada para voltar à conversa. O plano base permite contactar até 2 orientadores.'),
     el('label',{class:'check'},el('input',{id:'pc',type:'checkbox'}),el('span',{},'Aceito que o Rumo Júnior guarde esta conversa e a mostre a '+o.nome+', até 12 meses. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
     el('button',{class:'btn',type:'submit'},'Iniciar conversa'));
   f.addEventListener('submit',async ev=>{ev.preventDefault();const b=f.querySelector('button');if(b.disabled)return;

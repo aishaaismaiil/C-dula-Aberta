@@ -8,6 +8,7 @@ const TEXTOS = {
 function erro(r, limite) {
   const m = String((r.data && r.data.message) || '').trim();
   if (m === 'limite') return limite;
+  if (m === 'plano') return 'Já contactaste 2 orientadores, o limite do plano base. Para falar com mais, vais poder subscrever um plano em breve.';
   return TEXTOS[m] || L.ERRO;
 }
 module.exports = async (req, res) => {
@@ -17,7 +18,7 @@ module.exports = async (req, res) => {
     if (b.acao === 'iniciar') {
       if (!L.UUID.test(String(b.orientador_id || ''))) return L.send(res, 400, { erro: 'Dados inválidos.' });
       if (!(await L.allow('convi:' + L.hash(L.ip(req))))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Tenta mais tarde.' });
-      const r = await L.sb('/rest/v1/rpc/iniciar_conversa', { method: 'POST', json: { p_orientador: b.orientador_id, p_nome: String(b.nome || ''), p_email: b.email ? String(b.email) : null, p_texto: String(b.texto || '') } });
+      const r = await L.sb('/rest/v1/rpc/iniciar_conversa', { method: 'POST', json: { p_orientador: b.orientador_id, p_nome: String(b.nome || ''), p_email: b.email ? String(b.email) : null, p_texto: String(b.texto || ''), p_origem: L.hash('o:' + L.ip(req)) } });
       if (!r.ok || !L.UUID.test(String(r.data || ''))) return L.send(res, 400, { erro: erro(r, 'Já enviaste vários pedidos. Tenta mais tarde.') });
       return L.send(res, 200, { token: r.data });
     }

@@ -82,7 +82,7 @@ let aba='resumo';
 const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['perfil','Perfil'],['plano','Plano'],['definicoes','Definições']];
 function shell(...conteudo){
   $('#sair').hidden=false;
-  const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...ABAS.map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)));
+  const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...ABAS.map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)),el('a',{href:'index.html#lista',class:'lnk'},'Lista de orientadores'));
   set(el('div',{class:'shell'},nav,el('div',{class:'main'},barra(),...conteudo)));
 }
 function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,perfil:()=>perfilForm(dados.perfil),plano:planos,definicoes:definicoes})[k]()}

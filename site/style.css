@@ -298,3 +298,5 @@ dialog#dentrar{max-width:520px;width:calc(100% - 32px)}
 .card,.vis,.detail{border-radius:12px}
 .vis{padding-top:64px}
 .side a.lnk{display:flex;align-items:center;min-height:44px;padding:11px 14px;border-radius:10px;font:600 16px var(--fh);color:var(--ink2);text-decoration:none;border-top:1px solid var(--line);margin-top:8px;border-radius:0 0 10px 10px}.side a.lnk:hover{background:var(--bg2);color:var(--ink)}
+
+header nav:has(#sair:not([hidden])) #entrar,header nav:has(.iconbtn:not([hidden])) #entrar,header nav:has(.avatarbtn) #entrar{display:none}

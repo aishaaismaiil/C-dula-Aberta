@@ -138,12 +138,12 @@ function planos(){
   aba='plano';
   const p=dados.perfil,prem=p.plano==='premium',preco=euros(dados.preco||300);
   const gratis=el('section',{class:'plano'},el('h2',{},'Grátis'),el('p',{class:'preco'},'0 €'),
-    el('ul',{class:'feat'},linha(true,'Perfil visível a orientadores'),linha(true,'Falar com até 2 orientadores'),linha(true,'Chat com cada orientador'),linha(false,'Falar com até 10 orientadores'),linha(false,'Alertas de vaga por e-mail (em breve)'),linha(false,'Guardar favoritos (em breve)')),
+    el('ul',{class:'feat'},linha(true,'Perfil visível a orientadores'),linha(true,'Falar com até 2 orientadores'),linha(true,'Chat com cada orientador'),linha(false,'Falar com até 10 orientadores'),linha(false,'Alertas de vaga por e-mail'),linha(false,'Guardar favoritos')),
     el('button',{class:'btn ghost',type:'button',onclick:()=>painel()},prem?'Voltar':'Continuar com o plano grátis'));
   const premium=el('section',{class:'plano destaque'},el('h2',{},'Premium'),
     el('p',{class:'preco'},el('small',{},'Apenas '),el('b',{},preco),el('small',{},' únicos')),
     el('p',{class:'hint',style:'margin:-6px 0 12px'},'Um só pagamento, 12 meses, sem renovação automática.'),
-    el('ul',{class:'feat'},linha(true,'Tudo do plano grátis'),linha(true,'Falar com até 10 orientadores'),linha(true,'Alertas de vaga por e-mail (em breve, sem custo extra)'),linha(true,'Guardar favoritos (em breve, sem custo extra)')),
+    el('ul',{class:'feat'},linha(true,'Tudo do plano grátis'),linha(true,'Falar com até 10 orientadores'),linha(true,'Alertas de vaga por e-mail'),linha(true,'Guardar favoritos')),
     prem?el('p',{class:'notice'},'Já tens o Premium.'):el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget)},'Passar a Premium por '+preco+' únicos'));
   shell(el('h1',{},'Escolhe o teu plano'),el('p',{class:'sub'},'Podes começar grátis e passar a Premium quando quiseres.'),el('div',{class:'planos'},gratis,premium));
 }

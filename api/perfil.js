@@ -18,6 +18,7 @@ module.exports = async (req, res) => {
     if ('cidade' in b) { const c = String(b.cidade || '').trim(); if (c.length < 1 || c.length > 120) return L.send(res, 400, { erro: 'Confirma as localidades.' }); upd.cidade = c; }
     if ('zonas' in b) { if (!Array.isArray(b.zonas)) return L.send(res, 400, { erro: 'Dados inválidos.' }); upd.zonas = b.zonas.filter((z) => ['N', 'C', 'L', 'S'].includes(z)); }
     for (const k of BOOL) if (k in b) { if (typeof b[k] !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd[k] = b[k]; }
+    if ('local_estagio' in b) { if (!['sim', 'nao', 'combinar'].includes(b.local_estagio)) return L.send(res, 400, { erro: 'Dados inválidos.' }); upd.local_estagio = b.local_estagio; }
     let ced = null;
     if ('cedula' in b) { ced = String(b.cedula || '').trim(); if (ced.length < 3 || ced.length > 30 || !/\d{3,}/.test(ced)) return L.send(res, 400, { erro: 'Confirma o número da cédula.' }); }
     if (!Object.keys(upd).length && ced === null) return L.send(res, 400, { erro: 'Nada para guardar.' });
@@ -37,8 +38,8 @@ module.exports = async (req, res) => {
     const m1 = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
     const p1 = m1.ok && Array.isArray(m1.data) ? m1.data[0] : null;
     if (!p1) return L.send(res, 400, { erro: 'Não foi possível guardar.' });
-    const { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em, nome, area, cidade, zonas } = p1;
+    const { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em, nome, area, cidade, zonas, local_estagio } = p1;
     const cedula_estado = p1.cedula_verificada ? 'verificada' : p1.cedula ? 'enviada' : 'em_falta';
-    L.send(res, 200, { perfil: { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em, nome, area, cidade, zonas, cedula_estado } });
+    L.send(res, 200, { perfil: { aberto, vagas, sem_numero_fixo, mostrar_email, avisos_email, atualizado_em, nome, area, cidade, zonas, local_estagio, cedula_estado } });
   } catch (_) { L.send(res, 500, { erro: L.ERRO }); }
 };

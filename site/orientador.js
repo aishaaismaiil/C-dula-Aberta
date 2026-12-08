@@ -83,12 +83,27 @@ function seletorAreas(atual){
   pintar();
   return {valor:()=>{if(campo.value.trim())juntar(campo.value);return sel.join('; ')},nodes:()=>[el('label',{for:'fa'},'Áreas (podes juntar várias)'),chosen,caixa,el('div',{style:'height:14px'})]};
 }
+const LOCAL_OPC=[['sim','Sim, posso acolher o/a júnior no meu local de trabalho'],['combinar','Depende: combino com cada júnior'],['nao','Não, só ofereço orientação']];
+function controloLocal(atual,nome){
+  let v=atual||null;nome=nome||'loc';
+  const g=el('fieldset',{style:'border:0;padding:0;margin:14px 0 0'},el('legend',{style:'font-weight:600;margin-bottom:6px;padding:0'},'A tua orientação pode incluir estágio no teu local de trabalho?'),
+    ...LOCAL_OPC.map(([k,t])=>el('label',{class:'check',style:'margin:0 0 6px'},el('input',{type:'radio',name:nome,value:k,checked:v===k,onchange:()=>{v=k}}),el('span',{},t))));
+  return {nodes:[g],valor:()=>v};
+}
+function painelLocal(){
+  const CL=controloLocal(null,'locp');
+  const b=el('button',{class:'btn',type:'button',style:'margin-top:12px'},'Guardar resposta');
+  b.addEventListener('click',()=>once(b,async()=>{if(!CL.valor())return toast('Escolhe uma das opções.');if(await guardar({local_estagio:CL.valor()}))vista()}));
+  return el('div',{class:'panel',style:'margin-bottom:16px'},el('h2',{style:'margin:0 0 6px'},'Uma pergunta rápida'),
+    el('p',{class:'hint',style:'margin:0'},'Muitos júniores só procuram orientador depois de terem local de estágio. Diz-lhes se podes acolhê-los no teu local de trabalho. Fica visível no teu perfil público.'),...CL.nodes,b);
+}
 function abrirEditar(){
   const SL=seletorLocais(perfil.cidade);
   const nome=el('input',{type:'text',id:'en',value:perfil.nome||'',maxlength:'80',autocomplete:'name'});
   const SA=seletorAreas(perfil.area);
   const dr={on:perfil.aberto===true,vagas:perfil.vagas>=1?perfil.vagas:1};
   const CV=controloVagas(dr);
+  const CL=controloLocal(perfil.local_estagio,'locE');
   const ced=el('input',{type:'text',id:'ec',maxlength:'30',autocomplete:'off',placeholder:perfil.cedula_estado==='enviada'?'Já enviada':'Ex.: 12345'});
   const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
   const d=el('dialog',{'aria-labelledby':'dep',style:'max-width:560px;max-height:90vh;overflow:auto'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
@@ -96,7 +111,7 @@ function abrirEditar(){
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Onde orientas?'),SL.dbox,
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),SL.caixa,SL.chosen,
     ...SA.nodes(),
-    el('p',{style:'margin:0 0 8px;font-weight:600'},'Vaga'),CV.sw,CV.num,
+    el('p',{style:'margin:0 0 8px;font-weight:600'},'Vaga'),CV.sw,CV.num,...CL.nodes,
     ...(perfil.cedula_estado==='verificada'?[el('p',{class:'hint',style:'margin:14px 0 0'},'Cédula profissional: verificada. Obrigada!')]:[
       el('label',{for:'ec',style:'margin-top:14px'},'Número da cédula profissional'),ced,
       el('p',{class:'hint',style:'margin:-6px 0 0'},(perfil.cedula_estado==='enviada'?'Já recebemos o teu número. Só precisas de escrever se quiseres corrigi-lo. ':'Ainda não temos o teu número. ')+'Não fica visível para ninguém. Serve só para confirmarmos a tua inscrição na Ordem dos Psicólogos, e apagamos o número depois de confirmado.')]),
@@ -111,7 +126,7 @@ function abrirEditar(){
     const z=zonasDe(SL.DIST,SL.dsel,SL.lsel);
     const ar=SA.valor();if(ar.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
     const cv=ced.value.trim();if(cv&&(cv.length<3||!/\d{3,}/.test(cv)))return toast('Confirma o número da cédula.');
-    if(await guardar({...(cv?{cedula:cv}:{}),...(dr.on||perfil.aberto!=null?{aberto:dr.on}:{}),...(dr.on?{vagas:dr.vagas,sem_numero_fixo:false}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked})){d.close();vista()}}));
+    if(await guardar({...(cv?{cedula:cv}:{}),...(dr.on||perfil.aberto!=null?{aberto:dr.on}:{}),...(dr.on?{vagas:dr.vagas,sem_numero_fixo:false}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked,...(CL.valor()?{local_estagio:CL.valor()}:{})})){d.close();vista()}}));
 }
 function abrirDefinicoes(){
   // Rascunho: só se grava em “Guardar alterações”.
@@ -301,13 +316,14 @@ function fichaForm(){
   upd();
   const mostrar=el('input',{type:'checkbox',id:'fme'}),ok=el('input',{type:'checkbox',id:'fc'});
   const SA=seletorAreas('');
+  const CL=controloLocal(null,'locN');
   const f=el('form',{novalidate:true,style:'max-width:620px'},
     el('label',{for:'fn'},'Nome'),el('input',{type:'text',id:'fn',maxlength:'120',autocomplete:'name',required:true}),
     el('p',{style:'margin:6px 0 8px;font-weight:600'},'Onde orientas?'),hint('Escolhe um ou mais distritos. Depois afina por localidade, se quiseres.'),dbox,
     el('label',{for:'fl',style:'margin-top:14px'},'Localidades'),caixa,chosen,
     el('label',{for:'fc2'},'Número da cédula profissional'),el('input',{type:'text',id:'fc2',maxlength:'30',inputmode:'text',autocomplete:'off',required:true,placeholder:'Ex.: 12345'}),hint('Não fica visível para ninguém. Serve só para confirmarmos que estás inscrito/a na Ordem dos Psicólogos, e apagamos o número depois de confirmado.'),
     ...SA.nodes(),
-    el('p',{style:'margin:14px 0 8px;font-weight:600'},'Vaga'),sw,num,
+    el('p',{style:'margin:14px 0 8px;font-weight:600'},'Vaga'),sw,num,...CL.nodes,
     el('label',{class:'check',style:'margin-top:22px'},mostrar,' Mostrar o meu e-mail no perfil público'),
     el('label',{class:'check'},ok,' Aceito que o meu nome, localidades, área e vagas apareçam no diretório público.'),
     el('button',{class:'btn',type:'submit',style:'margin-top:6px'},'Criar o meu perfil'));
@@ -325,6 +341,7 @@ function fichaForm(){
     const aberto=sw.getAttribute('aria-checked')==='true';
     const r=await api('criar-ficha','POST',{nome,cidade,zonas,area,aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
+    if(CL.valor())await api('perfil','POST',{local_estagio:CL.valor()});
     toast('Perfil criado.');carregar()})});
   lista();
   set(el('h1',{},'Cria o teu perfil'),el('p',{class:'sub'},'É isto que os psicólogos juniores vão ver. Podes mudar tudo depois.'),el('div',{class:'panel'},f,el('p',{class:'hint'},'Mais informação na ',el('a',{href:'privacidade.html'},'política de privacidade'),'.')));
@@ -353,6 +370,7 @@ function vista(){
   const mk=(id,lab,n)=>el('button',{class:'tab',type:'button',role:'tab','aria-selected':String(tab===id),onclick:()=>{tab=id;vista()}},lab,n?el('span',{class:'num'},String(n)):null);
   set(el('h1',{},'Olá, '+perfil.nome.split(' ')[0]),
     el('div',{class:'tabs',role:'tablist'},mk('estado','O meu estado'),mk('pedidos','Pedidos',pend),mk('juniores','À procura de orientador')),
+    tab==='estado'&&!perfil.local_estagio?painelLocal():null,
     tab==='estado'?painelEstado():tab==='pedidos'?painelPedidos():painelJuniores());
 }
 async function guardar(campos){
@@ -474,7 +492,7 @@ function painelJuniores(){
       out.replaceChildren(el('p',{},'E-mail: ',el('a',{href:'mailto:'+r.d.email},r.d.email)));b.hidden=true}));
     box.append(el('div',{class:'item'},el('h3',{},j.nome),
       el('p',{class:'meta'},[j.cidade,(j.zonas||[]).join(', '),j.area].filter(Boolean).join(' · ')),
-      j.formacao?el('p',{style:'margin:0'},el('b',{},'Formação: '),j.formacao):null,j.interesses?el('p',{style:'margin:0'},el('b',{},'Interesses: '),j.interesses):null,j.onde?el('p',{style:'margin:0'},el('b',{},'Onde quer fazer o estágio: '),j.onde):null,
+      j.formacao?el('p',{style:'margin:0'},el('b',{},'Formação: '),j.formacao):null,j.interesses?el('p',{style:'margin:0'},el('b',{},'Interesses: '),j.interesses):null,j.onde?el('p',{style:'margin:0'},el('b',{},'Onde quer fazer o estágio: '),j.onde):null,j.local?el('p',{style:'margin:0'},el('b',{},'Procura: '),({local:'orientação e local de estágio com o mesmo orientador',so_orientacao:'só orientação',indiferente:'tanto faz'})[j.local]||''):null,
       j.mensagem?el('p',{},j.mensagem):null,out,el('div',{class:'actions'},b)));
   });
   return box;

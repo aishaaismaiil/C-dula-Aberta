@@ -35,4 +35,17 @@ async function avisarVaga({ para, nomeJunior, orientador, cidade }) {
     return r.ok;
   } catch (_) { return false; }
 }
-module.exports = { avisarJunior, avisarVaga };
+async function avisarLocalEstagio({ para, nome }) {
+  const key = process.env.BREVO_API_KEY;
+  if (!key || !para) return false;
+  const html = `<p>Olá ${esc(nome)},</p><p>Muitos psicólogos juniores só procuram orientador depois de terem local de estágio. Por isso, juntámos ao Rumo Júnior uma pergunta nova: <b>a tua orientação pode incluir estágio no teu local de trabalho?</b></p><p>Basta escolher uma de três respostas (sim, depende, ou só orientação). Fica visível no teu perfil público e ajuda os júniores a perceber se podes acolhê-los.</p><p><a href="https://rumojunior.com/orientadores.html">Responder no Rumo Júnior</a></p><p style="color:#666;font-size:12px">Recebes este e-mail porque tens conta de orientador/a e as notificações por e-mail ligadas. É um aviso único. Podes desligar as notificações nas definições da tua conta.</p>`;
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'Rumo Júnior', email: 'ola@rumojunior.com' }, to: [{ email: para }], subject: 'A tua orientação pode incluir estágio no teu local de trabalho?', htmlContent: html })
+    });
+    return r.ok;
+  } catch (_) { return false; }
+}
+module.exports = { avisarJunior, avisarVaga, avisarLocalEstagio };

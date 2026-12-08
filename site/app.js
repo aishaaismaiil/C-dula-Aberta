@@ -6,12 +6,13 @@ let all=[],zona=null,soVaga=false,aberto=null,busca='';
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 function ini(n){const p=n.replace(/^(dra?|prof)\.?\s+/i,'').replace(/\b(de|da|do|dos|das|e)\b/gi,'').trim().split(/\s+/);return((p[0]||'')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase()}
+const LOCAL={sim:'Estágio no local de trabalho',combinar:'Local de estágio a combinar',nao:'Só orientação'};
 function nvagas(o){return o.aberto===true&&!o.sem_numero_fixo&&o.vagas>0?o.vagas:null}
 function estado(o){return o.aberto===true?[nvagas(o)?'Com vaga · '+nvagas(o):'Com vaga','b-on']:o.aberto===false?['Sem vaga','b-off']:['Por confirmar','b-q']}
 function rank(o){return o.aberto===true?0:o.aberto===false?1:2}
 function ordenar(a,b){return rank(a)-rank(b)||(nvagas(b)||0)-(nvagas(a)||0)||a.nome.localeCompare(b.nome,'pt')}
 async function load(){
-  try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta&order=nome',{headers:H});
+  try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta,local_estagio&order=nome',{headers:H});
     if(!r.ok)throw new Error(r.status);all=await r.json();render();window.__rjDados={vaga:all.filter(o=>o.aberto===true).length,total:all.length};document.dispatchEvent(new CustomEvent('rj:dados'))}
   catch(e){$('#rows').replaceChildren(el('p',{class:'notice',style:'grid-column:1/-1'},'Não conseguimos carregar a lista agora. Tenta de novo daqui a pouco.'))}
 }
@@ -29,7 +30,7 @@ function cartao(o,isOpen){
   const acao=o.tem_conta===false?'Avisem-me':(isOpen?'Fechar':'Falar');
   return el('article',{class:'card'+(o.aberto==null?' mut':'')},
     el('div',{class:'top'},el('div',{class:'who'},av,el('div',{},nm,el('small',{},o.area||'Área a confirmar'))),el('span',{class:'tg '+tag},txt)),
-    el('div',{class:'tags'},o.cidade?el('span',{class:'tg'},o.cidade):null,...zonasTxt(o).map(z=>el('span',{class:'tg'},'Zona '+z))),
+    el('div',{class:'tags'},o.cidade?el('span',{class:'tg'},o.cidade):null,...zonasTxt(o).map(z=>el('span',{class:'tg'},'Zona '+z)),o.local_estagio&&LOCAL[o.local_estagio]?el('span',{class:'tg loc'},LOCAL[o.local_estagio]):null),
     el('div',{class:'ft'},el('span',{},rodape(o)),el('button',{class:'link',type:'button',onclick:abrir},isOpen&&o.tem_conta!==false?'Fechar':acao)))
 }
 function render(){
@@ -48,7 +49,7 @@ function detail(o){
   const mail=el('span',{style:'font-weight:600'},'—');
   fetch(C.url+'/rest/v1/rpc/email_do_orientador',{method:'POST',headers:H,body:JSON.stringify({p_id:o.id})}).then(r=>r.json()).then(v=>{if(typeof v==='string'&&v){mail.replaceChildren(el('a',{href:'mailto:'+v},v))}else mail.textContent='Contacta através do Rumo Júnior'}).catch(()=>{mail.textContent='Contacta através do Rumo Júnior'});
   const vagas=o.aberto===true?(o.sem_numero_fixo?'Aberto a novos pedidos':(o.vagas!=null?o.vagas+(o.vagas===1?' disponível':' disponíveis'):'Aberto a novos pedidos')):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
-  const left=el('div',{},el('h3',{},'Sobre '+o.nome),el('p',{},el('b',{},'Zona: '),o.cidade||'A confirmar'),el('p',{},el('b',{},'Área: '),o.area||'A confirmar'),el('p',{},el('b',{},'Vagas: '),vagas),el('p',{style:'margin-top:14px;color:var(--ink2)'},'E-mail: ',mail));
+  const left=el('div',{},el('h3',{},'Sobre '+o.nome),el('p',{},el('b',{},'Zona: '),o.cidade||'A confirmar'),el('p',{},el('b',{},'Área: '),o.area||'A confirmar'),el('p',{},el('b',{},'Vagas: '),vagas),el('p',{},el('b',{},'Estágio no local de trabalho: '),o.local_estagio==='sim'?'Sim, pode acolher-te no local onde trabalha.':o.local_estagio==='combinar'?'Depende de cada caso. Combinam na conversa.':o.local_estagio==='nao'?'Não, só oferece orientação.':'Ainda não indicou.'),el('p',{style:'margin-top:14px;color:var(--ink2)'},'E-mail: ',mail));
   const right=el('div',{});
   if(o.tem_conta===false)right.append(ativarForm(o));
   else if(C.pedidosAtivos)right.append(pedidoForm(o));

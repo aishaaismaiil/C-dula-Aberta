@@ -24,6 +24,7 @@ function abrirConversa(p){
 const nots=()=>{const n=[];const k=pend();
   if(k)n.push({t:k===1?'Tens 1 pedido por responder.':'Tens '+k+' pedidos por responder.',b:'Ver pedidos',f:abrirMensagens});
   if(eu.perfil.aberto==null)n.push({t:'Ainda não indicaste se tens vaga. Neste momento a tua ficha aparece como “A confirmar”.',b:'Atualizar estado',href:'orientadores.html'});
+  if(!eu.perfil.local_estagio)n.push({t:'Diz-nos se a tua orientação pode incluir estágio no teu local de trabalho. Aparece no teu perfil público.',b:'Responder',href:'orientadores.html'});
   return n};
 function badges(){
   [['#rj-msg',pend()],['#rj-not',nots().length]].forEach(([id,n])=>{const d=document.querySelector(id+' .dot');if(d){d.hidden=!n;d.textContent=String(n)}});

@@ -104,6 +104,8 @@ function perfilForm(p){
     el('label',{for:'jc'},'Cidade onde vives'),el('input',{id:'jc',type:'text',autocomplete:'address-level2',maxlength:'120',value:p.cidade||''}),
     el('label',{for:'jo'},'Onde queres fazer o estágio'),el('input',{id:'jo',type:'text',maxlength:'200',placeholder:'Ex.: Lisboa e Setúbal, também aceito online',value:p.onde||''}),
     el('p',{style:'font-weight:600;margin:0 0 6px'},'Zonas do país'),zs,
+    el('fieldset',{style:'border:0;padding:0;margin:0 0 14px'},el('legend',{style:'font-weight:600;margin-bottom:6px;padding:0'},'O que procuras?'),
+      ...[['local','Orientação e local de estágio, com o mesmo orientador'],['so_orientacao','Só orientação (já tenho ou arranjo o local)'],['indiferente','Tanto faz']].map(([k,t])=>el('label',{class:'check',style:'margin:0 0 6px'},el('input',{type:'radio',name:'jloc',value:k,checked:p.local===k}),el('span',{},t)))),
     el('label',{for:'jf'},'Formação'),el('input',{id:'jf',type:'text',maxlength:'150',placeholder:'Ex.: Mestrado em Psicologia Clínica, Universidade de Lisboa',value:p.formacao||''}),
     el('label',{for:'ji'},'Interesses'),el('input',{id:'ji',type:'text',maxlength:'200',placeholder:'Ex.: crianças e famílias, neuropsicologia',value:p.interesses||''}),
     el('label',{for:'jt'},'Notas para o orientador'),el('textarea',{id:'jt',rows:'4',maxlength:'600',placeholder:'O que procuras num orientador, disponibilidade, línguas…'}),
@@ -121,7 +123,7 @@ function perfilForm(p){
     if(novo&&!f.jk.checked){f.jk.focus();return toast('Para criar o perfil, tens de aceitar o tratamento dos dados (caixa obrigatória).')}
     const em=f.je.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return toast('Confirma o e-mail de contacto ou deixa-o em branco.');
     const r=await api('junior','POST',{acao:'guardar',nome:f.jn.value,cidade:f.jc.value,onde:f.jo.value,formacao:f.jf.value,interesses:f.ji.value,notas:f.jt.value,email_contacto:em,
-      zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),visivel:f.jv.checked,consentimento:novo?f.jk.checked:true});
+      zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),visivel:f.jv.checked,local:(f.querySelector('input[name=jloc]:checked')||{}).value||null,consentimento:novo?f.jk.checked:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
     dados=r.d;toast('Guardado.');novo?planos():painel()})});
   const conteudo=[el('h1',{},novo?'Cria o teu perfil':'Editar perfil'),el('p',{class:'sub'},'É isto que os orientadores veem. Podes mudar tudo depois.'),el('div',{class:'panel'},f)];

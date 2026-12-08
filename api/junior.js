@@ -2,7 +2,7 @@
 // Conta de júnior: perfil, estado e conversas (sessão por cookie, o mesmo login dos orientadores).
 const crypto = require('crypto');
 const L = require('./_lib');
-const { avisarVaga } = require('./_aviso');
+const { avisarVaga, avisarLocalEstagio } = require('./_aviso');
 const SITE = process.env.SITE_URL || 'https://rumojunior.com';
 const ZONAS = ['N', 'C', 'L', 'S'];
 const txt = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -79,7 +79,12 @@ async function alertas(res) {
   const feitos = [];
   for (const a of lista) { if (await avisarVaga({ para: a.email, nomeJunior: a.nome, orientador: a.orientador, cidade: a.cidade })) feitos.push(a.id); }
   if (feitos.length || lista.length) await L.sb('/rest/v1/rpc/alertas_marcar', { method: 'POST', json: { p_segredo: segredo, p_ids: feitos } });
-  L.send(res, 200, { enviados: feitos.length });
+  const ro = await L.sb('/rest/v1/rpc/avisos_orientadores_pendentes', { method: 'POST', json: { p_segredo: segredo } });
+  const lo = ro.ok && Array.isArray(ro.data) ? ro.data : [];
+  const fo = [];
+  for (const a of lo) { if (await avisarLocalEstagio({ para: a.email, nome: a.nome })) fo.push(a.id); }
+  if (fo.length) await L.sb('/rest/v1/rpc/avisos_orientadores_marcar', { method: 'POST', json: { p_segredo: segredo, p_ids: fo } });
+  L.send(res, 200, { enviados: feitos.length, orientadores: fo.length });
 }
 module.exports = async (req, res) => {
   if (req.method === 'GET' && req.query && req.query.cron === '1') { try { return await alertas(res); } catch (_) { return L.send(res, 500, { erro: L.ERRO }); } }
@@ -102,7 +107,7 @@ module.exports = async (req, res) => {
       const zonas = Array.isArray(b.zonas) ? b.zonas.filter((z) => ZONAS.includes(z)) : [];
       const r = await L.sb('/rest/v1/rpc/guardar_perfil_junior', { method: 'POST', token: s.token, json: {
         p_nome: nome, p_cidade: txt(b.cidade, 120), p_zonas: zonas, p_formacao: txt(b.formacao, 150), p_interesses: txt(b.interesses, 200),
-        p_onde: txt(b.onde, 200), p_notas: txt(b.notas, 600), p_email_contacto: email, p_visivel: b.visivel !== false, p_consentimento: b.consentimento === true } });
+        p_onde: txt(b.onde, 200), p_notas: txt(b.notas, 600), p_email_contacto: email, p_visivel: b.visivel !== false, p_consentimento: b.consentimento === true, p_local: ['local', 'so_orientacao', 'indiferente'].includes(b.local) ? b.local : null } });
       if (!r.ok || r.data !== true) return L.send(res, 400, { erro: ERROS[String((r.data && r.data.message) || '').trim()] || 'Não foi possível guardar.' });
       return L.send(res, 200, await estadoCompleto(s));
     }

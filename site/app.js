@@ -76,7 +76,7 @@ function pedidoForm(o){
     el('p',{class:'hint',style:'margin:0 0 12px'},'Abres uma conversa: podes enviar até 5 mensagens e '+o.nome+' também. Depois, '+o.nome+' decide se partilha o e-mail para continuarem por lá.'),
     el('label',{for:'pn'},'O teu nome'),el('input',{id:'pn',type:'text',autocomplete:'name',maxlength:'120',required:''}),
     el('label',{for:'pm'},'A tua primeira mensagem'),el('textarea',{id:'pm',rows:'4',maxlength:'500',required:'',placeholder:'Apresenta-te e diz o que procuras.'}),
-    el('p',{class:'hint',style:'margin:-6px 0 14px'},'Não precisas de conta: ficas com uma ligação privada para voltar à conversa. O plano base permite falar com até 2 orientadores.'),
+    el('p',{class:'hint',style:'margin:-6px 0 14px'},'Podes escrever já, sem conta: no fim recebes uma ligação privada para voltar à conversa (se a perderes, perdes a conversa). ',el('a',{href:'junior.html'},'Com conta'),', as conversas ficam guardadas. Falas com até 2 orientadores no plano grátis.'),
     el('label',{class:'check'},el('input',{id:'pc',type:'checkbox'}),el('span',{},'Aceito que o Rumo Júnior guarde esta conversa e a mostre a '+o.nome+', até 12 meses. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
     el('button',{class:'btn',type:'submit'},'Iniciar conversa'));
   f.addEventListener('submit',async ev=>{ev.preventDefault();const b=f.querySelector('button');if(b.disabled)return;

@@ -224,3 +224,22 @@ html.lenis,html.lenis body{height:auto}
 .plano .btn{width:100%;justify-content:center;text-align:center}
 @media(max-width:700px){.planos{grid-template-columns:1fr}.planobar .btn{margin-left:0;width:100%}}
 .planos{margin-top:22px}
+
+/* área do júnior: estrutura convencional */
+body:has(.shell) .app,body:has(.auth) .app,body:has(.onboard) .app{max-width:1040px}
+.shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;align-items:start}
+.side{position:sticky;top:20px;display:flex;flex-direction:column;gap:4px}
+.side button{text-align:left;background:none;border:0;border-radius:10px;padding:11px 14px;font:600 16px var(--fh);color:var(--ink2);cursor:pointer;min-height:44px}
+.side button:hover{background:var(--bg2);color:var(--ink)}.side button.on{background:var(--ink);color:#fff}
+.main{min-width:0}.main .panel:first-of-type{margin-top:16px}
+.auth{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;max-width:880px;margin:20px auto 0}
+.auth-info{background:var(--bg2);padding:36px 32px}.auth-info h2{margin:0 0 18px;font-size:22px}
+.ticks{list-style:none;margin:0;padding:0}.ticks li{display:flex;gap:10px;padding:8px 0;color:var(--ink)}
+.ticks .ic{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ok);color:var(--okt);display:grid;place-items:center;font-size:13px;font-weight:700}
+.auth-card{padding:36px 32px}.auth-card h1{margin:0}.auth-card form{max-width:none}
+.btn.block{width:100%;justify-content:center;text-align:center}.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
+.onboard{max-width:640px;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row select{flex:1;min-width:200px}
+.convs .row{justify-content:flex-end}
+@media(max-width:820px){.shell{grid-template-columns:1fr;gap:14px}.side{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;border-bottom:1px solid var(--line)}.side button{white-space:nowrap}.auth{grid-template-columns:1fr}.auth-info{display:none}.auth-card{padding:26px 20px}}
+.side button{width:100%;text-align:left!important}.main h1{margin-top:4px}

@@ -2,6 +2,7 @@
 // Conta de júnior: perfil, estado e conversas (sessão por cookie, o mesmo login dos orientadores).
 const crypto = require('crypto');
 const L = require('./_lib');
+const { avisarVaga } = require('./_aviso');
 const SITE = process.env.SITE_URL || 'https://rumojunior.com';
 const ZONAS = ['N', 'C', 'L', 'S'];
 const txt = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -17,7 +18,9 @@ async function estadoCompleto(s) {
     const c = await L.sb('/rest/v1/rpc/minhas_conversas_junior', { method: 'POST', token: s.token, json: {} });
     if (c.ok && Array.isArray(c.data)) conversas = c.data;
   }
-  return { perfil, conversas, preco: Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '300', 10) || 300)) };
+  let favoritos = [];
+  if (perfil) { const f = await L.sb('/rest/v1/rpc/meus_favoritos', { method: 'POST', token: s.token, json: {} }); if (f.ok && Array.isArray(f.data)) favoritos = f.data; }
+  return { perfil, conversas, favoritos, preco: Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '300', 10) || 300)) };
 }
 function lerCru(req) {
   return new Promise((ok, falha) => {
@@ -67,7 +70,19 @@ async function checkout(s, res) {
   }
   L.send(res, 200, { url: d.url });
 }
+// Envio diário dos alertas de vaga (tarefa agendada do Vercel). Só envia o que está na fila e marca-o como enviado.
+async function alertas(res) {
+  const segredo = process.env.PREMIUM_DB_SECRET || '';
+  if (!segredo) return L.send(res, 200, { enviados: 0 });
+  const r = await L.sb('/rest/v1/rpc/alertas_pendentes', { method: 'POST', json: { p_segredo: segredo } });
+  const lista = r.ok && Array.isArray(r.data) ? r.data : [];
+  const feitos = [];
+  for (const a of lista) { if (await avisarVaga({ para: a.email, nomeJunior: a.nome, orientador: a.orientador, cidade: a.cidade })) feitos.push(a.id); }
+  if (feitos.length || lista.length) await L.sb('/rest/v1/rpc/alertas_marcar', { method: 'POST', json: { p_segredo: segredo, p_ids: feitos } });
+  L.send(res, 200, { enviados: feitos.length });
+}
 module.exports = async (req, res) => {
+  if (req.method === 'GET' && req.query && req.query.cron === '1') { try { return await alertas(res); } catch (_) { return L.send(res, 500, { erro: L.ERRO }); } }
   let cru = Buffer.alloc(0);
   try { if (req.method === 'POST' && typeof req.on === 'function') cru = await lerCru(req); } catch (_) { return L.send(res, 413, { erro: 'Pedido inválido.' }); }
   if (req.headers['stripe-signature']) { try { return await webhook(req, res, cru); } catch (_) { return L.send(res, 500, { erro: L.ERRO }); } }
@@ -92,6 +107,18 @@ module.exports = async (req, res) => {
       return L.send(res, 200, await estadoCompleto(s));
     }
     if (b.acao === 'checkout') return checkout(s, res);
+    if (b.acao === 'favorito' && L.UUID.test(String(b.orientador || ''))) {
+      const r = await L.sb('/rest/v1/rpc/alternar_favorito', { method: 'POST', token: s.token, json: { p_orientador: b.orientador } });
+      if (!r.ok) {
+        const m = String((r.data && r.data.message) || '');
+        return L.send(res, 400, { erro: /premium/.test(m) ? 'Os favoritos fazem parte do plano Premium.' : /limite/.test(m) ? 'Chegaste ao máximo de 50 favoritos.' : 'Não foi possível guardar.' });
+      }
+      return L.send(res, 200, await estadoCompleto(s));
+    }
+    if (b.acao === 'alertas') {
+      await L.sb('/rest/v1/rpc/definir_alertas', { method: 'POST', token: s.token, json: { p_sim: b.sim !== false } });
+      return L.send(res, 200, await estadoCompleto(s));
+    }
     if (b.acao === 'voltar') {
       await L.sb('/rest/v1/rpc/junior_voltar_a_procurar', { method: 'POST', token: s.token, json: {} });
       return L.send(res, 200, await estadoCompleto(s));

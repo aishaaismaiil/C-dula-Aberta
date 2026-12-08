@@ -21,4 +21,18 @@ async function avisarJunior({ para, nomeJunior, nomeOrientador, estado }) {
     return r.ok;
   } catch (_) { return false; }
 }
-module.exports = { avisarJunior };
+
+async function avisarVaga({ para, nomeJunior, orientador, cidade }) {
+  const key = process.env.BREVO_API_KEY;
+  if (!key || !para) return false;
+  const html = `<p>Olá ${esc(nomeJunior)},</p><p>${esc(orientador)}${cidade ? ' (' + esc(cidade) + ')' : ''}, um dos teus favoritos, abriu uma vaga.</p><p><a href="https://rumojunior.com/">Ver no Rumo Júnior</a></p><p style="color:#666;font-size:12px">Recebes este alerta por teres o plano Premium e alertas ligados. Podes desligá-los na tua área, em Favoritos.</p>`;
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'Rumo Júnior', email: 'ola@rumojunior.com' }, to: [{ email: para }], subject: 'Um favorito abriu uma vaga', htmlContent: html })
+    });
+    return r.ok;
+  } catch (_) { return false; }
+}
+module.exports = { avisarJunior, avisarVaga };

@@ -17,71 +17,75 @@ async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await f
 const set=(...n)=>{app.replaceChildren(...n.flat().filter(Boolean))};
 $('#sair').addEventListener('click',async()=>{await api('logout','POST',{});dados=null;entrar()});
 
-/* ---------- Entrar / criar conta / recuperar ---------- */
-function entrar(msg){
+/* ---------- Entrar / criar conta (cartão simples ao lado de uma explicação) ---------- */
+function authLayout(titulo,sub,...corpo){
   $('#sair').hidden=true;
+  set(el('div',{class:'auth'},
+    el('aside',{class:'auth-info'},el('h2',{},'A tua área de júnior'),
+      el('ul',{class:'ticks'},...['Perfil que os orientadores veem','Estado da procura: à procura, em conversa, já com orientador','Todas as conversas num só sítio','Opcional: Premium para falar com até 10 orientadores']
+        .map(t=>el('li',{},el('span',{class:'ic','aria-hidden':'true'},'✓'),t)))),
+    el('div',{class:'auth-card'},el('h1',{},titulo),sub&&el('p',{class:'sub',style:'margin:6px 0 18px'},sub),...corpo)));
+}
+function entrar(msg){
   const f=el('form',{novalidate:true},
     el('label',{for:'em'},'E-mail'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
     el('label',{for:'pw'},'Palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'current-password',maxlength:'200',required:true}),
-    el('button',{class:'btn',type:'submit'},'Entrar'));
+    el('button',{class:'btn block',type:'submit'},'Entrar'));
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button'),async()=>{
     const email=f.em.value.trim(),password=f.pw.value;
     if(!/^\S+@\S+\.\S+$/.test(email)||!password)return toast('Confirma o e-mail e a palavra-passe.');
     const r=await api('login','POST',{email,password});
     if(!r.ok)return toast(r.d.erro||'Não foi possível entrar.');
     carregar()})});
-  set(el('h1',{},'Área do júnior'),
-    el('p',{class:'sub'},'Guarda o teu perfil, vê o estado da tua procura e volta às tuas conversas.'),
-    msg&&el('p',{class:'notice',role:'status'},msg),
-    el('div',{class:'panel'},f,
-      el('p',{},el('button',{class:'linkbtn',type:'button',onclick:recuperar},'Esqueci-me da palavra-passe')),
-      el('p',{},'Primeira vez? ',el('button',{class:'linkbtn',type:'button',onclick:registo},'Criar conta'))),
-    el('p',{class:'hint'},'És orientador/a? ',el('a',{href:'orientadores.html'},'Entra na área do orientador.')));
+  authLayout('Entrar',null,msg&&el('p',{class:'notice',role:'status',style:'margin-bottom:14px'},msg),f,
+    el('p',{style:'margin:14px 0 0'},el('button',{class:'linkbtn',type:'button',onclick:recuperar},'Esqueci-me da palavra-passe')),
+    el('hr',{class:'sep'}),el('p',{style:'margin:0'},'Ainda não tens conta? ',el('button',{class:'linkbtn',type:'button',onclick:registo},'Criar conta')),
+    el('p',{class:'hint',style:'margin:12px 0 0'},'És orientador/a? ',el('a',{href:'orientadores.html'},'Entra aqui.')));
 }
 function registo(){
-  set(el('h1',{},'Antes de começar'),
-    el('p',{class:'sub'},'Para teres conta, precisamos da tua autorização para tratar estes dados.'),
-    el('div',{class:'panel'},
-      el('ul',{class:'hint',style:'margin:0 0 14px;padding-left:20px;line-height:1.5'},
-        el('li',{},'Dados: nome, e-mail da conta, cidade, zonas, formação, interesses, onde queres fazer o estágio e notas.'),
-        el('li',{},'Quem vê: só orientadores registados veem o teu perfil (sem e-mail, a não ser que o escolhas). Podes escondê-lo quando quiseres.'),
-        el('li',{},'Para quê: ligar-te a orientadores e acompanhar o estado da tua procura. Não vendemos dados nem há anúncios.'),
-        el('li',{},'Quanto tempo: enquanto tiveres conta. Podes apagar o perfil quando quiseres.')),
-      el('p',{class:'hint'},'Lê a ',el('a',{href:'privacidade.html'},'política de privacidade'),' completa. Se não aceitares, não guardamos nada.'),
-      el('button',{class:'btn',type:'button',style:'width:100%;margin-top:6px',onclick:registoForm},'Aceito'),
-      el('button',{class:'btn ghost',type:'button',style:'width:100%;margin-top:10px',onclick:()=>{entrar();toast('Sem problema. Não guardámos nada.')}},'Não aceito')));
-}
-function registoForm(){
   const f=el('form',{novalidate:true},
-    el('label',{for:'em'},'O teu e-mail'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
-    el('label',{for:'pw'},'Escolhe uma palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'new-password',maxlength:'72',required:true}),
-    el('p',{class:'hint'},'Pelo menos 10 caracteres, com letras e números.'),
-    el('button',{class:'btn',type:'submit',style:'margin-top:14px'},'Criar conta'));
+    el('label',{for:'em'},'E-mail'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),
+    el('label',{for:'pw'},'Palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'new-password',maxlength:'72',required:true}),
+    el('p',{class:'hint',style:'margin:-6px 0 14px'},'Pelo menos 10 caracteres, com letras e números.'),
+    el('label',{class:'check'},el('input',{id:'ac',type:'checkbox',required:true}),el('span',{},'Li e aceito a ',el('a',{href:'privacidade.html',target:'_blank',rel:'noopener'},'política de privacidade'),' e os ',el('a',{href:'termos.html',target:'_blank',rel:'noopener'},'termos'),'.')),
+    el('button',{class:'btn block',type:'submit'},'Criar conta'));
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button'),async()=>{
     const email=f.em.value.trim(),password=f.pw.value;
     if(!/^\S+@\S+\.\S+$/.test(email))return toast('Confirma o e-mail.');
     if(password.length<10||!/[A-Za-z]/.test(password)||!/\d/.test(password))return toast('A palavra-passe precisa de pelo menos 10 caracteres, com letras e números.');
+    if(!f.ac.checked)return toast('Para criar conta, aceita a política de privacidade e os termos.');
     const r=await api('registo','POST',{email,password,tipo:'junior'});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar a conta.');
     entrar(r.d.mensagem)})});
-  set(el('h1',{},'Criar conta'),el('p',{class:'hint'},'Vamos enviar-te um e-mail para confirmares a conta. Se não o vires em poucos minutos, procura no spam.'),
-    el('div',{class:'panel'},f,el('p',{},el('button',{class:'linkbtn',type:'button',onclick:()=>entrar()},'Já tenho conta'))));
+  authLayout('Criar conta','Demora um minuto. Depois preenches o perfil.',f,
+    el('p',{class:'hint',style:'margin:14px 0 0'},'Vamos enviar-te um e-mail para confirmares a conta (vê também o spam).'),
+    el('hr',{class:'sep'}),el('p',{style:'margin:0'},'Já tens conta? ',el('button',{class:'linkbtn',type:'button',onclick:()=>entrar()},'Entrar')));
 }
 function recuperar(){
   const f=el('form',{novalidate:true},el('label',{for:'em'},'E-mail'),el('input',{id:'em',type:'email',autocomplete:'username',maxlength:'254',required:true}),el('button',{class:'btn',type:'submit'},'Enviar ligação'));
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button'),async()=>{
     const email=f.em.value.trim();if(!/^\S+@\S+\.\S+$/.test(email))return toast('Confirma o e-mail.');
     const r=await api('recuperar','POST',{email});if(!r.ok)return toast(r.d.erro||'Não foi possível enviar.');entrar(r.d.mensagem)})});
-  set(el('h1',{},'Nova palavra-passe'),el('div',{class:'panel'},f,el('p',{},el('button',{class:'linkbtn',type:'button',onclick:()=>entrar()},'Voltar'))));
+  authLayout('Nova palavra-passe','Enviamos-te uma ligação para a definires.',f,el('p',{style:'margin:14px 0 0'},el('button',{class:'linkbtn',type:'button',onclick:()=>entrar()},'Voltar')));
 }
 function novaPassword(){
   const f=el('form',{novalidate:true},el('label',{for:'pw'},'Nova palavra-passe'),el('input',{id:'pw',type:'password',autocomplete:'new-password',maxlength:'72',required:true}),el('p',{class:'hint'},'Pelo menos 10 caracteres, com letras e números.'),el('button',{class:'btn',type:'submit',style:'margin-top:14px'},'Guardar'));
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button'),async()=>{
     const r=await api('nova-password','POST',{token:recToken,password:f.pw.value});
     if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');recToken=null;entrar('Palavra-passe guardada. Já podes entrar.')})});
-  set(el('h1',{},'Define a nova palavra-passe'),el('div',{class:'panel'},f));
+  authLayout('Define a nova palavra-passe',null,f);
 }
 
+
+/* ---------- Estrutura da área (barra lateral + conteúdo) ---------- */
+let aba='resumo';
+const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['perfil','Perfil'],['plano','Plano']];
+function shell(...conteudo){
+  $('#sair').hidden=false;
+  const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...ABAS.map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)));
+  set(el('div',{class:'shell'},nav,el('div',{class:'main'},barra(),...conteudo)));
+}
+function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,perfil:()=>perfilForm(dados.perfil),plano:planos})[k]()}
 /* ---------- Perfil ---------- */
 function perfilForm(p){
   const novo=!p;p=p||{zonas:[],visivel:true};
@@ -111,7 +115,9 @@ function perfilForm(p){
       zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),visivel:f.jv.checked,consentimento:novo?f.jk.checked:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
     dados=r.d;toast('Guardado.');novo?planos():painel()})});
-  set(!novo&&barra(),el('h1',{},novo?'Cria o teu perfil':'Editar perfil'),el('p',{class:'sub'},'É isto que os orientadores veem. Podes mudar tudo depois.'),el('div',{class:'panel'},f));
+  const conteudo=[el('h1',{},novo?'Cria o teu perfil':'Editar perfil'),el('p',{class:'sub'},'É isto que os orientadores veem. Podes mudar tudo depois.'),el('div',{class:'panel'},f),
+    !novo&&el('p',{},el('button',{class:'linkbtn',type:'button',onclick:apagar},'Apagar o meu perfil'))];
+  if(novo){$('#sair').hidden=false;set(el('div',{class:'onboard'},...conteudo))}else{aba='perfil';shell(...conteudo)}
 }
 
 
@@ -129,6 +135,7 @@ async function pagar(btn){
   await once(btn,async()=>{const r=await api('junior','POST',{acao:'checkout'});if(r.ok&&r.d.url)location.href=r.d.url;else toast(r.d.erro||'Não foi possível abrir o pagamento.')});
 }
 function planos(){
+  aba='plano';
   const p=dados.perfil,prem=p.plano==='premium',preco=euros(dados.preco||300);
   const gratis=el('section',{class:'plano'},el('h2',{},'Grátis'),el('p',{class:'preco'},'0 €'),
     el('ul',{class:'feat'},linha(true,'Perfil visível a orientadores'),linha(true,'Falar com até 2 orientadores'),linha(true,'Chat com cada orientador'),linha(false,'Falar com até 10 orientadores'),linha(false,'Alertas de vaga por e-mail (em breve)'),linha(false,'Guardar favoritos (em breve)')),
@@ -138,25 +145,54 @@ function planos(){
     el('p',{class:'hint',style:'margin:-6px 0 12px'},'Um só pagamento, 12 meses, sem renovação automática.'),
     el('ul',{class:'feat'},linha(true,'Tudo do plano grátis'),linha(true,'Falar com até 10 orientadores'),linha(true,'Alertas de vaga por e-mail (em breve, sem custo extra)'),linha(true,'Guardar favoritos (em breve, sem custo extra)')),
     prem?el('p',{class:'notice'},'Já tens o Premium.'):el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget)},'Passar a Premium por '+preco+' únicos'));
-  set(barra(),el('h1',{},'Escolhe o teu plano'),el('p',{class:'sub'},'Podes começar grátis e passar a Premium quando quiseres.'),el('div',{class:'planos'},gratis,premium));
+  shell(el('h1',{},'Escolhe o teu plano'),el('p',{class:'sub'},'Podes começar grátis e passar a Premium quando quiseres.'),el('div',{class:'planos'},gratis,premium));
 }
 
+
 /* ---------- Painel ---------- */
-const ESTADOS=[['procura','À procura','Ainda estás a ver orientadores.'],['conversa','Em conversa','Já falaste com pelo menos um/a orientador/a.'],['encontrou','Já com orientador','Combinaste com um/a orientador/a.']];
+const ESTADOS=[['procura','À procura','Ainda estás a ver orientadores.'],['conversa','Em conversa','Já falaste com um/a orientador/a.'],['encontrou','Já com orientador','Combinaste com um/a orientador/a.']];
 function painel(){
-  $('#sair').hidden=false;
-  const p=dados.perfil,cs=dados.conversas||[];
-  const passos=el('ol',{class:'passos','aria-label':'Estado da procura'},...ESTADOS.map(([k,t,d],i)=>el('li',{class:k===p.estado?'on':'','aria-current':k===p.estado?'step':false},el('b',{},t),el('small',{},d))));
-  const acoes=[el('button',{class:'btn ghost',type:'button',onclick:()=>perfilForm(p)},'Editar perfil')];
+  aba='resumo';
+  const p=dados.perfil;
+  const passos=el('ol',{class:'passos','aria-label':'Estado da procura'},...ESTADOS.map(([k,t,d])=>el('li',{class:k===p.estado?'on':'','aria-current':k===p.estado?'step':false},el('b',{},t),el('small',{},d))));
+  const acoes=[el('button',{class:'btn ghost',type:'button',onclick:()=>ir('perfil')},'Editar perfil')];
   if(p.estado==='encontrou')acoes.unshift(el('button',{class:'btn',type:'button',onclick:e=>once(e.currentTarget,async()=>{const r=await api('junior','POST',{acao:'voltar'});if(r.ok){dados=r.d;painel()}else toast(r.d.erro||'Não foi possível guardar.')})},'Voltar a procurar'));
-  const lista=cs.length?el('ul',{class:'convs'},...cs.map(c=>el('li',{},el('a',{href:'conversa.html#'+c.token},'Conversa com '+c.orientador),
-    el('span',{class:'tg'+(c.acordo?' ok':'')},c.acordo?'Acordo fechado':c.aceite_junior?'À espera do/a orientador/a':c.aceite_orientador?'O/A orientador/a aceitou':'Em conversa')))):el('p',{class:'hint'},'Ainda não falaste com nenhum/a orientador/a. ',el('a',{href:'index.html#lista'},'Ver orientadores'));
-  set(barra(),el('h1',{},'Olá, '+p.nome.split(/\s+/)[0]),
+  else acoes.unshift(el('a',{class:'btn',href:'index.html#lista'},'Ver orientadores'));
+  shell(el('h1',{},'Olá, '+p.nome.split(/\s+/)[0]),
     p.estado==='encontrou'&&p.orientador&&el('p',{class:'notice',role:'status'},'Já estás com '+p.orientador+'. O teu perfil deixou de aparecer na lista dos orientadores.'),
     el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'O teu estado'),passos,el('div',{class:'actions',style:'margin-top:14px'},...acoes)),
-    el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'As tuas conversas'),lista),
-    el('p',{class:'hint'},p.visivel?'O teu perfil está visível para orientadores registados.':'O teu perfil está escondido dos orientadores.'),
-    el('p',{},el('button',{class:'linkbtn',type:'button',onclick:apagar},'Apagar o meu perfil')));
+    el('p',{class:'hint'},p.visivel?'O teu perfil está visível para orientadores registados.':'O teu perfil está escondido dos orientadores.'));
+}
+function conversas(){
+  aba='conversas';
+  const cs=dados.conversas||[];
+  const lista=cs.length?el('ul',{class:'convs'},...cs.map(c=>el('li',{},el('a',{href:'conversa.html#'+c.token},'Conversa com '+c.orientador),
+    el('span',{class:'tg'+(c.acordo?' ok':'')},c.acordo?'Acordo fechado':c.aceite_junior?'À espera do/a orientador/a':c.aceite_orientador?'O/A orientador/a aceitou':'Em conversa')))):el('p',{class:'hint'},'Ainda não falaste com nenhum/a orientador/a. ',el('a',{href:'index.html#lista'},'Ver orientadores'));
+  shell(el('h1',{},'Conversas'),el('div',{class:'panel'},lista));
+}
+let todos=null;
+async function carregarOrientadores(){
+  if(todos)return todos;
+  try{const C=window.CEDULA;const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,aberto&order=nome',{headers:{apikey:C.key,Authorization:'Bearer '+C.key}});todos=r.ok?await r.json():[]}catch(_){todos=[]}
+  return todos;
+}
+function favoritos(){
+  aba='favoritos';
+  const p=dados.perfil,prem=p.plano==='premium',fs=dados.favoritos||[];
+  if(!prem){
+    return shell(el('h1',{},'Favoritos'),el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Faz parte do Premium'),
+      el('p',{},'Guarda os orientadores que te interessam e recebe um e-mail quando um deles abrir uma vaga.'),
+      el('button',{class:'btn',type:'button',onclick:planos},'Ver plano Premium')));
+  }
+  const sel=el('select',{id:'fav-sel','aria-label':'Escolher orientador'},el('option',{value:''},'A carregar…'));
+  const add=el('button',{class:'btn',type:'button'},'Guardar');
+  carregarOrientadores().then(o=>{const ja=new Set(fs.map(f=>f.id));sel.replaceChildren(el('option',{value:''},'Escolhe um/a orientador/a…'),...o.filter(x=>!ja.has(x.id)).map(x=>el('option',{value:x.id},x.nome+(x.cidade?' ('+x.cidade+')':'')+(x.aberto?' · com vaga':''))))});
+  add.addEventListener('click',()=>once(add,async()=>{if(!sel.value)return toast('Escolhe primeiro um/a orientador/a.');const r=await api('junior','POST',{acao:'favorito',orientador:sel.value});if(r.ok){dados=r.d;favoritos()}else toast(r.d.erro||'Não foi possível guardar.')}));
+  const lista=fs.length?el('ul',{class:'convs'},...fs.map(f=>el('li',{},el('span',{},el('b',{},f.nome),f.cidade?' · '+f.cidade:''),
+    el('span',{class:'row'},el('span',{class:'tg'+(f.aberto?' ok':'')},f.aberto?'Com vaga':'Sem vaga'),
+      el('button',{class:'linkbtn',type:'button',onclick:e=>once(e.currentTarget,async()=>{const r=await api('junior','POST',{acao:'favorito',orientador:f.id});if(r.ok){dados=r.d;favoritos()}else toast(r.d.erro||'Não foi possível guardar.')})},'Remover'))))):el('p',{class:'hint'},'Ainda não tens favoritos.');
+  const al=el('label',{class:'check'},el('input',{type:'checkbox',checked:p.alertas!==false,onchange:e=>once(e.target,async()=>{const r=await api('junior','POST',{acao:'alertas',sim:e.target.checked});if(r.ok){dados=r.d;toast(e.target.checked?'Alertas ligados.':'Alertas desligados.')}else toast(r.d.erro||'Não foi possível guardar.')})}),el('span',{},'Avisar-me por e-mail quando um favorito abrir uma vaga'));
+  shell(el('h1',{},'Favoritos'),el('div',{class:'panel'},el('div',{class:'row'},sel,add),el('div',{style:'margin-top:14px'},al)),el('div',{class:'panel'},lista));
 }
 function apagar(){
   const d=el('dialog',{'aria-labelledby':'dap'},el('h2',{id:'dap',style:'margin-top:0'},'Apagar o perfil?'),el('p',{},'O perfil deixa de existir. As conversas já iniciadas ficam como estão. A conta de e-mail mantém-se.'),

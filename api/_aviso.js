@@ -45,7 +45,8 @@ async function avisarLocalEstagio({ para, nome }) {
       headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ sender: { name: 'Rumo Júnior', email: 'ola@rumojunior.com' }, to: [{ email: para }], subject: 'A tua orientação pode incluir estágio no teu local de trabalho?', htmlContent: html })
     });
+    if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 200); } catch (_) {} console.error('brevo_local ' + r.status + ' ' + t); }
     return r.ok;
-  } catch (_) { return false; }
+  } catch (e) { console.error('brevo_local erro'); return false; }
 }
 module.exports = { avisarJunior, avisarVaga, avisarLocalEstagio };

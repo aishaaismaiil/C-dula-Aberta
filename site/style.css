@@ -304,3 +304,14 @@ header nav:has(#sair:not([hidden])) #entrar,header nav:has(.iconbtn:not([hidden]
 .grid .card .tg{justify-self:start}
 .grid .card .ft{justify-self:end}
 @media(max-width:760px){.grid .card{grid-template-columns:1fr auto}}
+
+/* Fundo do topo: bússola grande e etiquetas de zonas */
+.hero{position:relative;overflow:hidden}.hero>.wrap{position:relative;z-index:1}
+.hero-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
+.hero-bg .rings{position:absolute;width:980px;height:980px;left:-300px;top:50%;transform:translateY(-50%)}
+.hero-bg .pin{position:absolute;padding:6px 13px;border:1px solid var(--line);border-radius:8px;background:#fff;font:600 13.5px var(--fh);color:var(--ink2);box-shadow:0 6px 16px rgba(20,17,15,.06)}
+.hero-bg .pin.on{border-color:#BFE6CD;background:#F1FAF4;color:var(--okt)}
+.hero-bg .p1{left:6%;top:70px;transform:rotate(-3deg)}.hero-bg .p2{left:26%;top:44px;transform:rotate(2deg)}
+.hero-bg .p3{left:41%;top:96px;transform:rotate(-2deg)}.hero-bg .p4{left:5%;bottom:46px;transform:rotate(2deg)}
+.hero-bg .p5{left:34%;bottom:38px;transform:rotate(-2deg)}
+@media(max-width:900px){.hero-bg .pin{display:none}.hero-bg .rings{width:700px;height:700px;left:-260px;opacity:.7}}

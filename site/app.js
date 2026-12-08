@@ -2,7 +2,7 @@
 const C=window.CEDULA,H={apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'};
 const $=s=>document.querySelector(s);
 const ZONAS=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
-let all=[],zona=null,soVaga=false,aberto=null;
+let all=[],zona=null,soVaga=false,aberto=null,busca='';
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 function ini(n){const p=n.replace(/\b(de|da|do|dos|das|e)\b/gi,'').trim().split(/\s+/);return((p[0]||'')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase()}
@@ -12,20 +12,44 @@ function rank(o){return o.aberto===true?0:o.aberto===false?1:2}
 function ordenar(a,b){return rank(a)-rank(b)||(nvagas(b)||0)-(nvagas(a)||0)||a.nome.localeCompare(b.nome,'pt')}
 async function load(){
   try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta&order=nome',{headers:H});
-    if(!r.ok)throw new Error(r.status);all=await r.json();render()}
-  catch(e){$('#rows').replaceChildren(el('p',{class:'notice'},'Não conseguimos carregar a lista agora. Tenta de novo daqui a pouco.'))}
+    if(!r.ok)throw new Error(r.status);all=await r.json();render();vis();window.__rjDados={vaga:all.filter(o=>o.aberto===true).length,total:all.length};document.dispatchEvent(new CustomEvent('rj:dados'))}
+  catch(e){$('#rows').replaceChildren(el('p',{class:'notice',style:'grid-column:1/-1'},'Não conseguimos carregar a lista agora. Tenta de novo daqui a pouco.'))}
+}
+function zonasTxt(o){return(o.zonas||[]).map(k=>(ZONAS.find(z=>z[0]===k)||[])[1]).filter(Boolean)}
+function sem(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function rodape(o){
+  if(o.aberto===true){const n=nvagas(o);return n?(n===1?'1 vaga disponível':n+' vagas disponíveis'):'Aberto a novos pedidos'}
+  if(o.aberto===false)return'Responde se puder';
+  return o.tem_conta===false?'Perfil ainda por ativar':'Estado por confirmar'}
+function cartao(o,isOpen){
+  const [txt,cls]=estado(o);const tag=cls==='b-on'?'ok':cls==='b-q'?'q':'';
+  const av=el('span',{class:'av','aria-hidden':'true'},o.foto_url?el('img',{src:o.foto_url,alt:''}):ini(o.nome));
+  const abrir=()=>{aberto=isOpen?null:o.id;render()};
+  const nm=el('button',{class:'nm',type:'button','aria-expanded':String(isOpen),onclick:abrir},o.nome);
+  const acao=o.tem_conta===false?'Avisem-me':(isOpen?'Fechar':'Falar');
+  return el('article',{class:'card'+(o.aberto==null?' mut':'')},
+    el('div',{class:'top'},el('div',{class:'who'},av,el('div',{},nm,el('small',{},o.area||'Área a confirmar'))),el('span',{class:'tg '+tag},txt)),
+    el('div',{class:'tags'},o.cidade?el('span',{class:'tg'},o.cidade):null,...zonasTxt(o).map(z=>el('span',{class:'tg'},'Zona '+z))),
+    el('div',{class:'ft'},el('span',{},rodape(o)),el('button',{class:'link',type:'button',onclick:abrir},isOpen&&o.tem_conta!==false?'Fechar':acao)))
 }
 function render(){
-  const list=all.filter(o=>(!zona||(o.zonas||[]).includes(zona))&&(!soVaga||o.aberto===true)).sort(ordenar);
-  $('#count').textContent=all.filter(o=>o.aberto===true).length;
+  const q=sem(busca);
+  const list=all.filter(o=>(!zona||(o.zonas||[]).includes(zona))&&(!soVaga||o.aberto===true)&&(!q||sem(o.nome+' '+(o.area||'')+' '+(o.cidade||'')).includes(q))).sort(ordenar);
+  const cv=all.filter(o=>o.aberto===true).length;
+  $('#count').textContent=cv;$('#total').textContent=all.length;
   const rows=$('#rows');rows.replaceChildren();
-  if(!list.length){rows.append(el('div',{class:'row'},'Nenhum resultado com estes filtros. Tira um para ver mais.'));return}
-  list.forEach(o=>{const [txt,cls]=estado(o);const isOpen=aberto===o.id;
-    const av=el('span',{class:'av','aria-hidden':'true'},o.foto_url?el('img',{src:o.foto_url,alt:''}):ini(o.nome));
-    const nm=el('button',{class:'name',type:'button','aria-expanded':String(isOpen),onclick:()=>{aberto=isOpen?null:o.id;render()}},o.nome);
-    const row=el('div',{class:'row'},el('span',{class:'who'},av,nm),el('span',{},o.cidade||'A confirmar'),el('span',{},o.area||'A confirmar'),el('span',{class:'badge '+cls},txt),
-      el('button',{class:'btn ghost',type:'button',onclick:()=>{aberto=isOpen?null:o.id;render()}},isOpen?'Fechar':'Ver detalhe'));
-    rows.append(row);if(isOpen)rows.append(detail(o))})
+  if(!list.length){rows.append(el('div',{class:'empty'},'Nenhum resultado com estes filtros. Tira um para ver mais.'));return}
+  [['Com vaga',0],['Sem vaga de momento',1],['Por confirmar',2]].forEach(([t,r])=>{
+    const g=list.filter(o=>rank(o)===r);if(!g.length)return;
+    rows.append(el('h3',{class:'gt'},t+' · '+g.length));
+    g.forEach(o=>{const isOpen=aberto===o.id;rows.append(cartao(o,isOpen));if(isOpen)rows.append(detail(o))})})
+}
+function vis(){
+  const box=$('#vis');if(!box)return;box.replaceChildren();
+  const top=[...all].sort(ordenar).slice(0,3);
+  if(!top.length){box.hidden=true;return}
+  top.forEach(o=>{const [txt,cls]=estado(o);
+    box.append(el('div',{class:'c'},el('div',{class:'t'},el('span',{class:'av'},o.foto_url?el('img',{src:o.foto_url,alt:''}):ini(o.nome)),el('div',{},el('b',{},o.nome),el('small',{},[o.area,o.cidade].filter(Boolean).join(' · ')||'Orientador/a'))),el('span',{class:'tg '+(cls==='b-on'?'ok':cls==='b-q'?'q':'')},txt)))})
 }
 function detail(o){
   const mail=el('span',{style:'font-weight:600'},'—');
@@ -86,9 +110,11 @@ function avisoForm(){
       if(!r.ok&&r.status!==409)throw 0;f.replaceChildren(el('p',{role:'status',style:'font-weight:600;font-size:18px'},'Feito. Avisamos-te quando houver novidades.'))}
     catch(_){toast('Não foi possível guardar agora. Tenta de novo.');b.disabled=false}})
 }
-function filters(){const z=$('#zonas');
-  const mk=(lab,on,fn)=>{const b=el('button',{type:'button',class:'chip','aria-pressed':String(on)},lab);b.addEventListener('click',()=>{fn();filters();render()});return b};
-  z.replaceChildren(mk('Todas',!zona,()=>zona=null),...ZONAS.map(([k,l])=>mk(l,zona===k,()=>zona=zona===k?null:k)),mk('Só com vaga',soVaga,()=>soVaga=!soVaga))}
+function filters(){
+  const z=$('#f-zona');ZONAS.forEach(([k,l])=>z.append(el('option',{value:k},l)));
+  z.addEventListener('change',()=>{zona=z.value||null;render()});
+  $('#f-vaga').addEventListener('change',e=>{soVaga=e.target.checked;render()});
+  $('#f-q').addEventListener('input',e=>{busca=e.target.value;render()})}
 function juniorForm(){
   const box=$('#procura-box');
   if(!C.juniorAtivo){box.append(el('p',{class:'notice',role:'status'},'O perfil de júnior abre em breve. Deixa o teu e-mail em baixo, em “Avisem-me”, e dizemos-te.'));return}

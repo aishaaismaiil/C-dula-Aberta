@@ -97,13 +97,15 @@ function perfilForm(p){
     el('label',{for:'je'},'E-mail de contacto (opcional)'),el('input',{id:'je',type:'email',autocomplete:'email',maxlength:'254',value:p.email_contacto||''}),
     el('p',{class:'hint',style:'margin:-6px 0 14px'},'Só orientadores registados o veem. Se o deixares em branco, só te contactam pelo chat.'),
     el('label',{class:'check'},el('input',{id:'jv',type:'checkbox',checked:p.visivel!==false}),el('span',{},'Mostrar o meu perfil a orientadores registados')),
-    novo&&el('label',{class:'check'},el('input',{id:'jk',type:'checkbox'}),el('span',{},'Aceito que o Rumo Júnior guarde estes dados e os mostre a orientadores registados, até 12 meses depois da última atividade. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
+    el('p',{id:'jvaviso',class:'notice',role:'status',hidden:p.visivel!==false?true:false,style:'margin:-4px 0 14px'},'Com o perfil escondido, nenhum/a orientador/a te encontra: só podes contactar tu os orientadores da lista.'),
+    novo&&el('label',{class:'check'},el('input',{id:'jk',type:'checkbox',required:true,'aria-required':'true'}),el('span',{},'(Obrigatório) Aceito que o Rumo Júnior guarde estes dados e os mostre a orientadores registados, até 12 meses depois da última atividade. ',el('a',{href:'privacidade.html'},'Política de privacidade'))),
     el('button',{class:'btn',type:'submit'},novo?'Guardar perfil':'Guardar alterações'),
     !novo&&el('button',{class:'btn ghost',type:'button',style:'margin-left:10px',onclick:()=>painel()},'Cancelar'));
   f.jt.value=p.notas||'';
+  const av=f.querySelector('#jvaviso');f.jv.addEventListener('change',()=>{av.hidden=f.jv.checked});
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
     if(f.jn.value.trim().length<2)return toast('Escreve o teu nome.');
-    if(novo&&!f.jk.checked)return toast('Para guardar, aceita o tratamento dos dados.');
+    if(novo&&!f.jk.checked){f.jk.focus();return toast('Para criar o perfil, tens de aceitar o tratamento dos dados (caixa obrigatória).')}
     const em=f.je.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return toast('Confirma o e-mail de contacto ou deixa-o em branco.');
     const r=await api('junior','POST',{acao:'guardar',nome:f.jn.value,cidade:f.jc.value,onde:f.jo.value,formacao:f.jf.value,interesses:f.ji.value,notas:f.jt.value,email_contacto:em,
       zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),visivel:f.jv.checked,consentimento:novo?f.jk.checked:true});

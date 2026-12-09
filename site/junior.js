@@ -104,7 +104,7 @@ function perfilForm(p){
     el('label',{for:'jc'},'Cidade onde vives'),el('input',{id:'jc',type:'text',autocomplete:'address-level2',maxlength:'120',value:p.cidade||''}),
     el('label',{for:'jo'},'Onde queres fazer o estágio'),el('input',{id:'jo',type:'text',maxlength:'200',placeholder:'Ex.: Lisboa e Setúbal, também aceito online',value:p.onde||''}),
     el('p',{style:'font-weight:600;margin:0 0 6px'},'Zonas do país'),zs,
-    el('fieldset',{style:'border:0;padding:0;margin:0 0 14px'},el('legend',{style:'font-weight:600;margin-bottom:6px;padding:0'},'O que procuras?'),
+    el('fieldset',{style:'border:0;padding:0;margin:0 0 14px'},el('legend',{style:'font-weight:600;margin-bottom:6px;padding:0'},'O que procuras? (obrigatório)'),
       ...[['local','Orientação e local de estágio, com o mesmo orientador'],['so_orientacao','Só orientação (já tenho ou arranjo o local)'],['indiferente','Tanto faz']].map(([k,t])=>el('label',{class:'check',style:'margin:0 0 6px'},el('input',{type:'radio',name:'jloc',value:k,checked:p.local===k}),el('span',{},t)))),
     el('label',{for:'jf'},'Formação'),el('input',{id:'jf',type:'text',maxlength:'150',placeholder:'Ex.: Mestrado em Psicologia Clínica, Universidade de Lisboa',value:p.formacao||''}),
     el('label',{for:'ji'},'Interesses'),el('input',{id:'ji',type:'text',maxlength:'200',placeholder:'Ex.: crianças e famílias, neuropsicologia',value:p.interesses||''}),
@@ -121,6 +121,7 @@ function perfilForm(p){
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
     if(f.jn.value.trim().length<2)return toast('Escreve o teu nome.');
     if(novo&&!f.jk.checked){f.jk.focus();return toast('Para criar o perfil, tens de aceitar o tratamento dos dados (caixa obrigatória).')}
+    if(!f.querySelector('input[name=jloc]:checked'))return toast('Diz-nos o que procuras: orientação com local de estágio, só orientação, ou tanto faz.');
     const em=f.je.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return toast('Confirma o e-mail de contacto ou deixa-o em branco.');
     const r=await api('junior','POST',{acao:'guardar',nome:f.jn.value,cidade:f.jc.value,onde:f.jo.value,formacao:f.jf.value,interesses:f.ji.value,notas:f.jt.value,email_contacto:em,
       zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),visivel:f.jv.checked,local:(f.querySelector('input[name=jloc]:checked')||{}).value||null,consentimento:novo?f.jk.checked:true});
@@ -170,6 +171,7 @@ function painel(){
   else acoes.unshift(el('a',{class:'btn',href:'index.html#lista'},'Ver orientadores'));
   shell(el('h1',{},'Olá, '+p.nome.split(/\s+/)[0]),
     p.estado==='encontrou'&&p.orientador&&el('p',{class:'notice',role:'status'},'Já estás com '+p.orientador+'. O teu perfil deixou de aparecer na lista dos orientadores.'),
+    !p.local&&el('div',{class:'notice',role:'status'},el('b',{},'Tarefa pendente: '),'diz-nos se procuras orientação com local de estágio, só orientação, ou tanto faz. ',el('button',{class:'btn',type:'button',style:'margin-top:8px',onclick:()=>ir('perfil')},'Responder')),
     el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'O teu estado'),passos,el('div',{class:'actions',style:'margin-top:14px'},...acoes)),
     el('p',{class:'hint'},p.visivel?'O teu perfil está visível para orientadores registados.':'O teu perfil está escondido dos orientadores.'));
 }

@@ -103,6 +103,7 @@ module.exports = async (req, res) => {
       if (nome.length < 2) return L.send(res, 400, { erro: 'Escreve o teu nome.' });
       const email = txt(b.email_contacto, 254).toLowerCase();
       if (email && !L.EMAIL.test(email)) return L.send(res, 400, { erro: 'Confirma o e-mail de contacto ou deixa-o em branco.' });
+      if (!['local', 'so_orientacao', 'indiferente'].includes(b.local)) return L.send(res, 400, { erro: 'Diz-nos o que procuras: orientação com local de estágio, só orientação, ou tanto faz.' });
       if (!(await L.allow('jperfil:' + s.uid))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
       const zonas = Array.isArray(b.zonas) ? b.zonas.filter((z) => ZONAS.includes(z)) : [];
       const r = await L.sb('/rest/v1/rpc/guardar_perfil_junior', { method: 'POST', token: s.token, json: {

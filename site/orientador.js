@@ -86,7 +86,7 @@ function seletorAreas(atual){
 const LOCAL_OPC=[['sim','Sim, posso acolher o/a júnior no meu local de trabalho'],['combinar','Depende: combino com cada júnior'],['nao','Não, só ofereço orientação']];
 function controloLocal(atual,nome){
   let v=atual||null;nome=nome||'loc';
-  const g=el('fieldset',{style:'border:0;padding:0;margin:14px 0 0'},el('legend',{style:'font-weight:600;margin-bottom:6px;padding:0'},'A tua orientação pode incluir estágio no teu local de trabalho?'),
+  const g=el('fieldset',{style:'border:0;padding:0;margin:14px 0 0'},el('legend',{style:'font-weight:600;margin-bottom:6px;padding:0'},'A tua orientação pode incluir estágio no teu local de trabalho? (obrigatório)'),
     ...LOCAL_OPC.map(([k,t])=>el('label',{class:'check',style:'margin:0 0 6px'},el('input',{type:'radio',name:nome,value:k,checked:v===k,onchange:()=>{v=k}}),el('span',{},t))));
   return {nodes:[g],valor:()=>v};
 }
@@ -125,7 +125,7 @@ function abrirEditar(){
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const z=zonasDe(SL.DIST,SL.dsel,SL.lsel);
     const ar=SA.valor();if(ar.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
-    if(dr.on&&!CL.valor())return toast('Para abrir vaga, responde se a orientação pode incluir estágio no teu local de trabalho.');
+    if(!CL.valor())return toast('Responde se a tua orientação pode incluir estágio no teu local de trabalho.');
     const cv=ced.value.trim();if(cv&&(cv.length<3||!/\d{3,}/.test(cv)))return toast('Confirma o número da cédula.');
     if(await guardar({...(cv?{cedula:cv}:{}),...(dr.on||perfil.aberto!=null?{aberto:dr.on}:{}),...(dr.on?{vagas:dr.vagas,sem_numero_fixo:false}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked,...(CL.valor()?{local_estagio:CL.valor()}:{})})){d.close();vista()}}));
 }
@@ -340,10 +340,9 @@ function fichaForm(){
     if(cidade.length>120)return toast('Demasiadas localidades. Escolhe as principais ou só os distritos.');
     const zonas=zonasDe(DIST,dsel,lsel);
     const aberto=sw.getAttribute('aria-checked')==='true';
-    if(aberto&&!CL.valor())return toast('Para abrir vaga, responde se a orientação pode incluir estágio no teu local de trabalho.');
-    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area,aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,consentimento:true});
+    if(!CL.valor())return toast('Responde se a tua orientação pode incluir estágio no teu local de trabalho.');
+    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area,aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,local_estagio:CL.valor(),consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
-    if(CL.valor())await api('perfil','POST',{local_estagio:CL.valor()});
     toast('Perfil criado.');carregar()})});
   lista();
   set(el('h1',{},'Cria o teu perfil'),el('p',{class:'sub'},'É isto que os psicólogos juniores vão ver. Podes mudar tudo depois.'),el('div',{class:'panel'},f,el('p',{class:'hint'},'Mais informação na ',el('a',{href:'privacidade.html'},'política de privacidade'),'.')));

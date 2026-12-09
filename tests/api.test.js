@@ -97,14 +97,15 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   handler = (u) => u.includes('registar_tentativa') ? ok(true) : ok(true);
   s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'] }, C); assert.equal(s.statusCode, 400, 'sem consentimento');
   calls.length = 0;
-  s = await run('criar-ficha', 'POST', { nome: 'Ana', cidade: 'Porto', zonas: ['N', 'XX'], cedula: '12345', consentimento: true }, C); assert.equal(s.statusCode, 200);
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', cidade: 'Porto', zonas: ['N', 'XX'], cedula: '12345', consentimento: true }, C); assert.equal(s.statusCode, 400, 'resposta sobre local de estágio é obrigatória');
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', cidade: 'Porto', zonas: ['N', 'XX'], cedula: '12345', local_estagio: 'sim', consentimento: true }, C); assert.equal(s.statusCode, 200);
   const cp = JSON.parse(calls.find(c => c.url.includes('criar_perfil_orientador')).o.body);
   assert.deepEqual(cp.p_zonas, ['N'], 'zonas filtradas'); assert.equal(cp.p_aberto, false); assert.equal(cp.p_vagas, null);
   s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], cedula: '12345', consentimento: true, aberto: true }, C); assert.equal(s.statusCode, 400, 'com vaga exige número');
   s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], consentimento: true }, C); assert.equal(s.statusCode, 400, 'sem cédula');
   s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], cedula: 'abc', consentimento: true }, C); assert.equal(s.statusCode, 400, 'cédula inválida');
   calls.length = 0;
-  s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], cedula: '12345', consentimento: true, aberto: true, vagas: 3, mostrar_email: true }, C); assert.equal(s.statusCode, 200);
+  s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], cedula: '12345', local_estagio: 'combinar', consentimento: true, aberto: true, vagas: 3, mostrar_email: true }, C); assert.equal(s.statusCode, 200);
   const c2 = JSON.parse(calls.find(c => c.url.includes('criar_perfil_orientador')).o.body); assert.equal(c2.p_vagas, 3); assert.equal(c2.p_mostrar_email, true); assert.equal(c2.p_cedula, '12345');
 
   // logout limpa cookies

@@ -62,6 +62,7 @@ async function checkout(s, res) {
   const cents = Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '300', 10) || 300));
   const f = new URLSearchParams({ mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur',
     'line_items[0][price_data][unit_amount]': String(cents), 'line_items[0][price_data][product_data][name]': 'Rumo Júnior Premium (12 meses)',
+    'custom_text[submit][message]': 'Ao pagar, aceitas que o Premium é ativado de imediato e que o pagamento não é reembolsável, exceto quando a lei o exigir. Termos em rumojunior.com/termos.html',
     client_reference_id: s.uid, success_url: SITE + '/junior.html?premium=ok', cancel_url: SITE + '/junior.html?premium=cancelado', locale: 'pt' });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });
   const d = await r.json().catch(() => ({}));

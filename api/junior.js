@@ -54,7 +54,7 @@ async function webhook(req, res, cru) {
 }
 async function checkout(s, res) {
   const chave = process.env.STRIPE_SECRET_KEY;
-  if (!chave || (!chave.startsWith('sk_live_') && process.env.STRIPE_ACEITAR_TESTE !== '1')) return L.send(res, 503, { erro: 'O Premium ainda não está disponível.' });
+  if (!chave || (!/^(sk|rk)_live_/.test(chave) && process.env.STRIPE_ACEITAR_TESTE !== '1')) return L.send(res, 503, { erro: 'O Premium ainda não está disponível.' });
   if (!(await L.allow('jpay:' + s.uid))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
   const e = await estadoCompleto(s);
   if (!e.perfil) return L.send(res, 400, { erro: 'Cria primeiro o teu perfil.' });

@@ -3,7 +3,7 @@
 // Área do júnior: conta (e-mail + palavra-passe), perfil, estado e conversas.
 const $=s=>document.querySelector(s),app=$('#app');
 const ZONAS=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
-let recToken=null,dados=null;
+let recToken=null,dados=null,querPagar=false;
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
 async function api(path,method,body){
@@ -227,6 +227,11 @@ async function carregar(){
   dados=r.d;
   if(!dados.perfil)return perfilForm();
   painel();
+  if(querPagar&&dados.perfil.plano!=='premium'){
+    querPagar=false;toast('A abrir o pagamento…');
+    const c=await api('junior','POST',{acao:'checkout'});
+    if(c.ok&&c.d.url)location.href=c.d.url;else toast(c.d.erro||'Não foi possível abrir o pagamento.');
+  }
 }
 (function(){
   const h=new URLSearchParams(location.hash.replace(/^#/,''));
@@ -234,6 +239,7 @@ async function carregar(){
   if(location.hash)history.replaceState(null,'',location.pathname);
   if(tipo==='recovery'&&token){recToken=token;return novaPassword()}
   if(err)return entrar('A ligação expirou ou já foi usada. Pede uma nova.');
+  if(new URLSearchParams(location.search).get('pagar')==='1'){querPagar=true;history.replaceState(null,'',location.pathname)}
   const q=new URLSearchParams(location.search).get('premium');
   if(q){history.replaceState(null,'',location.pathname);if(q==='ok')setTimeout(()=>toast('Pagamento recebido. O Premium fica ativo em poucos segundos.'),600);else setTimeout(()=>toast('Pagamento cancelado. Não foi cobrado nada.'),600)}
   if(tipo==='signup'||tipo==='email'||tipo==='magiclink')return entrar('E-mail confirmado. Já podes entrar.');

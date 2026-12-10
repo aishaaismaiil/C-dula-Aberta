@@ -41,7 +41,9 @@ async function webhook(req, res, cru) {
   const a = Buffer.from(esperado), b = Buffer.from(String(partes.v1 || ''));
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return L.send(res, 400, { erro: 'Assinatura inválida.' });
   let ev; try { ev = JSON.parse(cru.toString('utf8')); } catch (_) { return L.send(res, 400, { erro: 'Dados inválidos.' }); }
-  if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
+  // Pagamentos de teste do Stripe (livemode=false) não ativam o Premium, a não ser que STRIPE_ACEITAR_TESTE=1.
+  const real = ev.livemode === true || process.env.STRIPE_ACEITAR_TESTE === '1';
+  if (real && (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded')) {
     const x = ev.data && ev.data.object;
     if (x && x.payment_status === 'paid' && L.UUID.test(String(x.client_reference_id || ''))) {
       const r = await L.sb('/rest/v1/rpc/ativar_premium', { method: 'POST', json: { p_user: x.client_reference_id, p_sessao: String(x.id), p_cliente: String(x.customer || ''), p_segredo: process.env.PREMIUM_DB_SECRET || '' } });
@@ -52,7 +54,7 @@ async function webhook(req, res, cru) {
 }
 async function checkout(s, res) {
   const chave = process.env.STRIPE_SECRET_KEY;
-  if (!chave) return L.send(res, 503, { erro: 'O Premium ainda não está disponível.' });
+  if (!chave || (!chave.startsWith('sk_live_') && process.env.STRIPE_ACEITAR_TESTE !== '1')) return L.send(res, 503, { erro: 'O Premium ainda não está disponível.' });
   if (!(await L.allow('jpay:' + s.uid))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
   const e = await estadoCompleto(s);
   if (!e.perfil) return L.send(res, 400, { erro: 'Cria primeiro o teu perfil.' });

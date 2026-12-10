@@ -116,13 +116,25 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   s = await run('junior', 'POST', {}, { 'stripe-signature': 't=1,v1=abc' }); assert.equal(s.statusCode, 400, 'webhook assinatura inválida');
   {
     const crypto = require('crypto'); const t = Math.floor(Date.now() / 1000);
-    const cru = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_1', payment_status: 'paid', client_reference_id: '11111111-1111-1111-1111-111111111111', customer: 'cus_1' } } });
+    const cru = JSON.stringify({ type: 'checkout.session.completed', livemode: true, data: { object: { id: 'cs_1', payment_status: 'paid', client_reference_id: '11111111-1111-1111-1111-111111111111', customer: 'cus_1' } } });
     const sig = crypto.createHmac('sha256', 'whsec_teste').update(t + '.' + cru).digest('hex');
     const { EventEmitter } = require('events'); const q = new EventEmitter(); q.method = 'POST'; q.headers = { host: 'site.pt', 'stripe-signature': 't=' + t + ',v1=' + sig };
     const r2 = { headers: {}, setHeader() {}, end(b) { this.body = b ? JSON.parse(b) : null; } };
     handler = (u) => u.includes('ativar_premium') ? ok(true) : ok(null);
     const p = require('../api/junior')(q, r2); q.emit('data', Buffer.from(cru)); q.emit('end'); await p;
     assert.equal(r2.statusCode, 200, 'webhook válido'); assert(calls.some((c) => c.url.includes('ativar_premium')), 'ativa premium');
+  }
+  {
+    // pagamento de teste (livemode=false) não ativa o Premium
+    const crypto = require('crypto'); const t = Math.floor(Date.now() / 1000);
+    const cru = JSON.stringify({ type: 'checkout.session.completed', livemode: false, data: { object: { id: 'cs_test_1', payment_status: 'paid', client_reference_id: '22222222-2222-2222-2222-222222222222', customer: 'cus_2' } } });
+    const sig = crypto.createHmac('sha256', 'whsec_teste').update(t + '.' + cru).digest('hex');
+    const { EventEmitter } = require('events'); const q = new EventEmitter(); q.method = 'POST'; q.headers = { host: 'site.pt', 'stripe-signature': 't=' + t + ',v1=' + sig };
+    const r2 = { headers: {}, setHeader() {}, end(b) { this.body = b ? JSON.parse(b) : null; } };
+    const antes = calls.filter((c) => c.url.includes('ativar_premium')).length;
+    const p = require('../api/junior')(q, r2); q.emit('data', Buffer.from(cru)); q.emit('end'); await p;
+    assert.equal(r2.statusCode, 200, 'webhook de teste aceite mas ignorado');
+    assert.equal(calls.filter((c) => c.url.includes('ativar_premium')).length, antes, 'pagamento de teste não ativa premium');
   }
 console.log('todos os testes passaram');
 })().catch(e => { console.error('FALHOU:', e.stack.split('\n').slice(0,3).join(' | ')); process.exit(1); });

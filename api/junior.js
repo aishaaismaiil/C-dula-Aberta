@@ -2,7 +2,7 @@
 // Conta de júnior: perfil, estado e conversas (sessão por cookie, o mesmo login dos orientadores).
 const crypto = require('crypto');
 const L = require('./_lib');
-const { avisarVaga, avisarLocalEstagio } = require('./_aviso');
+const { avisarVaga, avisarLocalEstagio, avisarPagamentoPendente } = require('./_aviso');
 const SITE = process.env.SITE_URL || 'https://rumojunior.com';
 const ZONAS = ['N', 'C', 'L', 'S'];
 const txt = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -86,7 +86,12 @@ async function alertas(res) {
   const fo = [];
   for (const a of lo) { if (await avisarLocalEstagio({ para: a.email, nome: a.nome })) fo.push(a.id); }
   if (fo.length) await L.sb('/rest/v1/rpc/avisos_orientadores_marcar', { method: 'POST', json: { p_segredo: segredo, p_ids: fo } });
-  L.send(res, 200, { enviados: feitos.length, orientadores: fo.length });
+  const rp = await L.sb('/rest/v1/rpc/pagamento_pendente_envios', { method: 'POST', json: { p_segredo: segredo } });
+  const lp = rp.ok && Array.isArray(rp.data) ? rp.data : [];
+  const fp = [];
+  for (const a of lp) { if (await avisarPagamentoPendente({ para: a.email, nome: a.nome })) fp.push(a.id); }
+  if (fp.length) await L.sb('/rest/v1/rpc/pagamento_pendente_marcar', { method: 'POST', json: { p_segredo: segredo, p_ids: fp } });
+  L.send(res, 200, { enviados: feitos.length, orientadores: fo.length, pagamentos: fp.length });
 }
 module.exports = async (req, res) => {
   if (req.method === 'GET' && req.query && req.query.cron === '1') { try { return await alertas(res); } catch (_) { return L.send(res, 500, { erro: L.ERRO }); } }

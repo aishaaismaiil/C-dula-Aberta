@@ -171,6 +171,7 @@ function painel(){
   else acoes.unshift(el('a',{class:'btn',href:'index.html#lista'},'Ver orientadores'));
   shell(el('h1',{},'Olá, '+p.nome.split(/\s+/)[0]),
     p.estado==='encontrou'&&p.orientador&&el('p',{class:'notice',role:'status'},'Já estás com '+p.orientador+'. O teu perfil deixou de aparecer na lista dos orientadores.'),
+    p.pagamento_pendente&&el('div',{class:'notice',role:'status'},el('b',{},'Pagamento pendente: '),'obrigada por aderires ao Premium. As funcionalidades Premium ficam disponíveis assim que pagares; a tua conta continua ativa entretanto. ',el('button',{class:'btn',type:'button',style:'margin-top:8px',onclick:e=>pagar(e.currentTarget)},'Pagar Premium por '+euros(dados.preco||300))),
     !p.local&&el('div',{class:'notice',role:'status'},el('b',{},'Tarefa pendente: '),'diz-nos se procuras orientação com local de estágio, só orientação, ou tanto faz. ',el('button',{class:'btn',type:'button',style:'margin-top:8px',onclick:()=>ir('perfil')},'Responder')),
     el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'O teu estado'),passos,el('div',{class:'actions',style:'margin-top:14px'},...acoes)),
     el('p',{class:'hint'},p.visivel?'O teu perfil está visível para orientadores registados.':'O teu perfil está escondido dos orientadores.'));

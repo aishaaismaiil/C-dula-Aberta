@@ -49,4 +49,18 @@ async function avisarLocalEstagio({ para, nome }) {
     return r.ok;
   } catch (e) { console.error('brevo_local erro'); return false; }
 }
-module.exports = { avisarJunior, avisarVaga, avisarLocalEstagio };
+async function avisarPagamentoPendente({ para, nome }) {
+  const key = process.env.BREVO_API_KEY;
+  if (!key || !para) return false;
+  const html = `<p>Olá ${esc(nome)},</p><p>Obrigada por teres aderido ao Premium do Rumo Júnior!</p><p>O pagamento do teu plano está <b>pendente</b>, por isso as funcionalidades Premium (falar com mais orientadores, favoritos e alertas de vagas por e-mail) só ficam disponíveis depois de pagares. Entretanto, a tua conta continua ativa e podes contactar orientadores normalmente.</p><p><b>Como pagar:</b> entra na tua área de júnior e clica em "Passar a Premium". É um pagamento único, válido 12 meses, sem renovação automática. O aviso também aparece no teu painel até o pagamento estar feito.</p><p><a href="https://rumojunior.com/junior.html">Ir para a minha área</a></p><p style="color:#666;font-size:12px">Recebeste este e-mail porque a tua conta de júnior tem um pagamento Premium pendente. É um aviso único. Rumo Júnior é independente.</p>`;
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'Rumo Júnior', email: 'ola@rumojunior.com' }, to: [{ email: para }], subject: 'O pagamento do teu Premium está pendente', htmlContent: html })
+    });
+    if (!r.ok) console.error('brevo_pagamento ' + r.status);
+    return r.ok;
+  } catch (_) { return false; }
+}
+module.exports = { avisarJunior, avisarVaga, avisarLocalEstagio, avisarPagamentoPendente };

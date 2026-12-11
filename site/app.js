@@ -114,3 +114,10 @@ function juniorForm(){
 }
 filters();avisoForm();juniorForm();load();
 })();
+
+// Nota discreta para quem tem conta grátis: só aparece com sessão de júnior e plano base.
+(async function(){
+  try{const r=await fetch('/api/junior',{headers:{'X-RJ':'1'},credentials:'same-origin'});if(!r.ok)return;
+    const d=await r.json();const p=d&&d.perfil;const n=document.getElementById('pnote');
+    if(p&&p.plano!=='premium'&&n)n.hidden=false}catch(_){}
+})();

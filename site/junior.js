@@ -3,7 +3,7 @@
 // Área do júnior: conta (e-mail + palavra-passe), perfil, estado e conversas.
 const $=s=>document.querySelector(s),app=$('#app');
 const ZONAS=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
-let recToken=null,dados=null,querPagar=false;
+let recToken=null,dados=null,querPagar=false,querPlano=false;
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
 async function api(path,method,body){
@@ -85,7 +85,7 @@ function topo(){
   nav.querySelectorAll('.jtop').forEach(x=>x.remove());
   const p=dados&&dados.perfil;if(!p)return;
   const ini=(p.nome||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');
-  const aco=p.plano==='premium'?el('span',{class:'tg ok jtop'},'Conta Premium'):el('button',{class:'btn jtop',type:'button',onclick:()=>ir('plano')},'Atualizar para conta Premium');
+  const aco=p.plano==='premium'?el('span',{class:'tg ok jtop'},'Conta Premium'):el('button',{class:'tg planotag jtop',type:'button',onclick:()=>ir('plano'),'aria-label':'Conta grátis: '+p.contactados+' de '+p.limite+' orientadores. Ver plano Premium'},'Grátis · '+p.contactados+' de '+p.limite+' orientadores');
   const av=el('button',{class:'avatarbtn jtop',type:'button','aria-label':'O meu perfil',onclick:()=>ir('perfil')},ini);
   nav.insertBefore(aco,$('#sair'));nav.insertBefore(av,$('#sair'));
 }
@@ -226,7 +226,7 @@ async function carregar(){
   if(!r.ok)return set(el('p',{class:'notice'},r.d.erro||'Não foi possível carregar. Tenta de novo.'));
   dados=r.d;
   if(!dados.perfil)return perfilForm();
-  painel();
+  if(querPlano){querPlano=false;planos()}else painel();
   if(querPagar&&dados.perfil.plano!=='premium'){
     querPagar=false;toast('A abrir o pagamento…');
     const c=await api('junior','POST',{acao:'checkout'});
@@ -239,6 +239,7 @@ async function carregar(){
   if(location.hash)history.replaceState(null,'',location.pathname);
   if(tipo==='recovery'&&token){recToken=token;return novaPassword()}
   if(err)return entrar('A ligação expirou ou já foi usada. Pede uma nova.');
+  if(new URLSearchParams(location.search).get('plano')==='1'){querPlano=true;history.replaceState(null,'',location.pathname)}
   if(new URLSearchParams(location.search).get('pagar')==='1'){querPagar=true;history.replaceState(null,'',location.pathname)}
   const q=new URLSearchParams(location.search).get('premium');
   if(q){history.replaceState(null,'',location.pathname);if(q==='ok')setTimeout(()=>toast('Pagamento recebido. O Premium fica ativo em poucos segundos.'),600);else setTimeout(()=>toast('Pagamento cancelado. Não foi cobrado nada.'),600)}

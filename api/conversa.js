@@ -8,7 +8,7 @@ const TEXTOS = {
 function erro(r, limite) {
   const m = String((r.data && r.data.message) || '').trim();
   if (m === 'limite') return limite;
-  if (m === 'plano') return 'Já contactaste 2 orientadores, o limite do plano base. Para falar com mais, vais poder subscrever um plano em breve.';
+  if (m === 'plano') return 'Já contactaste 2 orientadores, o limite do plano base. Com o plano Premium podes falar com até 10.';
   return TEXTOS[m] || L.ERRO;
 }
 module.exports = async (req, res) => {

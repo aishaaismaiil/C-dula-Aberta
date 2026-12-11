@@ -22,7 +22,8 @@ async function api(b){
   document.title='Conversa com '+c.orientador+' — Rumo Júnior';
   app.replaceChildren(el('h1',{},'Conversa com '+c.orientador),
     el('p',{class:'sub'},'Podes enviar até 5 mensagens e '+c.orientador+' também. Guarda esta página: é a única forma de voltares a esta conversa.'),
-    el('div',{class:'panel'},chat.raiz),el('div',{class:'actions',style:'margin-top:14px'},copiar));
+    el('div',{class:'panel'},chat.raiz),el('p',{class:'pnote',id:'pnote',style:'margin-top:12px'},'Queres falar com mais orientadores? O Premium permite contactar até 10. ',el('a',{href:'junior.html?plano=1'},'Ver Premium')),el('div',{class:'actions',style:'margin-top:14px'},copiar));
+  fetch('/api/junior',{headers:{'X-RJ':'1'},credentials:'same-origin'}).then(x=>x.ok?x.json():null).then(d=>{if(d&&d.perfil&&d.perfil.plano==='premium'){const n=document.getElementById('pnote');if(n)n.remove()}}).catch(()=>{});
   await chat.atualizar();
 })();
 })();

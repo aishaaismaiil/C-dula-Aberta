@@ -35,6 +35,7 @@ function abrir(d){
   const j=await get('junior');
   if(j&&j.perfil){
     const p=j.perfil.plano||'base';
+    if(!document.querySelector('a.cvlink')){const a=el('a',{class:'cvlink',href:'junior.html?cv=1'},'O meu CV');const ref=pos();ref?nav.insertBefore(a,ref):nav.append(a)}
     tag('Plano '+NOMES[p],p!=='base');
     if(p!=='plus'){
       const b=el('button',{class:'btn upg',type:'button',onclick:()=>abrir(j)},'Atualizar plano');

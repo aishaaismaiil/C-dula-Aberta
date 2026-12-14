@@ -3,7 +3,7 @@
 // Área do júnior: conta (e-mail + palavra-passe), perfil, estado e conversas.
 const $=s=>document.querySelector(s),app=$('#app');
 const ZONAS=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
-let recToken=null,dados=null,querPagar=false,querPlano=false;
+let recToken=null,dados=null,querPagar=false,querPlano=false,querCv=false;
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
 async function api(path,method,body){
@@ -355,7 +355,7 @@ async function carregar(){
   if(!r.ok)return set(el('p',{class:'notice'},r.d.erro||'Não foi possível carregar. Tenta de novo.'));
   dados=r.d;
   if(!dados.perfil)return perfilForm();
-  if(querPlano){querPlano=false;planos()}else painel();
+  if(querPlano){querPlano=false;planos()}else if(querCv){querCv=false;cvAba()}else painel();
   if(querPagar&&!pago(dados.perfil)){
     querPagar=false;toast('A abrir o pagamento…');
     const c=await api('junior','POST',{acao:'checkout'});
@@ -369,6 +369,7 @@ async function carregar(){
   if(tipo==='recovery'&&token){recToken=token;return novaPassword()}
   if(err)return entrar('A ligação expirou ou já foi usada. Pede uma nova.');
   if(new URLSearchParams(location.search).get('plano')==='1'){querPlano=true;history.replaceState(null,'',location.pathname)}
+  if(new URLSearchParams(location.search).get('cv')==='1'){querCv=true;history.replaceState(null,'',location.pathname)}
   if(new URLSearchParams(location.search).get('pagar')==='1'){querPagar=true;history.replaceState(null,'',location.pathname)}
   const q=new URLSearchParams(location.search).get('premium');
   if(q){history.replaceState(null,'',location.pathname);if(q==='ok')setTimeout(()=>toast('Pagamento recebido. O Premium fica ativo em poucos segundos.'),600);else setTimeout(()=>toast('Pagamento cancelado. Não foi cobrado nada.'),600)}

@@ -303,7 +303,8 @@ const ESTADOS=[['procura','À procura','Ainda estás a ver orientadores.'],['con
 function painel(){
   aba='resumo';
   const p=dados.perfil;
-  const passos=el('ol',{class:'passos','aria-label':'Estado da procura'},...ESTADOS.map(([k,t,d])=>el('li',{class:k===p.estado?'on':'','aria-current':k===p.estado?'step':false},el('b',{},t),el('small',{},d))));
+  const mudar=async(btn,k)=>{if(k===p.estado)return;await once(btn,async()=>{const r=await api('junior','POST',{acao:'estado',estado:k});if(r.ok){dados=r.d;toast(k==='encontrou'?'Estado guardado. O teu perfil deixou de aparecer na lista dos orientadores.':'Estado guardado.');painel()}else toast(r.d.erro||'Não foi possível guardar o estado.')})};
+  const passos=el('div',{class:'passos',role:'group','aria-label':'Estado da procura'},...ESTADOS.map(([k,t,d])=>el('button',{type:'button',class:'passo'+(k===p.estado?' on':''),'aria-pressed':String(k===p.estado),onclick:e=>mudar(e.currentTarget,k)},el('b',{},t),el('small',{},d))));
   const acoes=[el('button',{class:'btn ghost',type:'button',onclick:()=>ir('perfil')},'Editar perfil')];
   if(p.estado==='encontrou')acoes.unshift(el('button',{class:'btn',type:'button',onclick:e=>once(e.currentTarget,async()=>{const r=await api('junior','POST',{acao:'voltar'});if(r.ok){dados=r.d;painel()}else toast(r.d.erro||'Não foi possível guardar.')})},'Voltar a procurar'));
   else acoes.unshift(el('a',{class:'btn',href:'index.html#lista'},'Ver orientadores'));

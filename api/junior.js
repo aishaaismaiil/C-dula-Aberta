@@ -162,6 +162,11 @@ module.exports = async (req, res) => {
       await L.sb('/rest/v1/rpc/definir_alertas', { method: 'POST', token: s.token, json: { p_sim: b.sim !== false } });
       return L.send(res, 200, await estadoCompleto(s));
     }
+    if (b.acao === 'estado' && ['procura', 'conversa', 'encontrou'].includes(b.estado)) {
+      const r = await L.sb('/rest/v1/rpc/definir_estado_junior', { method: 'POST', token: s.token, json: { p_estado: b.estado } });
+      if (!r.ok) return L.send(res, 400, { erro: 'Não foi possível guardar o estado.' });
+      return L.send(res, 200, await estadoCompleto(s));
+    }
     if (b.acao === 'voltar') {
       await L.sb('/rest/v1/rpc/junior_voltar_a_procurar', { method: 'POST', token: s.token, json: {} });
       return L.send(res, 200, await estadoCompleto(s));

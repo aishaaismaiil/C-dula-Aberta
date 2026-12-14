@@ -143,3 +143,10 @@ header .entrar,header .entrar:hover{background:var(--bor);border-color:var(--bor
 .steps .st i{color:var(--cta)}.st{border-top-color:var(--ink)}
 h1,h2,h3{color:var(--ink)}.sub,.hint{color:#4A3226}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.search,.grid,.pc,.panel,.auth,.planobar,.cta2,.cta2 .card2,.detail,.menu,.maissheet,.tabbar,.dp,.plano,header,footer{background:rgba(255,252,248,.96)}}
+
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.passos .passo{text-align:left;font:inherit;border:1px solid rgba(120,70,40,.22);border-radius:12px;padding:14px;background:rgba(255,255,255,.7);color:var(--ink2);cursor:pointer;min-height:44px}
+.passos .passo:hover{border-color:var(--cta)}
+.passos .passo.on{border-color:var(--cta);background:rgba(255,244,232,.9);box-shadow:inset 0 0 0 1px var(--cta);color:var(--ink)}
+.passos .passo b{display:block;font:600 16px var(--fh);color:var(--ink)}.passos .passo small{display:block;margin-top:4px;font-size:13.5px}
+@media(max-width:700px){.passos{grid-template-columns:1fr}}

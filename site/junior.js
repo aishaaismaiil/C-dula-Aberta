@@ -161,11 +161,17 @@ const pago=p=>!!p&&(p.plano==='premium'||p.plano==='plus');
 function lerPdf(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('ler'));r.readAsDataURL(f)})}
 async function cvAba(){
   aba='cv';const p=dados&&dados.perfil;
+  const pP=euros(dados.preco||500),pX=euros(dados.precoPlus||1200),dif=euros(Math.max(100,(dados.precoPlus||1200)-(dados.preco||500)));
   if(!pago(p)){
     return shell(el('h1',{},'O teu CV'),el('div',{class:'panel'},
-      el('p',{},'Com o plano Premium podes enviar o teu CV e receber uma avaliação escrita, com comentários concretos para o melhorares.'),
-      el('p',{class:'hint'},'É feedback de uma psicóloga em formação, não é consultoria de carreira.'),
-      el('button',{class:'btn',type:'button',onclick:()=>ir('plano')},'Ver planos')));
+      el('h2',{style:'margin-top:0'},'Faz parte dos planos pagos'),
+      el('p',{},'Com o Premium, envias o teu CV em PDF e recebes uma avaliação escrita, com comentários concretos para o melhorares.'),
+      dados.plusAtivo?el('p',{},'Com o Plus, recebes também uma versão melhorada do teu CV.'):null,
+      el('p',{class:'hint'},'Feedback de uma psicóloga em formação, não é consultoria de carreira. Pagamento único, 12 meses, sem renovação automática.'),
+      el('div',{class:'actions'},
+        el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget,'premium')},'Passar a Premium por '+pP),
+        dados.plusAtivo?el('button',{class:'btn ghost',type:'button',onclick:e=>pagar(e.currentTarget,'plus')},'Passar a Plus por '+pX):null,
+        el('button',{class:'linkbtn',type:'button',onclick:()=>ir('plano')},'Ver os planos'))));
   }
   shell(el('h1',{},'O teu CV'),el('p',{class:'sub'},'A carregar…'));
   const r=await api('cv','GET');
@@ -209,6 +215,9 @@ async function cvAba(){
     corpo.push(c);
   });
   if(!r.ok)corpo.push(el('p',{class:'notice',role:'alert'},r.d.erro||'Não foi possível carregar os teus pedidos.'));
+  if(p.plano==='premium'&&dados.plusAtivo)corpo.push(el('div',{class:'panel',style:'margin-top:16px'},el('h2',{style:'margin-top:0;font-size:1.05rem'},'Queres também a versão melhorada do CV?'),
+    el('p',{},'Faz parte do plano Plus. Se atualizares, recebes a versão melhorada do teu CV, além de radar de vagas e painel de candidaturas. Como já tens o Premium, pagas só a diferença: '+dif+'.'),
+    el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget,'plus')},'Passar a Plus por '+dif)));
   shell(...corpo);
 }
 

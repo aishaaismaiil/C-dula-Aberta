@@ -321,3 +321,13 @@ header nav:has(#sair:not([hidden])) #entrar,header nav:has(.iconbtn:not([hidden]
 .pnote{margin:14px 0 0;font-size:15px;color:var(--ink2)}.pnote a{color:var(--cta);font-weight:600;text-underline-offset:3px}
 button.planotag{border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;min-height:36px;padding:0 12px}
 button.planotag:hover{border-color:var(--ink)}
+/* Plano atual e atualização */
+.planotag{font-size:13px}
+header .btn.upg{min-height:40px;padding:0 16px;font-size:14.5px}
+.dplanos{max-width:760px}
+.dpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.dp{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;background:#fff}
+.dp.on{border:2px solid var(--cta);background:var(--panel)}
+.dp h3{margin:0;font-size:19px}.dpr{margin:0;font:600 26px var(--fh)}
+.dp ul{margin:0 0 6px;padding:0 0 0 18px;font-size:14.5px;color:var(--ink2);flex:1}
+.dp .btn{min-height:42px;font-size:14.5px;padding:0 14px}

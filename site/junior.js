@@ -86,9 +86,8 @@ function topo(){
   nav.querySelectorAll('.jtop').forEach(x=>x.remove());
   const p=dados&&dados.perfil;if(!p)return;
   const ini=(p.nome||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');
-  const aco=pago(p)?el('span',{class:'tg ok jtop'},p.plano==='plus'?'Conta Plus':'Conta Premium'):el('button',{class:'tg planotag jtop',type:'button',onclick:()=>ir('plano'),'aria-label':'Conta grátis: '+p.contactados+' de '+p.limite+' orientadores. Ver plano Premium'},'Grátis · '+p.contactados+' de '+p.limite+' orientadores');
   const av=el('button',{class:'avatarbtn jtop',type:'button','aria-label':'O meu perfil',onclick:()=>ir('perfil')},ini);
-  nav.insertBefore(aco,$('#sair'));nav.insertBefore(av,$('#sair'));
+  nav.insertBefore(av,$('#sair'));
 }
 function shell(...conteudo){
   $('#sair').hidden=false;topo();

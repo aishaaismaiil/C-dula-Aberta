@@ -3,6 +3,8 @@ name: "Rumo Júnior"
 description: "Editorial directory design system in crisp white, elegant burnt orange, and deep bordeaux for connecting junior psychologists with OPP supervisors in Portugal."
 ---
 
+> **Paleta atual do site (dez 2026):** laranja queimado (`#C2410C`) para ações, azul-marinho (`#1E2A52`) para estrutura e roxo (`#5B3FA0`) só no plano Plus, sobre fundo branco e cinzento-azulado. Substitui o bordô e os tons rosados deste guia. As fontes e as formas mantêm-se.
+
 ## Overview
 
 **Rumo Júnior** is a Portuguese directory connecting junior psychologists (*psicólogos júniores*) with certified supervisors (*orientadores*) who have open placements for the *Ano Profissional Júnior* (OPP). The visual direction pairs a crisp **White, Elegant Orange & Bordeaux** palette with **Pill-Accented Directory** geometry and **Fraunces + Proza Libre** editorial typography.

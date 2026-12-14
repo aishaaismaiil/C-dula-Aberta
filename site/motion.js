@@ -23,25 +23,14 @@
   // Imagem do topo: a conversa aparece mensagem a mensagem, os pontos "a escrever" saltam,
   // o aviso do e-mail entra no fim; depois a janela flutua e segue o rato de leve.
   function topo(){
+    // As caixas ficam sempre quietas; só as mensagens do exemplo aparecem uma a uma e os pontos "a escrever" saltam.
     var box=document.getElementById('vis');if(!box)return;
-    var cw=box.querySelector('.cw'),msgs=gsap.utils.toArray('#vis .m'),chip=box.querySelector('.chip2'),pontos=gsap.utils.toArray('#vis .typ i');
-    if(!cw)return;
-    gsap.set(msgs,{autoAlpha:0,y:12});gsap.set(chip,{autoAlpha:0,y:16,scale:.96});
-    var tl=gsap.timeline({delay:.2,defaults:{ease:'power3.out'}});
-    tl.fromTo(cw,{autoAlpha:0,y:30},{autoAlpha:1,y:0,duration:.8});
-    msgs.forEach(function(m,i){tl.to(m,{autoAlpha:1,y:0,duration:.45},i===0?'+=.1':'+=.7')});
-    tl.to(chip,{autoAlpha:1,y:0,scale:1,duration:.55,ease:'back.out(1.6)'},'+=.5');
-    tl.add(function(){
-      gsap.to(pontos,{y:-4,duration:.4,ease:'sine.inOut',yoyo:true,repeat:-1,stagger:.12});
-      gsap.to(cw,{y:-7,duration:3.6,ease:'sine.inOut',yoyo:true,repeat:-1});
-      gsap.to(chip,{y:-5,duration:2.8,ease:'sine.inOut',yoyo:true,repeat:-1,delay:.4});
-    });
-    if(window.matchMedia('(hover:hover) and (pointer:fine)').matches){
-      var qa=gsap.quickTo(cw,'x',{duration:.9,ease:'power3.out'}),qb=gsap.quickTo(chip,'x',{duration:.9,ease:'power3.out'});
-      box.addEventListener('pointermove',function(e){
-        var r=box.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width-.5)*2;qa(-nx*12);qb(-nx*26)});
-      box.addEventListener('pointerleave',function(){qa(0);qb(0)});
-    }
+    var msgs=gsap.utils.toArray('#vis .m'),pontos=gsap.utils.toArray('#vis .typ i');
+    if(!msgs.length)return;
+    gsap.set(msgs,{autoAlpha:0,y:8});
+    var tl=gsap.timeline({delay:.5,defaults:{ease:'power3.out'}});
+    msgs.forEach(function(x,i){tl.to(x,{autoAlpha:1,y:0,duration:.45},i===0?'+=.1':'+=.9')});
+    tl.add(function(){gsap.to(pontos,{y:-3,duration:.4,ease:'sine.inOut',yoyo:true,repeat:-1,stagger:.12})});
   }
   var feitoDados=false;
   function dados(){

@@ -328,6 +328,6 @@ header .btn.upg{min-height:40px;padding:0 16px;font-size:14.5px}
 .dpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .dp{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;background:#fff}
 .dp.on{border:2px solid var(--cta);background:var(--panel)}
-.dp h3{margin:0;font-size:19px}.dpr{margin:0;font:600 26px var(--fh)}
+.dp h3{margin:0;font-size:19px}.dpr{margin:0;font:600 24px var(--fm,var(--fh))}
 .dp ul{margin:0 0 6px;padding:0 0 0 18px;font-size:14.5px;color:var(--ink2);flex:1}
 .dp .btn{min-height:42px;font-size:14.5px;padding:0 14px}

@@ -1,22 +1,4 @@
-/* Página inicial: desenho aprovado (bordô e laranja queimado sobre creme, títulos em serifa).
-   As fontes Fraunces e Proza Libre entram assim que os ficheiros estiverem em /fonts; até lá, usa-se Figtree/Instrument Sans. */
-@font-face{font-family:'Fraunces';src:url(fonts/fraunces.woff) format('woff');font-weight:400 700;font-display:swap}
-@font-face{font-family:'Proza Libre';src:url(fonts/proza-libre-400.woff) format('woff');font-weight:400;font-display:swap}
-@font-face{font-family:'Proza Libre';src:url(fonts/proza-libre-600.woff) format('woff');font-weight:600;font-display:swap}
-@font-face{font-family:'Proza Libre';src:url(fonts/proza-libre-700.woff) format('woff');font-weight:700;font-display:swap}
-@font-face{font-family:'Source Code Pro';src:url(fonts/source-code-pro-600.woff) format('woff');font-weight:600;font-display:swap}
-:root{--fh:'Fraunces','Figtree',system-ui,sans-serif;--fb:'Proza Libre','Instrument Sans',system-ui,sans-serif;--fm:'Source Code Pro',ui-monospace,monospace;--cta:#97330D;--ac:#B84A24;--bor:#6B1D2F;--bg2:#FFF6EE;--sec:#FFEDE8;--panel:#F8F7F6;--line:#DEC0B7;--line2:#EADFDA;--ink2:#57423B;--ok:#FFECED;--okt:#5E1326}
-body{font-family:var(--fb);font-size:16.5px}
-h1,h2,h3,.brand,.stats b,.card .nm,.vis b{font-family:var(--fh);font-weight:600}
-h1{font-size:clamp(34px,4.6vw,50px);line-height:1.1;letter-spacing:-.5px}
-h2{font-size:clamp(26px,3.2vw,34px);font-weight:600;letter-spacing:-.25px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}
-.btn{border-radius:999px;font-family:var(--fb);font-weight:600;background:var(--cta);border-color:var(--cta)}
-.btn:hover{background:var(--bor);border-color:var(--bor)}
-.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}.btn.ghost:hover{background:var(--panel);color:var(--ink);border-color:var(--ink2)}
-.btn.tert{background:none;border-color:transparent;color:var(--cta)}.btn.tert:hover{background:var(--sec);color:var(--cta)}
-nav a.btn.ghost{color:var(--ink)}
+/* Página inicial: partes só desta página. O tema geral (fontes, cores, botões) está em tema.css. */
 /* Abertura */
 .hero{position:relative;overflow:hidden;background:#fff;border-bottom:1px solid var(--line);padding:56px 0}
 .hero-bg{position:absolute;inset:0;pointer-events:none}

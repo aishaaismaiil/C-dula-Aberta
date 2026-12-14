@@ -1,0 +1,65 @@
+/* Tema geral do Rumo Júnior (guia de estilo em DESIGN.md): bordô e laranja queimado, Fraunces, Proza Libre e Source Code Pro. */
+/* Página inicial: desenho aprovado (bordô e laranja queimado sobre creme, títulos em serifa).
+   As fontes Fraunces e Proza Libre entram assim que os ficheiros estiverem em /fonts; até lá, usa-se Figtree/Instrument Sans. */
+@font-face{font-family:'Fraunces';src:url(fonts/fraunces.woff) format('woff');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Proza Libre';src:url(fonts/proza-libre-400.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Proza Libre';src:url(fonts/proza-libre-600.woff) format('woff');font-weight:600;font-display:swap}
+@font-face{font-family:'Proza Libre';src:url(fonts/proza-libre-700.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:'Source Code Pro';src:url(fonts/source-code-pro-600.woff) format('woff');font-weight:600;font-display:swap}
+:root{--fh:'Fraunces','Figtree',system-ui,sans-serif;--fb:'Proza Libre','Instrument Sans',system-ui,sans-serif;--fm:'Source Code Pro',ui-monospace,monospace;--cta:#97330D;--ac:#B84A24;--bor:#6B1D2F;--bg2:#FFF6EE;--sec:#FFEDE8;--panel:#F8F7F6;--line:#DEC0B7;--line2:#EADFDA;--ink2:#57423B;--ok:#FFECED;--okt:#5E1326}
+body{font-family:var(--fb);font-size:16.5px}
+h1,h2,h3,.brand,.stats b,.card .nm,.vis b{font-family:var(--fh);font-weight:600}
+h1{font-size:clamp(34px,4.6vw,50px);line-height:1.1;letter-spacing:-.5px}
+h2{font-size:clamp(26px,3.2vw,34px);font-weight:600;letter-spacing:-.25px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}
+.btn{border-radius:999px;font-family:var(--fb);font-weight:600;background:var(--cta);border-color:var(--cta)}
+.btn:hover{background:var(--bor);border-color:var(--bor)}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}.btn.ghost:hover{background:var(--panel);color:var(--ink);border-color:var(--ink2)}
+.btn.tert{background:none;border-color:transparent;color:var(--cta)}.btn.tert:hover{background:var(--sec);color:var(--cta)}
+nav a.btn.ghost{color:var(--ink)}
+
+/* ---- Páginas da conta (júnior, orientador, chat, entrar): mesmo desenho da página inicial ---- */
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],textarea,select,.full{border:1px solid var(--line);border-radius:10px;font-family:var(--fb);background:#fff}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+label{font-weight:600;font-size:15px}
+.app h1{font-family:var(--fh);font-weight:600;font-size:clamp(26px,3.6vw,34px);letter-spacing:-.25px}
+.app h2,.app h3{font-family:var(--fh);font-weight:600}
+.panel{border:1px solid var(--line);border-radius:16px;box-shadow:none;background:#fff}
+.notice{background:var(--sec);color:#5D1800;border:1px solid rgba(151,51,13,.18);border-radius:10px}
+.hint{color:var(--ink2)}
+.linkbtn,a{color:var(--cta)}
+.linkbtn:hover,a:hover{color:var(--bor)}
+.side button{font-family:var(--fb);font-weight:600;color:var(--ink2);border-radius:999px}
+.side button:hover{background:var(--sec);color:#5D1800}
+.side button.on{background:var(--bor);color:#fff}
+.side a.lnk{font-family:var(--fb)}
+.tab{border-radius:999px;font-family:var(--fb)}.tab[aria-selected=true]{background:var(--bor);border-color:var(--bor)}
+.num{background:var(--cta)}
+.chip{border-radius:999px}.chip[aria-pressed=true]{background:var(--cta);border-color:var(--cta)}
+.badge,.tag{background:var(--sec);color:#5D1800}.b-on{background:var(--ok);color:var(--okt)}
+.av,.avatarbtn,.preview .av{background:var(--bor)}.avatarbtn:hover{background:var(--cta)}
+.iconbtn{border-color:var(--line)}.iconbtn:hover{border-color:var(--cta)}
+.iconbtn .dot{background:var(--cta);font-family:var(--fb)}
+.passos li{border-radius:12px;font-family:var(--fb)}
+.passos li.on{border-color:var(--cta);background:var(--sec);box-shadow:inset 0 0 0 1px var(--cta)}
+.passos b{font-family:var(--fh);font-weight:600}
+.convs li{border-top-color:var(--line2)}
+.planobar{border-color:var(--line);border-radius:12px;background:var(--panel)}
+.plano{border-radius:16px}.plano.destaque{border:2px solid var(--cta);background:#fff}
+.preco{font-family:var(--fm);font-weight:600;color:var(--ink)}.preco b{color:var(--cta);font-size:38px;font-family:var(--fm)}.preco small{font-family:var(--fb)}
+.feat .sim .ic{background:var(--ok);color:var(--okt)}
+.auth{border-radius:16px;border-color:var(--line)}.auth-info{background:var(--panel)}.auth-info h2{font-family:var(--fh)}
+.ticks .ic{background:var(--ok);color:var(--okt)}
+.bub{background:var(--panel);border:1px solid var(--line2);border-radius:14px;border-bottom-left-radius:4px}
+.bub.eu{background:var(--cta);color:#fff;border-color:var(--cta);border-bottom-left-radius:14px;border-bottom-right-radius:4px}
+dialog{border-radius:16px}dialog::backdrop{background:rgba(94,19,38,.45)}
+.menu{border-radius:14px;border-color:var(--line)}.mitem{font-family:var(--fb)}.mitem:hover,.mitem:focus-visible{background:var(--sec)}
+.cbi:hover,.cbi:focus-visible{background:var(--sec)}
+.opc{border:1px solid var(--line);border-radius:14px}.opc b{font-family:var(--fh);font-weight:600}.opc:hover{background:var(--bor);border-color:var(--bor)}
+.switch[aria-checked=true]{background:#2F6B4A}
+.doc h1,.doc h2{font-family:var(--fh);font-weight:600}
+.tg{font-family:var(--fb)}
+header .entrar{background:var(--ink);border-color:var(--ink);color:#fff}header .entrar:hover{background:var(--bor);border-color:var(--bor)}
+button.planotag{border-radius:999px}
+footer h3{font-family:var(--fh)}

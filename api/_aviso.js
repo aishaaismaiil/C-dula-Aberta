@@ -63,4 +63,19 @@ async function avisarPagamentoPendente({ para, nome }) {
     return r.ok;
   } catch (_) { return false; }
 }
-module.exports = { avisarJunior, avisarVaga, avisarLocalEstagio, avisarPagamentoPendente };
+async function avisarCV({ para, nome, tipo }) {
+  const key = process.env.BREVO_API_KEY;
+  if (!key || !para) return false;
+  const melhoria = tipo === 'melhoria';
+  const html = `<p>Olá ${esc(nome || '')},</p><p>${melhoria ? 'A tua avaliação do CV e a versão melhorada já estão prontas.' : 'A avaliação do teu CV já está pronta.'}</p><p><a href="https://rumojunior.com/junior.html">Ver na tua área, em CV</a></p><p style="color:#666;font-size:12px">Recebeste este e-mail porque enviaste um CV no Rumo Júnior. É um aviso único. Podes apagar o teu CV a qualquer momento na tua área.</p>`;
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'Rumo Júnior', email: 'ola@rumojunior.com' }, to: [{ email: para }], subject: melhoria ? 'O teu CV foi avaliado e melhorado' : 'A avaliação do teu CV está pronta', htmlContent: html })
+    });
+    if (!r.ok) console.error('brevo_cv ' + r.status);
+    return r.ok;
+  } catch (_) { return false; }
+}
+module.exports = { avisarCV, avisarJunior, avisarVaga, avisarLocalEstagio, avisarPagamentoPendente };

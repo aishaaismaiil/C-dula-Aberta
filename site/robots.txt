@@ -5,3 +5,4 @@ Disallow: /conversa.html
 Disallow: /apagar.html
 
 Sitemap: https://rumojunior.com/sitemap.xml
+Disallow: /admin-cv.html

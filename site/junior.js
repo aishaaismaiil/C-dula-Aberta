@@ -79,7 +79,7 @@ function novaPassword(){
 
 /* ---------- Estrutura da área (barra lateral + conteúdo) ---------- */
 let aba='resumo';
-const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['perfil','Perfil'],['plano','Plano'],['definicoes','Definições']];
+const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['cv','CV'],['perfil','Perfil'],['plano','Plano'],['definicoes','Definições']];
 function topo(){
   const nav=document.querySelector('header nav');if(!nav)return;
   nav.querySelectorAll('.jtop').forEach(x=>x.remove());
@@ -94,7 +94,7 @@ function shell(...conteudo){
   const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...ABAS.map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)),el('a',{href:'index.html#lista',class:'lnk'},'Lista de orientadores'));
   set(el('div',{class:'shell'},nav,el('div',{class:'main'},barra(),...conteudo)));
 }
-function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,perfil:()=>perfilForm(dados.perfil),plano:planos,definicoes:definicoes})[k]()}
+function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,cv:cvAba,perfil:()=>perfilForm(dados.perfil),plano:planos,definicoes:definicoes})[k]()}
 /* ---------- Perfil ---------- */
 function perfilForm(p){
   const novo=!p;p=p||{zonas:[],visivel:true};
@@ -132,6 +132,62 @@ function perfilForm(p){
 }
 
 
+/* ---------- CV (avaliação escrita no Premium; versão melhorada no Plus) ---------- */
+const pago=p=>!!p&&(p.plano==='premium'||p.plano==='plus');
+function lerPdf(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('ler'));r.readAsDataURL(f)})}
+async function cvAba(){
+  aba='cv';const p=dados&&dados.perfil;
+  if(!pago(p)){
+    return shell(el('h1',{},'O teu CV'),el('div',{class:'panel'},
+      el('p',{},'Com o plano Premium podes enviar o teu CV e receber uma avaliação escrita, com comentários concretos para o melhorares.'),
+      el('p',{class:'hint'},'É feedback de uma psicóloga em formação, não é consultoria de carreira.'),
+      el('button',{class:'btn',type:'button',onclick:()=>ir('plano')},'Ver planos')));
+  }
+  shell(el('h1',{},'O teu CV'),el('p',{class:'sub'},'A carregar…'));
+  const r=await api('cv','GET');
+  const lista=r.ok&&Array.isArray(r.d.pedidos)?r.d.pedidos:[];
+  const plus=p.plano==='plus';
+  const pendente=lista.some(x=>x.estado==='pendente');
+  const usou=t=>lista.some(x=>x.tipo===t);
+  const tipos=[['avaliacao','Avaliação escrita do CV']].concat(plus?[['melhoria','Avaliação e versão melhorada']]:[]).filter(([k])=>!usou(k));
+  const corpo=[el('h1',{},'O teu CV'),el('p',{class:'sub'},plus?'Recebes uma avaliação escrita e uma versão melhorada do teu CV.':'Recebes uma avaliação escrita, com comentários concretos para melhorares o CV.')];
+  if(!pendente&&tipos.length){
+    const f=el('form',{novalidate:true},
+      tipos.length>1?el('label',{for:'cvt'},'O que queres receber'):null,
+      tipos.length>1?el('select',{id:'cvt'},...tipos.map(([k,t])=>el('option',{value:k},t))):null,
+      el('label',{for:'cvf'},'O teu CV (PDF, até 2 MB)'),el('input',{id:'cvf',type:'file',accept:'application/pdf,.pdf'}),
+      el('label',{for:'cvn'},'Queres que repare em algo? (opcional)'),el('textarea',{id:'cvn',rows:'3',maxlength:'600',placeholder:'Ex.: vou candidatar-me a vagas em psicologia clínica com crianças'}),
+      el('label',{class:'check'},el('input',{id:'cvk',type:'checkbox',required:true,'aria-required':'true'}),el('span',{},'(Obrigatório) Aceito que a pessoa que gere o Rumo Júnior leia o meu CV para o avaliar. O ficheiro fica privado, é apagado 30 dias depois da resposta e posso apagá-lo antes, aqui.')),
+      el('button',{class:'btn',type:'submit'},'Enviar CV'));
+    f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
+      const fi=f.cvf.files[0];
+      if(!fi)return toast('Escolhe o ficheiro do teu CV, em PDF.');
+      if(!/\.pdf$/i.test(fi.name)&&fi.type!=='application/pdf')return toast('O CV tem de ser um ficheiro PDF.');
+      if(fi.size>1900000)return toast('O ficheiro é grande demais. Usa um PDF com menos de 2 MB.');
+      if(!f.cvk.checked){f.cvk.focus();return toast('Para enviar, tens de aceitar a caixa obrigatória.')}
+      let dadosPdf;try{dadosPdf=await lerPdf(fi)}catch(_){return toast('Não foi possível ler o ficheiro. Tenta outro PDF.')}
+      const x=await api('cv','POST',{acao:'enviar',tipo:f.cvt?f.cvt.value:tipos[0][0],nota:f.cvn.value,dados:dadosPdf});
+      if(!x.ok)return toast(x.d.erro||'Não foi possível enviar o CV.');
+      toast('CV enviado. Vais receber um e-mail quando a avaliação estiver pronta.');cvAba()})});
+    corpo.push(el('div',{class:'panel'},f));
+  }else if(pendente){
+    corpo.push(el('p',{class:'notice',role:'status'},'O teu CV está por avaliar. Recebes um e-mail quando estiver pronto.'));
+  }
+  lista.forEach(x=>{
+    const nome=x.tipo==='melhoria'?'Avaliação e versão melhorada':'Avaliação escrita';
+    const quando=new Date(x.criado_em).toLocaleDateString('pt-PT');
+    const c=el('div',{class:'panel',style:'margin-top:14px'},el('h2',{style:'font-size:1.05rem;margin:0 0 4px'},nome),
+      el('p',{class:'hint',style:'margin:0 0 10px'},'Enviado a '+quando+' · '+(x.apagado?'CV apagado':x.estado==='pendente'?'Por avaliar':'Respondido')));
+    if(x.avaliacao)c.append(el('p',{style:'white-space:pre-wrap;margin:0 0 12px'},x.avaliacao));
+    if(x.tem_resposta&&!x.apagado)c.append(el('button',{class:'btn',type:'button',style:'margin-right:10px',onclick:ev=>once(ev.currentTarget,async()=>{const v=await api('cv','POST',{acao:'ver_resposta',id:x.id});if(!v.ok||!v.d.url)return toast(v.d.erro||'Não foi possível abrir o ficheiro.');window.open(v.d.url,'_blank','noopener')})},'Abrir a versão melhorada'));
+    if(!x.apagado)c.append(el('button',{class:'btn ghost',type:'button',onclick:ev=>{const b=ev.currentTarget;if(b.dataset.sim!=='1'){b.dataset.sim='1';b.textContent='Confirmar: apagar o CV';return}
+      once(b,async()=>{const v=await api('cv','POST',{acao:'apagar',id:x.id});if(!v.ok)return toast(v.d.erro||'Não foi possível apagar.');toast('CV apagado.');cvAba()})}},'Apagar o meu CV'));
+    corpo.push(c);
+  });
+  if(!r.ok)corpo.push(el('p',{class:'notice',role:'alert'},r.d.erro||'Não foi possível carregar os teus pedidos.'));
+  shell(...corpo);
+}
+
 /* ---------- Plano ---------- */
 const euros=c=>(c/100).toLocaleString('pt-PT',{minimumFractionDigits:c%100?2:0})+' €';
 function barra(){
@@ -149,12 +205,12 @@ function planos(){
   aba='plano';
   const p=dados.perfil,prem=p.plano==='premium',preco=euros(dados.preco||300);
   const gratis=el('section',{class:'plano'},el('h2',{},'Grátis'),el('p',{class:'preco'},'0 €'),
-    el('ul',{class:'feat'},linha(true,'Perfil visível a orientadores'),linha(true,'Falar com até 2 orientadores'),linha(true,'Chat com cada orientador'),linha(false,'Falar com até 10 orientadores'),linha(false,'Alertas de vaga por e-mail'),linha(false,'Guardar favoritos')),
+    el('ul',{class:'feat'},linha(true,'Perfil visível a orientadores'),linha(true,'Falar com até 2 orientadores'),linha(true,'Chat com cada orientador'),linha(false,'Falar com até 10 orientadores'),linha(false,'Alertas de vaga por e-mail'),linha(false,'Guardar favoritos'),linha(false,'Avaliação escrita do teu CV')),
     el('button',{class:'btn ghost',type:'button',onclick:()=>painel()},prem?'Voltar':'Continuar com o plano grátis'));
   const premium=el('section',{class:'plano destaque'},el('h2',{},'Premium'),
     el('p',{class:'preco'},el('small',{},'Apenas '),el('b',{},preco),el('small',{},' únicos')),
     el('p',{class:'hint',style:'margin:-6px 0 12px'},'Um só pagamento, 12 meses, sem renovação automática. Pagamento não reembolsável.'),
-    el('ul',{class:'feat'},linha(true,'Tudo do plano grátis'),linha(true,'Falar com até 10 orientadores'),linha(true,'Alertas de vaga por e-mail'),linha(true,'Guardar favoritos')),
+    el('ul',{class:'feat'},linha(true,'Tudo do plano grátis'),linha(true,'Falar com até 10 orientadores'),linha(true,'Alertas de vaga por e-mail'),linha(true,'Guardar favoritos'),linha(true,'Avaliação escrita do teu CV')),
     prem?el('p',{class:'notice'},'Já tens o Premium.'):el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget)},'Passar a Premium por '+preco+' únicos'));
   shell(el('h1',{},'Escolhe o teu plano'),el('p',{class:'sub'},'Podes começar grátis e passar a Premium quando quiseres.'),el('div',{class:'planos'},gratis,premium));
 }

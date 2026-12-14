@@ -39,7 +39,6 @@
     contar(document.getElementById('total'),window.__rjDados.total);
   }
   if(window.__rjDados)dados();else document.addEventListener('rj:dados',dados);
-  topo();
 
   // Cartões da lista: sobem ao entrar no ecrã, só na primeira apresentação (filtros e pesquisa não repetem o efeito).
   var rows=document.getElementById('rows');

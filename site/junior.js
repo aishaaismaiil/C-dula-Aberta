@@ -79,22 +79,23 @@ function novaPassword(){
 
 /* ---------- Estrutura da área (barra lateral + conteúdo) ---------- */
 let aba='resumo';
+const abasVisiveis=()=>{const a=ABAS.slice();if(dados&&dados.plusAtivo){const i=a.findIndex(x=>x[0]==='cv');a.splice(i,0,['radar','Radar'],['candidaturas','Candidaturas'])}return a};
 const ABAS=[['resumo','Resumo'],['conversas','Conversas'],['favoritos','Favoritos'],['cv','CV'],['perfil','Perfil'],['plano','Plano'],['definicoes','Definições']];
 function topo(){
   const nav=document.querySelector('header nav');if(!nav)return;
   nav.querySelectorAll('.jtop').forEach(x=>x.remove());
   const p=dados&&dados.perfil;if(!p)return;
   const ini=(p.nome||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');
-  const aco=p.plano==='premium'?el('span',{class:'tg ok jtop'},'Conta Premium'):el('button',{class:'tg planotag jtop',type:'button',onclick:()=>ir('plano'),'aria-label':'Conta grátis: '+p.contactados+' de '+p.limite+' orientadores. Ver plano Premium'},'Grátis · '+p.contactados+' de '+p.limite+' orientadores');
+  const aco=pago(p)?el('span',{class:'tg ok jtop'},p.plano==='plus'?'Conta Plus':'Conta Premium'):el('button',{class:'tg planotag jtop',type:'button',onclick:()=>ir('plano'),'aria-label':'Conta grátis: '+p.contactados+' de '+p.limite+' orientadores. Ver plano Premium'},'Grátis · '+p.contactados+' de '+p.limite+' orientadores');
   const av=el('button',{class:'avatarbtn jtop',type:'button','aria-label':'O meu perfil',onclick:()=>ir('perfil')},ini);
   nav.insertBefore(aco,$('#sair'));nav.insertBefore(av,$('#sair'));
 }
 function shell(...conteudo){
   $('#sair').hidden=false;topo();
-  const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...ABAS.map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)),el('a',{href:'index.html#lista',class:'lnk'},'Lista de orientadores'));
+  const nav=el('nav',{class:'side','aria-label':'Área do júnior'},...abasVisiveis().map(([k,t])=>el('button',{type:'button',class:k===aba?'on':'','aria-current':k===aba?'page':false,onclick:()=>ir(k)},t)),el('a',{href:'index.html#lista',class:'lnk'},'Lista de orientadores'));
   set(el('div',{class:'shell'},nav,el('div',{class:'main'},barra(),...conteudo)));
 }
-function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,cv:cvAba,perfil:()=>perfilForm(dados.perfil),plano:planos,definicoes:definicoes})[k]()}
+function ir(k){aba=k;({resumo:painel,conversas:conversas,favoritos:favoritos,cv:cvAba,radar:radarAba,candidaturas:candidaturasAba,perfil:()=>perfilForm(dados.perfil),plano:planos,definicoes:definicoes})[k]()}
 /* ---------- Perfil ---------- */
 function perfilForm(p){
   const novo=!p;p=p||{zonas:[],visivel:true};
@@ -188,22 +189,65 @@ async function cvAba(){
   shell(...corpo);
 }
 
+/* ---------- Radar e candidaturas (Plus) ---------- */
+function soPlus(titulo,texto){return shell(el('h1',{},titulo),el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Faz parte do Plus'),el('p',{},texto),el('button',{class:'btn',type:'button',onclick:()=>ir('plano')},'Ver plano Plus')))}
+function radarAba(){
+  aba='radar';const p=dados.perfil;
+  if(p.plano!=='plus')return soPlus('Radar de vagas','Diz-nos a zona e a área que procuras e avisamos-te por e-mail quando abrir vaga em qualquer orientador que corresponda, mesmo que não o tenhas guardado nos favoritos.');
+  const rd=dados.radar||{};
+  const zs=el('div',{class:'filters',role:'group','aria-label':'Zonas do radar'},...ZONAS.map(([k,l])=>el('label',{class:'check',style:'margin:0'},el('input',{type:'checkbox',value:k,checked:(rd.zonas||[]).includes(k)}),el('span',{},l))));
+  const f=el('form',{novalidate:true},el('p',{style:'font-weight:600;margin:0 0 6px'},'Zonas'),zs,
+    el('p',{class:'hint',style:'margin:6px 0 12px'},'Sem nenhuma zona escolhida, avisamos para o país todo.'),
+    el('label',{for:'ra'},'Área (opcional)'),el('input',{id:'ra',type:'text',maxlength:'80',placeholder:'Ex.: clínica',value:rd.area||''}),
+    el('label',{class:'check'},el('input',{id:'ral',type:'checkbox',checked:p.alertas!==false,onchange:e=>once(e.target,async()=>{const r=await api('junior','POST',{acao:'alertas',sim:e.target.checked});if(r.ok){dados=r.d;toast(e.target.checked?'Alertas ligados.':'Alertas desligados.')}else toast(r.d.erro||'Não foi possível guardar.')})}),el('span',{},'Receber alertas de vaga por e-mail')),
+    el('button',{class:'btn',type:'submit'},'Guardar radar'));
+  f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
+    const r=await api('junior','POST',{acao:'radar',zonas:[...zs.querySelectorAll('input:checked')].map(i=>i.value),area:f.ra.value});
+    if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');dados=r.d;toast('Radar guardado.');radarAba()})});
+  shell(el('h1',{},'Radar de vagas'),el('p',{class:'sub'},'Avisamos-te por e-mail quando abrir vaga num orientador da tua zona e área.'),el('div',{class:'panel'},f));
+}
+const ETAPAS=[['a_contactar','A contactar'],['enviado','Pedido enviado'],['aguardar','À espera de resposta'],['respondeu','Respondeu'],['entrevista','Entrevista'],['recusado','Recusado'],['aceite','Aceite']];
+function candidaturasAba(){
+  aba='candidaturas';const p=dados.perfil;
+  if(p.plano!=='plus')return soPlus('Candidaturas','Acompanha cada orientador que contactas: em que etapa está e a data para voltares a insistir.');
+  const cs=dados.candidaturas||[],hoje=new Date().toISOString().slice(0,10);
+  const sel=el('select',{id:'cd-sel','aria-label':'Escolher orientador'},el('option',{value:''},'A carregar…'));
+  const add=el('button',{class:'btn',type:'button'},'Acrescentar');
+  carregarOrientadores().then(o=>{const ja=new Set(cs.map(c=>c.orientador));sel.replaceChildren(el('option',{value:''},'Escolhe um/a orientador/a…'),...o.filter(x=>!ja.has(x.id)).map(x=>el('option',{value:x.id},x.nome+(x.cidade?' ('+x.cidade+')':'')+(x.aberto?' · com vaga':''))))});
+  add.addEventListener('click',()=>once(add,async()=>{if(!sel.value)return toast('Escolhe primeiro um/a orientador/a.');const r=await api('junior','POST',{acao:'candidatura',orientador:sel.value,etapa:'a_contactar'});if(r.ok){dados=r.d;candidaturasAba()}else toast(r.d.erro||'Não foi possível guardar.')}));
+  const cartao=c=>{
+    const e=el('select',{'aria-label':'Etapa'},...ETAPAS.map(([k,t])=>el('option',{value:k,selected:k===c.etapa},t)));
+    const d=el('input',{type:'date','aria-label':'Data para insistir',value:c.insistir_em||''});
+    const n=el('input',{type:'text',maxlength:'300','aria-label':'Nota',placeholder:'Nota (opcional)',value:c.nota||''});
+    const gr=el('button',{class:'btn ghost',type:'button'},'Guardar');
+    gr.addEventListener('click',()=>once(gr,async()=>{const r=await api('junior','POST',{acao:'candidatura',orientador:c.orientador,etapa:e.value,nota:n.value,insistir_em:d.value});if(r.ok){dados=r.d;toast('Guardado.');candidaturasAba()}else toast(r.d.erro||'Não foi possível guardar.')}));
+    const rm=el('button',{class:'linkbtn',type:'button',onclick:ev=>once(ev.currentTarget,async()=>{const r=await api('junior','POST',{acao:'candidatura_remover',orientador:c.orientador});if(r.ok){dados=r.d;candidaturasAba()}else toast(r.d.erro||'Não foi possível remover.')})},'Remover');
+    const insistir=c.insistir_em&&c.insistir_em<=hoje&&!['aceite','recusado'].includes(c.etapa);
+    return el('div',{class:'panel',style:'margin-top:12px'},el('div',{class:'row',style:'justify-content:space-between'},el('span',{},el('b',{},c.nome),c.cidade?' · '+c.cidade:''),el('span',{class:'tg'+(c.aberto?' ok':'')},c.aberto?'Com vaga':'Sem vaga')),
+      insistir?el('p',{class:'notice',role:'status',style:'margin:10px 0'},'Já podes insistir com este orientador.'):null,
+      el('div',{class:'row',style:'margin-top:10px'},e,d),el('div',{style:'margin-top:8px'},n),el('div',{class:'row',style:'margin-top:10px'},gr,rm));
+  };
+  shell(el('h1',{},'Candidaturas'),el('p',{class:'sub'},'Etapa de cada contacto e a data para voltares a insistir.'),
+    el('div',{class:'panel'},el('div',{class:'row'},sel,add)),
+    ...(cs.length?cs.map(cartao):[el('p',{class:'hint',style:'margin-top:12px'},'Ainda não acompanhas nenhum orientador. Escolhe um acima para começar.')]));
+}
+
 /* ---------- Plano ---------- */
 const euros=c=>(c/100).toLocaleString('pt-PT',{minimumFractionDigits:c%100?2:0})+' €';
 function barra(){
-  const p=dados.perfil,prem=p.plano==='premium';
+  const p=dados.perfil,prem=pago(p);
   return el('div',{class:'planobar',role:'status'},
-    el('span',{class:'tg'+(prem?' ok':'')},prem?'Conta Premium':'Conta grátis'),
+    el('span',{class:'tg'+(prem?' ok':'')},prem?(p.plano==='plus'?'Conta Plus':'Conta Premium'):'Conta grátis'),
     el('span',{class:'hint',style:'margin:0'},prem?'Contactas até '+p.limite+' orientadores.':'Falaste com '+p.contactados+' de '+p.limite+' orientadores.'),
     null);
 }
 function linha(ok,t){return el('li',{class:ok?'sim':'nao'},el('span',{class:'ic','aria-hidden':'true'},ok?'✓':'✕'),el('span',{},t),el('span',{class:'sr'},ok?' (incluído)':' (não incluído)'))}
-async function pagar(btn){
-  await once(btn,async()=>{const r=await api('junior','POST',{acao:'checkout'});if(r.ok&&r.d.url)location.href=r.d.url;else toast(r.d.erro||'Não foi possível abrir o pagamento.')});
+async function pagar(btn,plano){
+  await once(btn,async()=>{const r=await api('junior','POST',{acao:'checkout',plano:plano||'premium'});if(r.ok&&r.d.url)location.href=r.d.url;else toast(r.d.erro||'Não foi possível abrir o pagamento.')});
 }
 function planos(){
   aba='plano';
-  const p=dados.perfil,prem=p.plano==='premium',preco=euros(dados.preco||300);
+  const p=dados.perfil,prem=pago(p),eplus=p.plano==='plus',preco=euros(dados.preco||500);
   const gratis=el('section',{class:'plano'},el('h2',{},'Grátis'),el('p',{class:'preco'},'0 €'),
     el('ul',{class:'feat'},linha(true,'Perfil visível a orientadores'),linha(true,'Falar com até 2 orientadores'),linha(true,'Chat com cada orientador'),linha(false,'Falar com até 10 orientadores'),linha(false,'Alertas de vaga por e-mail'),linha(false,'Guardar favoritos'),linha(false,'Avaliação escrita do teu CV')),
     el('button',{class:'btn ghost',type:'button',onclick:()=>painel()},prem?'Voltar':'Continuar com o plano grátis'));
@@ -211,8 +255,14 @@ function planos(){
     el('p',{class:'preco'},el('small',{},'Apenas '),el('b',{},preco),el('small',{},' únicos')),
     el('p',{class:'hint',style:'margin:-6px 0 12px'},'Um só pagamento, 12 meses, sem renovação automática. Pagamento não reembolsável.'),
     el('ul',{class:'feat'},linha(true,'Tudo do plano grátis'),linha(true,'Falar com até 10 orientadores'),linha(true,'Alertas de vaga por e-mail'),linha(true,'Guardar favoritos'),linha(true,'Avaliação escrita do teu CV')),
-    prem?el('p',{class:'notice'},'Já tens o Premium.'):el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget)},'Passar a Premium por '+preco+' únicos'));
-  shell(el('h1',{},'Escolhe o teu plano'),el('p',{class:'sub'},'Podes começar grátis e passar a Premium quando quiseres.'),el('div',{class:'planos'},gratis,premium));
+    prem?el('p',{class:'notice'},eplus?'Tens o Plus, que inclui o Premium.':'Já tens o Premium.'):el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget,'premium')},'Passar a Premium por '+preco+' únicos'));
+  const precoPlus=euros(dados.precoPlus||1200),difPlus=euros(Math.max(100,(dados.precoPlus||1200)-(dados.preco||500)));
+  const plus=dados.plusAtivo?el('section',{class:'plano'},el('h2',{},'Plus'),
+    el('p',{class:'preco'},el('small',{},'Apenas '),el('b',{},precoPlus),el('small',{},' únicos')),
+    el('p',{class:'hint',style:'margin:-6px 0 12px'},'Um só pagamento, 12 meses, sem renovação automática. Pagamento não reembolsável.'+(p.plano==='premium'?' Como já tens o Premium, pagas só a diferença: '+difPlus+'.':'')),
+    el('ul',{class:'feat'},linha(true,'Tudo do Premium'),linha(true,'Radar de vagas: aviso quando abre vaga na tua zona e área'),linha(true,'Painel de candidaturas, com a data para insistir'),linha(true,'Avaliação escrita do CV e versão melhorada')),
+    eplus?el('p',{class:'notice'},'Já tens o Plus.'):el('button',{class:'btn',type:'button',onclick:e=>pagar(e.currentTarget,'plus')},p.plano==='premium'?'Passar a Plus por '+difPlus:'Passar a Plus por '+precoPlus+' únicos')):null;
+  shell(el('h1',{},'Escolhe o teu plano'),el('p',{class:'sub'},'Podes começar grátis e passar a um plano pago quando quiseres.'),el('div',{class:'planos'},gratis,premium,plus));
 }
 
 
@@ -247,7 +297,7 @@ async function carregarOrientadores(){
 }
 function favoritos(){
   aba='favoritos';
-  const p=dados.perfil,prem=p.plano==='premium',fs=dados.favoritos||[];
+  const p=dados.perfil,prem=pago(p),fs=dados.favoritos||[];
   if(!prem){
     return shell(el('h1',{},'Favoritos'),el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Faz parte do Premium'),
       el('p',{},'Guarda os orientadores que te interessam e recebe um e-mail quando um deles abrir uma vaga.'),
@@ -283,7 +333,7 @@ async function carregar(){
   dados=r.d;
   if(!dados.perfil)return perfilForm();
   if(querPlano){querPlano=false;planos()}else painel();
-  if(querPagar&&dados.perfil.plano!=='premium'){
+  if(querPagar&&!pago(dados.perfil)){
     querPagar=false;toast('A abrir o pagamento…');
     const c=await api('junior','POST',{acao:'checkout'});
     if(c.ok&&c.d.url)location.href=c.d.url;else toast(c.d.erro||'Não foi possível abrir o pagamento.');

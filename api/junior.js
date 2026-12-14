@@ -10,6 +10,8 @@ const ERROS = {
   email_por_confirmar: 'Confirma primeiro o e-mail da conta (vê a tua caixa de entrada e o spam).',
   consentimento: 'Precisamos da tua autorização para criar o perfil.'
 };
+const precoPremium = () => Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '500', 10) || 500));
+const precoPlus = () => Math.max(100, Math.min(5000, parseInt(process.env.PLUS_CENTS || '1200', 10) || 1200));
 async function estadoCompleto(s) {
   const p = await L.sb('/rest/v1/rpc/meu_perfil_junior', { method: 'POST', token: s.token, json: {} });
   const perfil = p.ok && p.data && typeof p.data === 'object' ? p.data : null;
@@ -20,7 +22,12 @@ async function estadoCompleto(s) {
   }
   let favoritos = [];
   if (perfil) { const f = await L.sb('/rest/v1/rpc/meus_favoritos', { method: 'POST', token: s.token, json: {} }); if (f.ok && Array.isArray(f.data)) favoritos = f.data; }
-  return { perfil, conversas, favoritos, preco: Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '300', 10) || 300)) };
+  let radar = {}, candidaturas = [];
+  if (perfil && perfil.plano === 'plus') {
+    const r = await L.sb('/rest/v1/rpc/meu_radar', { method: 'POST', token: s.token, json: {} }); if (r.ok && r.data && typeof r.data === 'object') radar = r.data;
+    const c = await L.sb('/rest/v1/rpc/minhas_candidaturas', { method: 'POST', token: s.token, json: {} }); if (c.ok && Array.isArray(c.data)) candidaturas = c.data;
+  }
+  return { perfil, conversas, favoritos, radar, candidaturas, preco: precoPremium(), precoPlus: precoPlus(), plusAtivo: process.env.PLUS_ATIVO === '1' };
 }
 function lerCru(req) {
   return new Promise((ok, falha) => {
@@ -46,23 +53,28 @@ async function webhook(req, res, cru) {
   if (real && (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded')) {
     const x = ev.data && ev.data.object;
     if (x && x.payment_status === 'paid' && L.UUID.test(String(x.client_reference_id || ''))) {
-      const r = await L.sb('/rest/v1/rpc/ativar_premium', { method: 'POST', json: { p_user: x.client_reference_id, p_sessao: String(x.id), p_cliente: String(x.customer || ''), p_segredo: process.env.PREMIUM_DB_SECRET || '' } });
+      const plano = x.metadata && x.metadata.plano === 'plus' ? 'plus' : 'premium';
+      const r = await L.sb('/rest/v1/rpc/ativar_plano', { method: 'POST', json: { p_user: x.client_reference_id, p_sessao: String(x.id), p_cliente: String(x.customer || ''), p_segredo: process.env.PREMIUM_DB_SECRET || '', p_plano: plano } });
       if (!r.ok) return L.send(res, 500, { erro: L.ERRO });
     }
   }
   L.send(res, 200, { ok: true });
 }
-async function checkout(s, res) {
+async function checkout(s, res, pedido) {
+  const plano = pedido === 'plus' ? 'plus' : 'premium';
   const chave = process.env.STRIPE_SECRET_KEY;
-  if (!chave || (!/^(sk|rk)_live_/.test(chave) && process.env.STRIPE_ACEITAR_TESTE !== '1')) return L.send(res, 503, { erro: 'O Premium ainda não está disponível.' });
+  if (!chave || (!/^(sk|rk)_live_/.test(chave) && process.env.STRIPE_ACEITAR_TESTE !== '1')) return L.send(res, 503, { erro: 'O pagamento ainda não está disponível.' });
+  if (plano === 'plus' && process.env.PLUS_ATIVO !== '1') return L.send(res, 503, { erro: 'O plano Plus ainda não está disponível.' });
   if (!(await L.allow('jpay:' + s.uid))) return L.send(res, 429, { erro: 'Demasiadas tentativas. Espera 15 minutos e tenta de novo.' });
   const e = await estadoCompleto(s);
   if (!e.perfil) return L.send(res, 400, { erro: 'Cria primeiro o teu perfil.' });
-  if (e.perfil.plano === 'premium') return L.send(res, 400, { erro: 'Já tens o plano Premium.' });
-  const cents = Math.max(100, Math.min(2000, parseInt(process.env.PREMIUM_CENTS || '300', 10) || 300));
+  if (e.perfil.plano === 'plus' || (plano === 'premium' && e.perfil.plano === 'premium')) return L.send(res, 400, { erro: 'Já tens este plano ou um superior.' });
+  const melhoria = plano === 'plus' && e.perfil.plano === 'premium';
+  const cents = plano === 'plus' ? (melhoria ? Math.max(100, precoPlus() - precoPremium()) : precoPlus()) : precoPremium();
+  const nomeProduto = plano === 'plus' ? (melhoria ? 'Rumo Júnior Plus: passagem do Premium (12 meses)' : 'Rumo Júnior Plus (12 meses)') : 'Rumo Júnior Premium (12 meses)';
   const f = new URLSearchParams({ mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur',
-    'line_items[0][price_data][unit_amount]': String(cents), 'line_items[0][price_data][product_data][name]': 'Rumo Júnior Premium (12 meses)',
-    'custom_text[submit][message]': 'Ao pagar, aceitas que o Premium é ativado de imediato e que o pagamento não é reembolsável, exceto quando a lei o exigir. Termos em rumojunior.com/termos.html',
+    'line_items[0][price_data][unit_amount]': String(cents), 'line_items[0][price_data][product_data][name]': nomeProduto, 'metadata[plano]': plano,
+    'custom_text[submit][message]': 'Ao pagar, aceitas que o plano é ativado de imediato e que o pagamento não é reembolsável, exceto quando a lei o exigir. Termos em rumojunior.com/termos.html',
     client_reference_id: s.uid, success_url: SITE + '/junior.html?premium=ok', cancel_url: SITE + '/junior.html?premium=cancelado', locale: 'pt' });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });
   const d = await r.json().catch(() => ({}));
@@ -120,7 +132,24 @@ module.exports = async (req, res) => {
       if (!r.ok || r.data !== true) return L.send(res, 400, { erro: ERROS[String((r.data && r.data.message) || '').trim()] || 'Não foi possível guardar.' });
       return L.send(res, 200, await estadoCompleto(s));
     }
-    if (b.acao === 'checkout') return checkout(s, res);
+    if (b.acao === 'checkout') return checkout(s, res, b.plano);
+    if (b.acao === 'radar') {
+      const zonas = Array.isArray(b.zonas) ? b.zonas.filter((z) => ZONAS.includes(z)) : [];
+      const r = await L.sb('/rest/v1/rpc/definir_radar', { method: 'POST', token: s.token, json: { p_zonas: zonas, p_area: txt(b.area, 80) } });
+      if (!r.ok) return L.send(res, 400, { erro: /plus/.test(String((r.data && r.data.message) || '')) ? 'O radar faz parte do plano Plus.' : 'Não foi possível guardar.' });
+      return L.send(res, 200, await estadoCompleto(s));
+    }
+    if (b.acao === 'candidatura' && L.UUID.test(String(b.orientador || ''))) {
+      const etapa = txt(b.etapa, 20);
+      const dia = /^\d{4}-\d{2}-\d{2}$/.test(String(b.insistir_em || '')) ? b.insistir_em : null;
+      const r = await L.sb('/rest/v1/rpc/guardar_candidatura', { method: 'POST', token: s.token, json: { p_orientador: b.orientador, p_etapa: etapa, p_nota: txt(b.nota, 300), p_insistir: dia } });
+      if (!r.ok) { const m = String((r.data && r.data.message) || ''); return L.send(res, 400, { erro: /plus/.test(m) ? 'O painel de candidaturas faz parte do plano Plus.' : /limite/.test(m) ? 'Chegaste ao máximo de 50 candidaturas.' : 'Não foi possível guardar.' }); }
+      return L.send(res, 200, await estadoCompleto(s));
+    }
+    if (b.acao === 'candidatura_remover' && L.UUID.test(String(b.orientador || ''))) {
+      await L.sb('/rest/v1/rpc/remover_candidatura', { method: 'POST', token: s.token, json: { p_orientador: b.orientador } });
+      return L.send(res, 200, await estadoCompleto(s));
+    }
     if (b.acao === 'favorito' && L.UUID.test(String(b.orientador || ''))) {
       const r = await L.sb('/rest/v1/rpc/alternar_favorito', { method: 'POST', token: s.token, json: { p_orientador: b.orientador } });
       if (!r.ok) {

@@ -2,8 +2,8 @@
 // Avaliação de CV (Premium: avaliação escrita; Plus: também versão melhorada).
 // Os ficheiros ficam num bucket privado; o acesso é sempre pela sessão do utilizador (regras RLS) e verificado no servidor.
 const crypto = require('crypto');
-const L = require('./_lib');
-const { avisarCV } = require('./_aviso');
+const L = require('../api/_lib');
+const { avisarCV } = require('../api/_aviso');
 const MAX = 1900000;
 const txt = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const MSG = {

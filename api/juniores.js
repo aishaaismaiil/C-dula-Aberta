@@ -1,6 +1,8 @@
 'use strict';
 const L = require('./_lib');
 module.exports = async (req, res) => {
+  // /api/cv é reencaminhado para aqui (o plano gratuito da Vercel limita o número de funções).
+  if (req.query && req.query.cv === '1') return require('../server/cv')(req, res);
   if (!L.guard(req, res, ['GET', 'POST'])) return;
   try {
     const s = await L.session(req, res);

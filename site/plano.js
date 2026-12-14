@@ -7,8 +7,10 @@ const euros=c=>(c/100).toLocaleString('pt-PT',{minimumFractionDigits:c%100?2:0})
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
 async function get(p){try{const r=await fetch('/api/'+p,{headers:{'X-RJ':'1'},credentials:'same-origin'});return r.ok?await r.json():null}catch(_){return null}}
 async function post(b){try{const r=await fetch('/api/junior',{method:'POST',headers:{'X-RJ':'1','Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(b)});let d={};try{d=await r.json()}catch(_){}return{ok:r.ok,d}}catch(_){return{ok:false,d:{erro:'Sem ligação. Verifica a internet e tenta de novo.'}}}}
+const movel=window.matchMedia('(max-width:820px)').matches;
 function pos(n){const a=document.getElementById('sair')||document.getElementById('entrar');return a}
-function tag(texto,mais){const t=el('span',{class:'tg planotag'+(mais?' ok':''),id:'rj-plano',role:'status'},texto);const ref=pos();ref?nav.insertBefore(t,ref):nav.append(t);return t}
+function poe(e){const h=document.getElementById('hquick');if(movel&&h){h.append(e);return}const ref=pos();ref?nav.insertBefore(e,ref):nav.append(e)}
+function tag(texto,mais){const t=el('span',{class:'tg planotag'+(mais?' ok':''),id:'rj-plano',role:'status'},texto);poe(t);return t}
 function abrir(d){
   const atual=d.perfil.plano||'base';
   const feat={
@@ -36,10 +38,10 @@ function abrir(d){
     tag('Plano '+NOMES[p],p!=='base');
     if(p!=='plus'){
       const b=el('button',{class:'btn upg',type:'button',onclick:()=>abrir(j)},'Atualizar plano');
-      const ref=pos();ref?nav.insertBefore(b,ref):nav.append(b);
+      poe(b);
     }else{
       const b=el('button',{class:'linkbtn',type:'button',onclick:()=>abrir(j)},'Ver planos');
-      const ref=pos();ref?nav.insertBefore(b,ref):nav.append(b);
+      poe(b);
     }
     return;
   }

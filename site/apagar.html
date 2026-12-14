@@ -15,4 +15,4 @@ b.addEventListener('click',async function(){if(b.disabled)return;b.disabled=true
 try{var r=await fetch(C.url+'/rest/v1/rpc/apagar_perfil_junior',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:t})});
 if(!r.ok)throw 0;var ok=await r.json();m.textContent=ok?'Perfil apagado.':'Este perfil já tinha sido apagado.';b.hidden=true}
 catch(e){toast('Não foi possível apagar agora. Tenta de novo.');b.disabled=false}})})();
-</script></body></html>
+</script><script src="mobile.js" defer></script></body></html>

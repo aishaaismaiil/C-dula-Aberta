@@ -1,8 +1,5 @@
--- Atualização obrigatória dos perfis de orientadores e aceitação expressa dos termos.
--- Versão dos termos: rj-orientadores-v1-2026-12-19
---
--- IMPORTANTE: aplicar apenas quando os orientadores já tiverem recebido o aviso por e-mail.
--- A migração marca os perfis existentes como pendentes, sem alterar a sua listagem pública atual.
+-- IMPORTANTE: aplicar apenas depois do envio do aviso por e-mail aos orientadores.
+-- Perfis existentes passam a ter a atualização pendente sem serem removidos da lista pública.
 
 alter table public.orientadores
   add column if not exists modalidade_atendimento text
@@ -57,6 +54,15 @@ alter table public.orientadores
       and termos_orientador_origem is not null
     )
   );
+
+
+-- Campos de aceitação não são legíveis nem graváveis diretamente pelo cliente.
+revoke all on column public.orientadores.atualizacao_orientador_concluida from anon, authenticated;
+revoke all on column public.orientadores.atualizacao_orientador_concluida_em from anon, authenticated;
+revoke all on column public.orientadores.termos_orientador_versao from anon, authenticated;
+revoke all on column public.orientadores.termos_orientador_aceites_em from anon, authenticated;
+revoke all on column public.orientadores.termos_orientador_origem from anon, authenticated;
+revoke all on column public.orientadores.termos_orientador_prova from anon, authenticated;
 
 -- Os dados comerciais e a modalidade de atendimento são públicos no perfil do orientador.
 grant select (

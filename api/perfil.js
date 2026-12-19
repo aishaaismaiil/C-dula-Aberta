@@ -39,8 +39,7 @@ module.exports = async (req, res) => {
         orientacao_condicoes: p.orientacao_condicoes,
         modalidade_atendimento: p.modalidade_atendimento,
         local_estagio: p.local_estagio,
-        atualizacao_orientador_concluida: p.atualizacao_orientador_concluida,
-        atualizacao_orientador_concluida_em: p.atualizacao_orientador_concluida_em,
+        atualizacao_orientador_concluida: true
       }});
     }
     const upd = {};

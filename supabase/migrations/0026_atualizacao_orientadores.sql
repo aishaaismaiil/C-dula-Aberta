@@ -65,13 +65,21 @@ grant select (
   orientacao_condicoes
 ) on public.orientadores to anon, authenticated;
 
--- Campo de estado simples na ficha para o orientador reconhecer que falta atualizar.
+-- Campo simples de estado; o registo probatório fica numa tabela privada.
 alter table public.orientadores
   add column if not exists atualizacao_orientador_concluida boolean not null default false;
 grant select (atualizacao_orientador_concluida) on public.orientadores to authenticated;
 revoke update (atualizacao_orientador_concluida) on public.orientadores from anon, authenticated;
 
--- Registo privado da aceitação dos termos: nunca é exposto no diretório público.
+-- Modalidade e preço são públicos no perfil; a prova de consentimento não é.
+grant select (
+  modalidade_atendimento,
+  orientacao_modalidade,
+  orientacao_preco,
+  orientacao_unidade,
+  orientacao_condicoes
+) on public.orientadores to anon, authenticated;
+
 create table if not exists public.orientador_aceitacoes (
   orientador_id uuid primary key references public.orientadores(id) on delete cascade,
   modalidade text not null check (modalidade in ('gratuita','remunerada')),

@@ -88,6 +88,7 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   const aceitou = JSON.parse(calls.find(c => c.url.includes('aceitar_atualizacao_orientador')).o.body);
   assert.equal(aceitou.p_modalidade, 'gratuita');
   assert.equal(aceitou.p_aceitar_termos, true);
+  assert.equal(aceitou.p_user_id, 'u1', 'UID vem da sessão validada no servidor');
 
   // pedidos e juniores ficam bloqueados até concluir atualização
   calls.length = 0;

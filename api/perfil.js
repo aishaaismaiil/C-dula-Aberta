@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          p_user_id: s.user.id,
+          p_user_id: s.uid,
           p_modalidade: b.modalidade,
           p_preco: b.preco == null || b.preco === '' ? null : Number(b.preco),
           p_unidade: b.unidade || null,

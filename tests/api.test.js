@@ -81,7 +81,7 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   // aceitação obrigatória: perfil e termos ficam registados via RPC com a sessão do próprio orientador
   calls.length = 0;
   handler = (u) => u.includes('aceitar_atualizacao_orientador') ? ok(true) :
-    u.includes('meu_perfil') ? ok([{ orientacao_modalidade: 'gratuita', atualizacao_orientador_concluida: true, termos_orientador_versao: 'rj-orientadores-v1-2026-12-19' }]) : ok(null);
+    u.includes('meu_perfil') ? ok([{ orientacao_modalidade: 'gratuita', atualizacao_orientador_concluida: true }]) : ok(null);
   s = await run('perfil', 'POST', { acao: 'aceitar_atualizacao', modalidade: 'gratuita', atendimento: 'online', local_estagio: 'nao', perfil_confirmado: true, aceitar_termos: true }, C);
   assert.equal(s.statusCode, 200);
   assert(calls.some(c => c.url.includes('aceitar_atualizacao_orientador')), 'aceitação segue para RPC');
@@ -99,17 +99,18 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   assert.equal(s.statusCode, 428, 'juniores bloqueados enquanto a atualização está pendente');
 
   // pedidos
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : ok([]);
   s = await run('pedidos', 'POST', { id: 'x', estado: 'aceite' }, C); assert.equal(s.statusCode, 400);
   s = await run('pedidos', 'POST', { id: '11111111-1111-1111-1111-111111111111', estado: 'pendente' }, C); assert.equal(s.statusCode, 400);
-  handler = () => ok([{ id: 'a' }]);
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : ok([{ id: 'a' }]);
   s = await run('pedidos', 'POST', { id: '11111111-1111-1111-1111-111111111111', estado: 'aceite' }, C); assert.equal(s.statusCode, 200);
-  handler = () => ok([]);
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : ok([]);
   s = await run('pedidos', 'POST', { id: '11111111-1111-1111-1111-111111111111', estado: 'aceite' }, C); assert.equal(s.statusCode, 400, 'pedido de outro orientador');
 
   // juniores: e-mail só com limite
-  handler = (u) => u.includes('registar_tentativa') ? ok(true) : ok('j@x.pt');
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : u.includes('registar_tentativa') ? ok(true) : ok('j@x.pt');
   s = await run('juniores', 'POST', { id: '11111111-1111-1111-1111-111111111111' }, C); assert.equal(s.body.email, 'j@x.pt');
-  handler = (u) => u.includes('registar_tentativa') ? ok(false) : ok('j@x.pt');
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : u.includes('registar_tentativa') ? ok(false) : ok('j@x.pt');
   s = await run('juniores', 'POST', { id: '11111111-1111-1111-1111-111111111111' }, C); assert.equal(s.statusCode, 429);
 
   // criar-ficha: exige sessão e consentimento; envia só zonas válidas

@@ -35,3 +35,14 @@ Tudo em produção. Último commit: chat ao vivo (c7829f5). Testes: `node tests/
 - Pendente (Aisha): env vars no Vercel: STRIPE_SECRET_KEY (sk_test_…), STRIPE_WEBHOOK_SECRET (whsec_…, endpoint https://rumojunior.com/api/junior, evento checkout.session.completed), PREMIUM_DB_SECRET (segredo gerado na tabela premium_segredo; falta pôr no Vercel), opcional PREMIUM_CENTS (300). BREVO_API_KEY. Depois redeploy.
 - Por testar de ponta a ponta: registo júnior real, aceitar dos dois lados, pagamento com cartão de teste 4242 4242 4242 4242.
 - Ideias: bolhas do chat real iguais às do topo; "Premium em breve" no site; post LinkedIn.
+
+
+## Sessão 2026-12-19 — Atualização obrigatória de orientadores (em desenvolvimento)
+- Branch GitHub: `feat/atualizacao-orientadores` (não fundida em `main`).
+- Migração criada: `supabase/migrations/0026_atualizacao_orientadores.sql`.
+- Colunas novas previstas: modalidade da orientação, preço/unidade/condições, modalidade de atendimento, atualização concluída, data, versão dos termos, data de aceitação, origem da aceitação e referência de prova.
+- RPC `aceitar_atualizacao_orientador`: grava a aceitação expressa do próprio orientador com data/versão/origem definidas pelo servidor.
+- APIs existentes `eu`, `perfil`, `pedidos` e `juniores` estão a ser adaptadas, sem criar novas funções serverless.
+- Atenção: NÃO aplicar a migração de produção nem fundir a branch antes de enviar o aviso aos orientadores. A coluna `atualizacao_orientador_concluida` começa a false para perfis existentes e irá bloquear pedidos/juniores depois da migração.
+- Respostas por e-mail: preencher os campos diretamente em `public.orientadores`, definir `termos_orientador_origem='email'` e guardar a referência do e-mail em `termos_orientador_prova`. A aceitação tem de ser expressa.
+- A comissão de 10% sobre o bruto e taxas Stripe adicionais só devem ser cobradas quando a funcionalidade de pagamentos estiver operacional; nada de cobrar agora.

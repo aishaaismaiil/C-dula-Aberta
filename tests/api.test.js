@@ -78,6 +78,26 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   assert(patch.url.includes('id=eq.11111111-1111-1111-1111-111111111111') && !patch.url.includes('user_id'), 'grava por id, não por user_id');
   assert(patch.url.includes('select=id'), 'só pede colunas legíveis');
 
+  // aceitação obrigatória: perfil e termos ficam registados via RPC com a sessão do próprio orientador
+  calls.length = 0;
+  handler = (u) => u.includes('aceitar_atualizacao_orientador') ? ok(true) :
+    u.includes('meu_perfil') ? ok([{ orientacao_modalidade: 'gratuita', atualizacao_orientador_concluida: true, termos_orientador_versao: 'rj-orientadores-v1-2026-12-19' }]) : ok(null);
+  s = await run('perfil', 'POST', { acao: 'aceitar_atualizacao', modalidade: 'gratuita', atendimento: 'online', local_estagio: 'nao', perfil_confirmado: true, aceitar_termos: true }, C);
+  assert.equal(s.statusCode, 200);
+  assert(calls.some(c => c.url.includes('aceitar_atualizacao_orientador')), 'aceitação segue para RPC');
+  const aceitou = JSON.parse(calls.find(c => c.url.includes('aceitar_atualizacao_orientador')).o.body);
+  assert.equal(aceitou.p_modalidade, 'gratuita');
+  assert.equal(aceitou.p_aceitar_termos, true);
+
+  // pedidos e juniores ficam bloqueados até concluir atualização
+  calls.length = 0;
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: false }]) : ok([]);
+  s = await run('pedidos', 'GET', null, C);
+  assert.equal(s.statusCode, 428, 'pedidos bloqueados enquanto a atualização está pendente');
+  assert.equal(s.body.atualizacao_pendente, true);
+  s = await run('juniores', 'GET', null, C);
+  assert.equal(s.statusCode, 428, 'juniores bloqueados enquanto a atualização está pendente');
+
   // pedidos
   s = await run('pedidos', 'POST', { id: 'x', estado: 'aceite' }, C); assert.equal(s.statusCode, 400);
   s = await run('pedidos', 'POST', { id: '11111111-1111-1111-1111-111111111111', estado: 'pendente' }, C); assert.equal(s.statusCode, 400);

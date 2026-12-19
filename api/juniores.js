@@ -7,6 +7,12 @@ module.exports = async (req, res) => {
   try {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
+    const m = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+    const perfil = m.ok && Array.isArray(m.data) ? m.data[0] : null;
+    if (!perfil) return L.send(res, 403, { erro: 'Perfil de orientador não encontrado.' });
+    if (perfil.atualizacao_orientador_concluida !== true) {
+      return L.send(res, 428, { erro: 'Conclui a atualização obrigatória do teu perfil para acederes a esta funcionalidade.', atualizacao_pendente: true });
+    }
     if (req.method === 'GET') {
       const r = await L.sb('/rest/v1/rpc/juniores_para_orientador', { method: 'POST', token: s.token, json: {} });
       if (!r.ok || !Array.isArray(r.data)) return L.send(res, 500, { erro: L.ERRO });

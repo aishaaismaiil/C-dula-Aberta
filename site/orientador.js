@@ -371,7 +371,7 @@ async function carregar(){
 function painelAtualizacao(){
   const box=el('div',{class:'panel',style:'max-width:680px;margin:0 auto'});
   const descricao=el('p',{class:'hint'},'Estamos a atualizar a Rumo Júnior. Antes de voltares a utilizar a tua área, confirma os dados do teu perfil e as condições em que disponibilizas orientação.');
-  const free=el('input',{type:'radio',name:'rj-modalidade',value:'gratuita',checked:true});
+  const free=el('input',{type:'radio',name:'rj-modalidade',value:'gratuita'});
   const paid=el('input',{type:'radio',name:'rj-modalidade',value:'remunerada'});
   const preco=el('input',{type:'number',min:'0.01',max:'50000',step:'0.01',inputmode:'decimal',placeholder:'Ex.: 40'});
   const unidade=el('select',{id:'rj-unidade'},el('option',{value:''},'Seleciona a unidade'),el('option',{value:'sessao'},'Por sessão'),el('option',{value:'hora'},'Por hora'),el('option',{value:'mes'},'Por mês'),el('option',{value:'pacote'},'Por pacote'));
@@ -379,7 +379,7 @@ function painelAtualizacao(){
   const atendimento=el('select',{},el('option',{value:''},'Seleciona a modalidade'),el('option',{value:'presencial'},'Presencial'),el('option',{value:'online'},'Online'),el('option',{value:'ambas'},'Presencial e online'));
   const local=el('select',{},el('option',{value:''},'Seleciona uma opção'),el('option',{value:'sim'},'Sim, também posso acolher no meu local de trabalho'),el('option',{value:'combinar'},'Depende: a combinar com cada júnior'),el('option',{value:'nao'},'Não, apenas disponibilizo orientação'));
   const paidFields=el('div',{hidden:true},el('label',{},'Valor cobrado (€)'),preco,el('label',{},'Unidade de cobrança'),unidade,el('label',{},'Condições da orientação'),condicoes);
-  const modality=()=>paid.checked?'remunerada':'gratuita';
+  const modality=()=>paid.checked?'remunerada':free.checked?'gratuita':null;
   const refresh=()=>{paidFields.hidden=!paid.checked};
   free.addEventListener('change',refresh);paid.addEventListener('change',refresh);
   const profileOk=el('input',{type:'checkbox'});
@@ -393,6 +393,7 @@ function painelAtualizacao(){
     if(!perfil.cidade||!perfil.area||perfil.area==='A confirmar'||perfil.aberto===null){
       warn.textContent='Primeiro, confirma o teu nome, localização, área e disponibilidade no perfil. Usa o botão “Editar perfil” abaixo.';warn.hidden=false;return;
     }
+    if(!modality()){warn.textContent='Escolhe se a tua orientação é gratuita ou remunerada.';warn.hidden=false;return}
     if(!atendimento.value||!local.value){warn.textContent='Completa a modalidade de atendimento e a informação sobre acolhimento no local de trabalho.';warn.hidden=false;return}
     if(paid.checked&&(!preco.value||Number(preco.value)<=0||!unidade.value||!condicoes.value.trim())){
       warn.textContent='Para orientação remunerada, indica o preço, unidade e condições.';warn.hidden=false;return;

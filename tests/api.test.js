@@ -27,7 +27,7 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   assert.equal(s.statusCode, 403, 'router conta encaminha para login');
   s = await runRouter('vagas', 'perfil', 'GET');
   assert.equal(s.statusCode, 405, 'router vagas encaminha para perfil');
-  let s = await run('login', 'POST', { email: 'a@b.pt', password: 'x' }, { 'x-rj': '' });
+  s = await run('login', 'POST', { email: 'a@b.pt', password: 'x' }, { 'x-rj': '' });
   assert.equal(s.statusCode, 403, 'sem cabeçalho X-RJ');
   s = await run('login', 'POST', { email: 'a@b.pt', password: 'x' }, { origin: 'https://outro.pt' });
   assert.equal(s.statusCode, 403, 'origem diferente');

@@ -53,3 +53,9 @@ Tudo em produção. Último commit: chat ao vivo (c7829f5). Testes: `node tests/
 - `api/perfil.js` valida a sessão pelo mecanismo existente e passa o `user_id` validado ao backend. É obrigatório configurar `SUPABASE_SERVICE_ROLE_KEY` no Vercel como variável server-only (sem prefixo NEXT_PUBLIC e sem devolvê-la ao cliente).
 - A função usa esse ID para localizar o registo ativo e apenas atualiza esse perfil. Antes de ativar, verificar que o mecanismo `L.session` devolve `s.user.id` a partir do token validado.
 - Não executar a migração de produção nem fundir a branch antes de enviar os e-mails aos orientadores e validar os termos finais.
+
+
+## Requisito de ambiente antes da ativação
+- Adicionar no Vercel (Production e Preview) a variável server-only `SUPABASE_SERVICE_ROLE_KEY`, com a service-role key do projeto Supabase. Nunca usar prefixos `NEXT_PUBLIC_`, nem colocar a chave no HTML/JS do cliente.
+- A RPC de aceitação só concede `EXECUTE` a `service_role`; a API `api/perfil.js` valida primeiro a sessão com `L.session` e passa o UID validado (`s.uid`).
+- Testar a aceitação no Preview antes de qualquer merge. A migração ainda não foi aplicada no Supabase.

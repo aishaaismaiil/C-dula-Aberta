@@ -115,20 +115,23 @@ create or replace function public.aceitar_atualizacao_orientador(
 )
 returns boolean
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
   v_orientador_id uuid;
+  v_cidade text;
+  v_area text;
+  v_aberto boolean;
+  v_vagas integer;
+  v_sem_numero_fixo boolean;
   v_preco numeric(10,2);
   v_unidade text;
   v_condicoes text;
 begin
   if v_uid is null then raise exception 'sessao'; end if;
-  if p_perfil_confirmado is not true or p_aceitar_termos is not true then
-    raise exception 'consentimento';
-  end if;
+  if p_perfil_confirmado is not true or p_aceitar_termos is not true then raise exception 'consentimento'; end if;
   if p_modalidade not in ('gratuita','remunerada') then raise exception 'modalidade'; end if;
   if p_atendimento not in ('presencial','online','ambas') then raise exception 'atendimento'; end if;
   if p_local_estagio not in ('sim','nao','combinar') then raise exception 'local_estagio'; end if;
@@ -147,17 +150,22 @@ begin
     v_unidade := p_unidade;
   end if;
 
-  select id into v_orientador_id
+  select id, cidade, area, aberto, vagas, sem_numero_fixo
+    into v_orientador_id, v_cidade, v_area, v_aberto, v_vagas, v_sem_numero_fixo
   from public.orientadores
   where user_id = v_uid and ativo = true
-    and nullif(trim(coalesce(cidade,'')),'') is not null
-    and nullif(trim(coalesce(area,'')),'') is not null
-    and lower(trim(coalesce(area,''))) <> 'a confirmar'
-    and aberto is not null
-    and not (aberto = true and coalesce(sem_numero_fixo,false) = false and coalesce(vagas,0) < 1)
   limit 1;
 
-  if v_orientador_id is null then raise exception 'perfil_incompleto'; end if;
+  if v_orientador_id is null then raise exception 'perfil'; end if;
+  if nullif(trim(coalesce(v_cidade,'')),'') is null
+     or nullif(trim(coalesce(v_area,'')),'') is null
+     or lower(trim(coalesce(v_area,''))) = 'a confirmar'
+     or v_aberto is null then
+    raise exception 'perfil_incompleto';
+  end if;
+  if v_aberto = true and coalesce(v_sem_numero_fixo,false) = false and coalesce(v_vagas,0) < 1 then
+    raise exception 'vagas';
+  end if;
 
   insert into public.orientador_aceitacoes (
     orientador_id, modalidade, preco, unidade, condicoes, atendimento, local_estagio,
@@ -168,28 +176,16 @@ begin
     'Aceitação expressa registada na área de orientador.', now()
   )
   on conflict (orientador_id) do update set
-    modalidade = excluded.modalidade,
-    preco = excluded.preco,
-    unidade = excluded.unidade,
-    condicoes = excluded.condicoes,
-    atendimento = excluded.atendimento,
-    local_estagio = excluded.local_estagio,
-    aceite_termos = true,
-    versao_termos = excluded.versao_termos,
-    aceite_em = excluded.aceite_em,
-    origem = excluded.origem,
-    prova = excluded.prova,
-    atualizado_em = excluded.atualizado_em;
+    modalidade = excluded.modalidade, preco = excluded.preco, unidade = excluded.unidade,
+    condicoes = excluded.condicoes, atendimento = excluded.atendimento, local_estagio = excluded.local_estagio,
+    aceite_termos = true, versao_termos = excluded.versao_termos, aceite_em = excluded.aceite_em,
+    origem = excluded.origem, prova = excluded.prova, atualizado_em = excluded.atualizado_em;
 
   update public.orientadores
-  set
-    modalidade_atendimento = p_atendimento,
-    orientacao_modalidade = p_modalidade,
-    orientacao_preco = v_preco,
-    orientacao_unidade = v_unidade,
-    orientacao_condicoes = v_condicoes,
-    local_estagio = p_local_estagio,
-    atualizacao_orientador_concluida = true
+  set modalidade_atendimento = p_atendimento, orientacao_modalidade = p_modalidade,
+      orientacao_preco = v_preco, orientacao_unidade = v_unidade,
+      orientacao_condicoes = v_condicoes, local_estagio = p_local_estagio,
+      atualizacao_orientador_concluida = true
   where id = v_orientador_id and user_id = v_uid;
 
   return true;
@@ -199,7 +195,7 @@ $$;
 revoke all on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) from public, anon;
 grant execute on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) to authenticated;
 
----- Respostas aceites por e-mail: preencher os mesmos campos na tabela public.orientadores
+-- Respostas aceites por e-mail: preencher os mesmos campos na tabela public.orientadores
 -- através do Table Editor do Supabase. Definir modalidade/preço/unidade/condições,
 -- modalidade_atendimento e local_estagio; depois:
 -- atualizacao_orientador_concluida = true

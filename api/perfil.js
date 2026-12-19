@@ -7,7 +7,6 @@ module.exports = async (req, res) => {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     const b = L.body(req);
-    const b = L.body(req);
     if (b.acao === 'aceitar_atualizacao') {
       const r = await L.sb('/rest/v1/rpc/aceitar_atualizacao_orientador', {
         method: 'POST', token: s.token, json: {

@@ -89,7 +89,7 @@ returns boolean
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   v_uid uuid := auth.uid();
   v_orientador_id uuid;

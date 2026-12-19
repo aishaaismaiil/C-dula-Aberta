@@ -75,6 +75,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_jwt_role text := coalesce(auth.jwt() ->> 'role','');
   v_orientador_id uuid;
   v_cidade text;
   v_area text;
@@ -85,7 +86,7 @@ declare
   v_unidade text;
   v_condicoes text;
 begin
-  if v_uid is null then raise exception 'sessao'; end if;
+  if v_uid is null or v_jwt_role <> 'authenticated' then raise exception 'sessao'; end if;
   if p_perfil_confirmado is not true or p_aceitar_termos is not true then raise exception 'consentimento'; end if;
   if p_modalidade not in ('gratuita','remunerada') then raise exception 'modalidade'; end if;
   if p_atendimento not in ('presencial','online','ambas') then raise exception 'atendimento'; end if;

@@ -65,25 +65,37 @@ grant select (
   orientacao_condicoes
 ) on public.orientadores to anon, authenticated;
 
--- Atualização e aceitação só podem ser feitas pelo próprio orientador autenticado.
--- O servidor define a data, a versão dos termos e a origem: o browser não consegue falsificar esses campos.
--- O estado da atualização fica visível ao orientador autenticado, mas não pode ser alterado pelo browser.
-grant select (atualizacao_orientador_concluida) on public.orientadores to authenticated;
-revoke update (
-  atualizacao_orientador_concluida,
-  atualizacao_orientador_concluida_em,
-  termos_orientador_versao,
-  termos_orientador_aceites_em,
-  termos_orientador_origem,
-  termos_orientador_prova
-) on public.orientadores from anon, authenticated;
-revoke select (
-  atualizacao_orientador_concluida_em,
-  termos_orientador_versao,
-  termos_orientador_aceites_em,
-  termos_orientador_origem,
-  termos_orientador_prova
-) on public.orientadores from anon, authenticated;
+-- Registo privado da aceitação dos termos: nunca é exposto no diretório público.
+create table if not exists public.orientador_aceitacoes (
+  orientador_id uuid primary key references public.orientadores(id) on delete cascade,
+  modalidade text not null check (modalidade in ('gratuita','remunerada')),
+  preco numeric(10,2),
+  unidade text check (unidade in ('sessao','hora','mes','pacote')),
+  condicoes text check (condicoes is null or char_length(condicoes) <= 1500),
+  atendimento text not null check (atendimento in ('presencial','online','ambas')),
+  local_estagio text not null check (local_estagio in ('sim','nao','combinar')),
+  aceite_termos boolean not null check (aceite_termos = true),
+  versao_termos text not null,
+  aceite_em timestamptz not null default now(),
+  origem text not null check (origem in ('plataforma','email')),
+  prova text check (prova is null or char_length(prova) <= 1500),
+  atualizado_em timestamptz not null default now(),
+  constraint orientador_aceitacoes_valor_check check (
+    (modalidade = 'gratuita' and preco is null and unidade is null and condicoes is null)
+    or
+    (modalidade = 'remunerada' and preco > 0 and unidade is not null and nullif(trim(coalesce(condicoes,'')),'') is not null)
+  )
+);
+alter table public.orientador_aceitacoes enable row level security;
+revoke all on public.orientador_aceitacoes from anon, authenticated;
+grant select on public.orientador_aceitacoes to authenticated;
+create policy "Orientadores consultam a sua própria aceitação"
+  on public.orientador_aceitacoes for select to authenticated
+  using (exists (
+    select 1 from public.orientadores o
+    where o.id = orientador_aceitacoes.orientador_id
+      and o.user_id = (select auth.uid())
+  ));
 
 create or replace function public.aceitar_atualizacao_orientador(
   p_modalidade text,
@@ -97,12 +109,12 @@ create or replace function public.aceitar_atualizacao_orientador(
 )
 returns boolean
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_orientador_id uuid;
+  v_orientador public.orientadores%rowtype;
   v_preco numeric(10,2);
   v_unidade text;
   v_condicoes text;
@@ -116,7 +128,7 @@ begin
   if p_local_estagio not in ('sim','nao','combinar') then raise exception 'local_estagio'; end if;
 
   if p_modalidade = 'gratuita' then
-    if p_preco is not null or p_unidade is not null then raise exception 'preco_gratuito'; end if;
+    if p_preco is not null or p_unidade is not null or p_condicoes is not null then raise exception 'preco_gratuito'; end if;
     v_preco := null;
     v_unidade := null;
     v_condicoes := null;
@@ -129,33 +141,56 @@ begin
     v_unidade := p_unidade;
   end if;
 
-  select id into v_orientador_id
+  select * into v_orientador
   from public.orientadores
   where user_id = v_uid and ativo = true
-    and nullif(trim(coalesce(cidade,'')),'') is not null
-    and nullif(trim(coalesce(area,'')),'') is not null
-    and lower(trim(coalesce(area,''))) <> 'a confirmar'
-    and aberto is not null
-    and not (aberto = true and coalesce(sem_numero_fixo,false) = false and coalesce(vagas,0) < 1)
   limit 1;
 
-  if v_orientador_id is null then raise exception 'perfil_incompleto'; end if;
+  if not found then raise exception 'perfil'; end if;
+  if nullif(trim(coalesce(v_orientador.cidade,'')),'') is null
+     or nullif(trim(coalesce(v_orientador.area,'')),'') is null
+     or lower(trim(coalesce(v_orientador.area,''))) = 'a confirmar'
+     or v_orientador.aberto is null then
+    raise exception 'perfil_incompleto';
+  end if;
+  if v_orientador.aberto = true
+     and coalesce(v_orientador.sem_numero_fixo,false) = false
+     and coalesce(v_orientador.vagas,0) < 1 then
+    raise exception 'vagas';
+  end if;
+
+  insert into public.orientador_aceitacoes (
+    orientador_id, modalidade, preco, unidade, condicoes, atendimento, local_estagio,
+    aceite_termos, versao_termos, aceite_em, origem, prova, atualizado_em
+  ) values (
+    v_orientador.id, p_modalidade, v_preco, v_unidade, v_condicoes, p_atendimento, p_local_estagio,
+    true, 'rj-orientadores-v1-2026-12-19', now(), 'plataforma',
+    'Aceitação expressa registada na área de orientador.', now()
+  )
+  on conflict (orientador_id) do update set
+    modalidade = excluded.modalidade,
+    preco = excluded.preco,
+    unidade = excluded.unidade,
+    condicoes = excluded.condicoes,
+    atendimento = excluded.atendimento,
+    local_estagio = excluded.local_estagio,
+    aceite_termos = true,
+    versao_termos = excluded.versao_termos,
+    aceite_em = excluded.aceite_em,
+    origem = excluded.origem,
+    prova = excluded.prova,
+    atualizado_em = excluded.atualizado_em;
 
   update public.orientadores
   set
+    modalidade_atendimento = p_atendimento,
     orientacao_modalidade = p_modalidade,
     orientacao_preco = v_preco,
     orientacao_unidade = v_unidade,
     orientacao_condicoes = v_condicoes,
-    modalidade_atendimento = p_atendimento,
     local_estagio = p_local_estagio,
-    atualizacao_orientador_concluida = true,
-    atualizacao_orientador_concluida_em = now(),
-    termos_orientador_versao = 'rj-orientadores-v1-2026-12-19',
-    termos_orientador_aceites_em = now(),
-    termos_orientador_origem = 'plataforma',
-    termos_orientador_prova = 'Aceitação expressa registada na área de orientador.'
-  where id = v_orientador_id and user_id = v_uid;
+    atualizacao_orientador_concluida = true
+  where id = v_orientador.id and user_id = v_uid;
 
   return true;
 end;
@@ -164,7 +199,7 @@ $$;
 revoke all on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) from public, anon;
 grant execute on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) to authenticated;
 
--- Respostas aceites por e-mail: preencher os mesmos campos na tabela public.orientadores
+---- Respostas aceites por e-mail: preencher os mesmos campos na tabela public.orientadores
 -- através do Table Editor do Supabase. Definir modalidade/preço/unidade/condições,
 -- modalidade_atendimento e local_estagio; depois:
 -- atualizacao_orientador_concluida = true

@@ -115,12 +115,8 @@ begin
   if nullif(trim(coalesce(v_cidade,'')),'') is null
      or nullif(trim(coalesce(v_area,'')),'') is null
      or lower(trim(coalesce(v_area,''))) = 'a confirmar'
-     or v_aberto is null then
-    raise exception 'perfil_incompleto';
-  end if;
-  if v_aberto = true and coalesce(v_sem_numero_fixo,false) = false and coalesce(v_vagas,0) < 1 then
-    raise exception 'vagas';
-  end if;
+     or v_aberto is null then raise exception 'perfil_incompleto'; end if;
+  if v_aberto = true and coalesce(v_sem_numero_fixo,false) = false and coalesce(v_vagas,0) < 1 then raise exception 'vagas'; end if;
 
   insert into public.orientador_aceitacoes (
     orientador_id, modalidade, preco, unidade, condicoes, atendimento, local_estagio,

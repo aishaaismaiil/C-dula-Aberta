@@ -87,12 +87,12 @@ create or replace function public.aceitar_atualizacao_orientador(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = ''
-as $$
+as $
 declare
   v_uid uuid := auth.uid();
-  v_orientador public.orientadores%rowtype;
+  v_orientador_id uuid;
   v_preco numeric(10,2);
   v_unidade text;
   v_condicoes text;
@@ -119,23 +119,17 @@ begin
     v_unidade := p_unidade;
   end if;
 
-  select * into v_orientador
+  select id into v_orientador_id
   from public.orientadores
   where user_id = v_uid and ativo = true
+    and nullif(trim(coalesce(cidade,'')),'') is not null
+    and nullif(trim(coalesce(area,'')),'') is not null
+    and lower(trim(coalesce(area,''))) <> 'a confirmar'
+    and aberto is not null
+    and not (aberto = true and coalesce(sem_numero_fixo,false) = false and coalesce(vagas,0) < 1)
   limit 1;
 
-  if not found then raise exception 'perfil'; end if;
-  if nullif(trim(coalesce(v_orientador.cidade,'')),'') is null
-     or nullif(trim(coalesce(v_orientador.area,'')),'') is null
-     or lower(trim(coalesce(v_orientador.area,''))) = 'a confirmar'
-     or v_orientador.aberto is null then
-    raise exception 'perfil_incompleto';
-  end if;
-  if v_orientador.aberto = true
-     and coalesce(v_orientador.sem_numero_fixo,false) = false
-     and coalesce(v_orientador.vagas,0) < 1 then
-    raise exception 'vagas';
-  end if;
+  if v_orientador_id is null then raise exception 'perfil_incompleto'; end if;
 
   update public.orientadores
   set
@@ -151,7 +145,7 @@ begin
     termos_orientador_aceites_em = now(),
     termos_orientador_origem = 'plataforma',
     termos_orientador_prova = 'Aceitação expressa registada na área de orientador.'
-  where id = v_orientador.id;
+  where id = v_orientador_id and user_id = v_uid;
 
   return true;
 end;

@@ -40,9 +40,9 @@ Tudo em produção. Último commit: chat ao vivo (c7829f5). Testes: `node tests/
 ## Sessão 2026-12-19 — Atualização obrigatória de orientadores (em desenvolvimento)
 - Branch GitHub: `feat/atualizacao-orientadores` (não fundida em `main`).
 - Migração criada: `supabase/migrations/0026_atualizacao_orientadores.sql`.
-- Colunas novas previstas: modalidade da orientação, preço/unidade/condições, modalidade de atendimento, atualização concluída, data, versão dos termos, data de aceitação, origem da aceitação e referência de prova.
+- Colunas novas: modalidade da orientação, preço/unidade/condições, modalidade de atendimento e estado de atualização. O registo probatório (data, versão, origem e referência de prova) fica separado na tabela privada `orientador_aceitacoes`.
 - RPC `aceitar_atualizacao_orientador`: grava a aceitação expressa do próprio orientador com data/versão/origem definidas pelo servidor.
 - APIs existentes `eu`, `perfil`, `pedidos` e `juniores` estão a ser adaptadas, sem criar novas funções serverless.
 - Atenção: NÃO aplicar a migração de produção nem fundir a branch antes de enviar o aviso aos orientadores. A coluna `atualizacao_orientador_concluida` começa a false para perfis existentes e irá bloquear pedidos/juniores depois da migração.
-- Respostas por e-mail: preencher os campos diretamente em `public.orientadores`, definir `termos_orientador_origem='email'` e guardar a referência do e-mail em `termos_orientador_prova`. A aceitação tem de ser expressa.
+- Respostas por e-mail: exigir aceitação expressa. Depois, inserir/atualizar `public.orientador_aceitacoes` com `origem='email'` e referência do e-mail em `prova`; atualizar os campos públicos e `atualizacao_orientador_concluida=true` em `public.orientadores`. Não guardar prova na tabela pública.
 - A comissão de 10% sobre o bruto e taxas Stripe adicionais só devem ser cobradas quando a funcionalidade de pagamentos estiver operacional; nada de cobrar agora.

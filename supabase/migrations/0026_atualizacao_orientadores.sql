@@ -13,28 +13,6 @@ alter table public.orientadores
     check (orientacao_condicoes is null or char_length(orientacao_condicoes) <= 1500);
 
 alter table public.orientadores
-  drop constraint if exists orientadores_condicoes_orientacao_check;
-alter table public.orientadores
-  add constraint orientadores_condicoes_orientacao_check check (
-    orientacao_modalidade is null
-    or (
-      orientacao_modalidade = 'gratuita'
-      and orientacao_preco is null
-      and orientacao_unidade is null
-    )
-    or (
-      orientacao_modalidade = 'remunerada'
-      and orientacao_preco is not null
-      and orientacao_preco > 0
-      and orientacao_unidade in ('sessao','hora','mes','pacote')
-      and nullif(trim(coalesce(orientacao_condicoes,'')),'') is not null
-    )
-  );
-
-alter table public.orientadores
-
-
-
 -- Os dados comerciais e a modalidade de atendimento são públicos no perfil do orientador.
 grant select (
   modalidade_atendimento,

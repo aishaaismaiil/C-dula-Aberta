@@ -13,6 +13,8 @@ module.exports = async (req, res) => {
       const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
       const base = process.env.SUPABASE_URL || L.SB_URL;
       if (!key) return L.send(res, 503, { erro: 'A atualização está temporariamente indisponível. Contacta a Rumo Júnior.' });
+      const auth = await L.sb('/auth/v1/user', { token: s.token });
+      if (!auth.ok || !auth.data || !auth.data.id) return L.send(res, 401, { erro: 'Sessão inválida. Inicia sessão novamente.' });
       const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/rpc/aceitar_atualizacao_orientador', {
         method: 'POST',
         headers: {
@@ -21,7 +23,7 @@ module.exports = async (req, res) => {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          p_user_id: s.uid,
+          p_user_id: auth.data.id,
           p_modalidade: b.modalidade,
           p_preco: b.preco == null || b.preco === '' ? null : Number(b.preco),
           p_unidade: b.unidade || null,

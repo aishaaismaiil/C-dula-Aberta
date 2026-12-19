@@ -1,5 +1,5 @@
 'use strict';
-const L = require('./_lib');
+const L = require('../lib/_lib');
 const BOOL = ['sem_numero_fixo', 'mostrar_email', 'avisos_email'];
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['POST'])) return;

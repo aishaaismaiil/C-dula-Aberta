@@ -1,5 +1,5 @@
 'use strict';
-const L = require('./_lib');
+const L = require('../lib/_lib');
 // Recebe o token do e-mail de recuperação (só em memória na página) e define a nova palavra-passe.
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['POST'])) return;

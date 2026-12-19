@@ -59,3 +59,13 @@ Tudo em produção. Último commit: chat ao vivo (c7829f5). Testes: `node tests/
 - Adicionar no Vercel (Production e Preview) a variável server-only `SUPABASE_SERVICE_ROLE_KEY`, com a service-role key do projeto Supabase. Nunca usar prefixos `NEXT_PUBLIC_`, nem colocar a chave no HTML/JS do cliente.
 - A RPC de aceitação só concede `EXECUTE` a `service_role`; a API `api/perfil.js` valida primeiro a sessão com `L.session` e passa o UID validado (`s.uid`).
 - Testar a aceitação no Preview antes de qualquer merge. A migração ainda não foi aplicada no Supabase.
+
+
+## Refatoração de API — routers (19-12-2026)
+- API consolidada em 6 funções Vercel: `conta`, `vagas`, `junior`, `checkout`, `cv`, `admin`.
+- Handlers internos em `server/handlers/`; bibliotecas partilhadas em `server/lib/`. Não adicionar handlers isolados em `api/`.
+- URLs antigas mantidas por rewrites em `vercel.json`: login, registo, logout, recuperar, nova-password, eu, criar-ficha, perfil, pedidos, juniores e conversa.
+- `/api/junior` permanece como endpoint público original para conta de júnior, webhook Stripe e cron. A configuração mantém `bodyParser:false` para preservar o corpo bruto do webhook.
+- `/api/checkout` disponibiliza o mesmo handler para checkout/webhook/cron em integrações futuras; não alterar o endpoint webhook já configurado no Stripe sem reconfigurar o Stripe.
+- `/api/cv` mantém o acesso de utilizador; `/api/admin` encaminha para o mesmo handler, que só executa ações `admin_*` depois da autorização RPC.
+- A migração 0026 continua por aplicar; nenhuma alteração à base de dados ou produção foi feita nesta refatoração.

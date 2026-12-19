@@ -1,5 +1,5 @@
 'use strict';
-const L = require('./_lib');
+const L = require('../lib/_lib');
 const MSG = 'Se este e-mail tiver conta, enviámos uma ligação para definires uma nova palavra-passe. Vê também o spam.';
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['POST'])) return;

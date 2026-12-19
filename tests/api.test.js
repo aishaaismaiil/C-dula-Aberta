@@ -10,10 +10,23 @@ function mk(method, body, headers = {}) {
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b ? JSON.parse(b) : null; } };
   return [req, res];
 }
-const run = async (mod, ...a) => { const [q, s] = mk(...a); await require('../api/' + mod)(q, s); return s; };
+const handlers = {
+  login: require('../server/handlers/login'), registo: require('../server/handlers/registo'),
+  logout: require('../server/handlers/logout'), recuperar: require('../server/handlers/recuperar'),
+  'nova-password': require('../server/handlers/nova-password'), eu: require('../server/handlers/eu'),
+  'criar-ficha': require('../server/handlers/criar-ficha'), perfil: require('../server/handlers/perfil'),
+  pedidos: require('../server/handlers/pedidos'), juniores: require('../server/handlers/juniores'),
+  conversa: require('../server/handlers/conversa'), junior: require('../api/junior')
+};
+const run = async (mod, ...a) => { const [q, s] = mk(...a); await handlers[mod](q, s); return s; };
+const runRouter = async (router, action, ...a) => { const [q, s] = mk(...a); q.query = { action }; await require('../api/' + router)(q, s); return s; };
 const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
 
 (async () => {
+  let s = await runRouter('conta', 'login', 'POST', { email: 'a@b.pt', password: 'x' }, { 'x-rj': '' });
+  assert.equal(s.statusCode, 403, 'router conta encaminha para login');
+  s = await runRouter('vagas', 'perfil', 'GET');
+  assert.equal(s.statusCode, 405, 'router vagas encaminha para perfil');
   let s = await run('login', 'POST', { email: 'a@b.pt', password: 'x' }, { 'x-rj': '' });
   assert.equal(s.statusCode, 403, 'sem cabeçalho X-RJ');
   s = await run('login', 'POST', { email: 'a@b.pt', password: 'x' }, { origin: 'https://outro.pt' });

@@ -1,5 +1,5 @@
 'use strict';
-const L = require('./_lib');
+const L = require('../lib/_lib');
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['GET'])) return;
   try {

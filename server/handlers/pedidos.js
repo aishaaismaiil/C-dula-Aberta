@@ -1,6 +1,6 @@
 'use strict';
-const L = require('./_lib');
-const { avisarJunior } = require('./_aviso');
+const L = require('../lib/_lib');
+const { avisarJunior } = require('../lib/_aviso');
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['GET', 'POST'])) return;
   try {

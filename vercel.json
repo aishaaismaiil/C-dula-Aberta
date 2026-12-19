@@ -28,8 +28,48 @@
   ],
   "rewrites": [
     {
-      "source": "/api/cv",
-      "destination": "/api/juniores?cv=1"
+      "source": "/api/login",
+      "destination": "/api/conta?action=login"
+    },
+    {
+      "source": "/api/registo",
+      "destination": "/api/conta?action=registo"
+    },
+    {
+      "source": "/api/logout",
+      "destination": "/api/conta?action=logout"
+    },
+    {
+      "source": "/api/recuperar",
+      "destination": "/api/conta?action=recuperar"
+    },
+    {
+      "source": "/api/nova-password",
+      "destination": "/api/conta?action=nova-password"
+    },
+    {
+      "source": "/api/eu",
+      "destination": "/api/conta?action=eu"
+    },
+    {
+      "source": "/api/criar-ficha",
+      "destination": "/api/vagas?action=criar-ficha"
+    },
+    {
+      "source": "/api/perfil",
+      "destination": "/api/vagas?action=perfil"
+    },
+    {
+      "source": "/api/pedidos",
+      "destination": "/api/vagas?action=pedidos"
+    },
+    {
+      "source": "/api/juniores",
+      "destination": "/api/vagas?action=juniores"
+    },
+    {
+      "source": "/api/conversa",
+      "destination": "/api/vagas?action=conversa"
     }
   ]
 }

@@ -144,8 +144,9 @@ begin
 end;
 $$;
 
-revoke all on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) from public, anon;
-grant execute on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) to authenticated;
+revoke all on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) from public, anon, authenticated;
+-- Esta RPC fica disponível apenas através de uma sessão de orientador validada pela API de servidor.
+grant execute on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) to service_role;
 
 -- Respostas aceites por e-mail:
 -- 1) Confirmar que o orientador declarou expressamente a modalidade e aceitou os termos e a comissão.

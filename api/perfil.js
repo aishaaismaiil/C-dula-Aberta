@@ -8,11 +8,11 @@ module.exports = async (req, res) => {
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     const b = L.body(req);
     if (b.acao === 'aceitar_atualizacao') {
-      // A validação da sessão e do user_id decorre do token verificado pelo servidor.
-      // A credencial service-role nunca sai deste endpoint nem é enviada ao browser.
+      // A sessão é validada pelo servidor; a RPC recebe apenas o UID extraído do JWT.
+      // SUPABASE_SERVICE_ROLE_KEY é uma variável privada do Vercel, nunca enviada ao browser.
       const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const base = process.env.SUPABASE_URL;
-      if (!key || !base) return L.send(res, 503, { erro: 'A atualização está temporariamente indisponível.' });
+      const base = process.env.SUPABASE_URL || L.SB_URL;
+      if (!key) return L.send(res, 503, { erro: 'A atualização está temporariamente indisponível. Contacta a Rumo Júnior.' });
       const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/rpc/aceitar_atualizacao_orientador', {
         method: 'POST',
         headers: {

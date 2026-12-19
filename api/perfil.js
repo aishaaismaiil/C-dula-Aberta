@@ -6,7 +6,48 @@ module.exports = async (req, res) => {
   try {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
-    const b = L.body(req), upd = {};
+    const b = L.body(req);
+    const b = L.body(req);
+    if (b.acao === 'aceitar_atualizacao') {
+      const r = await L.sb('/rest/v1/rpc/aceitar_atualizacao_orientador', {
+        method: 'POST', token: s.token, json: {
+          p_modalidade: b.modalidade,
+          p_preco: b.preco == null || b.preco === '' ? null : Number(b.preco),
+          p_unidade: b.unidade || null,
+          p_condicoes: b.condicoes || null,
+          p_atendimento: b.atendimento,
+          p_local_estagio: b.local_estagio,
+          p_perfil_confirmado: b.perfil_confirmado === true,
+          p_aceitar_termos: b.aceitar_termos === true
+        }
+      });
+      if (!r.ok || r.data !== true) {
+        const msg = String((r.data && (r.data.message || r.data.details)) || '');
+        const erro = msg.includes('perfil_incompleto') ? 'Atualiza primeiro o nome, a localização, a área e o estado das vagas no teu perfil.' :
+          msg.includes('vagas') ? 'Indica o número de vagas ou fecha temporariamente a disponibilidade.' :
+          msg.includes('consentimento') ? 'Tens de confirmar o perfil e aceitar expressamente os termos.' :
+          msg.includes('preco') ? 'Confirma o preço e as condições da orientação remunerada.' :
+          'Não foi possível registar a aceitação. Confirma os campos e tenta novamente.';
+        return L.send(res, 400, { erro });
+      }
+      const m = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+      const p = m.ok && Array.isArray(m.data) ? m.data[0] : null;
+      if (!p) return L.send(res, 500, { erro: L.ERRO });
+      return L.send(res, 200, { ok: true, perfil: {
+        orientacao_modalidade: p.orientacao_modalidade,
+        orientacao_preco: p.orientacao_preco,
+        orientacao_unidade: p.orientacao_unidade,
+        orientacao_condicoes: p.orientacao_condicoes,
+        modalidade_atendimento: p.modalidade_atendimento,
+        local_estagio: p.local_estagio,
+        atualizacao_orientador_concluida: p.atualizacao_orientador_concluida,
+        atualizacao_orientador_concluida_em: p.atualizacao_orientador_concluida_em,
+        termos_orientador_versao: p.termos_orientador_versao,
+        termos_orientador_aceites_em: p.termos_orientador_aceites_em,
+        termos_orientador_origem: p.termos_orientador_origem
+      }});
+    }
+    const upd = {};
     if ('aberto' in b) { if (b.aberto !== null && typeof b.aberto !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd.aberto = b.aberto; }
     if ('vagas' in b) { if (b.vagas !== null && !(Number.isInteger(b.vagas) && b.vagas >= 0 && b.vagas <= 20)) return L.send(res, 400, { erro: 'O número de vagas tem de estar entre 0 e 20.' }); upd.vagas = b.vagas; }
     if (b.sem_numero_fixo === true) return L.send(res, 400, { erro: 'Indica um número de vagas (1 ou mais).' });

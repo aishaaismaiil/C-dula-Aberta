@@ -56,14 +56,6 @@ alter table public.orientadores
   );
 
 
--- Campos de aceitação não são legíveis nem graváveis diretamente pelo cliente.
-revoke all on column public.orientadores.atualizacao_orientador_concluida from anon, authenticated;
-revoke all on column public.orientadores.atualizacao_orientador_concluida_em from anon, authenticated;
-revoke all on column public.orientadores.termos_orientador_versao from anon, authenticated;
-revoke all on column public.orientadores.termos_orientador_aceites_em from anon, authenticated;
-revoke all on column public.orientadores.termos_orientador_origem from anon, authenticated;
-revoke all on column public.orientadores.termos_orientador_prova from anon, authenticated;
-
 -- Os dados comerciais e a modalidade de atendimento são públicos no perfil do orientador.
 grant select (
   modalidade_atendimento,

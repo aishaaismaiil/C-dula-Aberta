@@ -10,15 +10,7 @@ alter table public.orientadores
   add column if not exists orientacao_unidade text
     check (orientacao_unidade in ('sessao','hora','mes','pacote')),
   add column if not exists orientacao_condicoes text
-    check (orientacao_condicoes is null or char_length(orientacao_condicoes) <= 1500),
-  add column if not exists atualizacao_orientador_concluida boolean not null default false,
-  add column if not exists atualizacao_orientador_concluida_em timestamptz,
-  add column if not exists termos_orientador_versao text,
-  add column if not exists termos_orientador_aceites_em timestamptz,
-  add column if not exists termos_orientador_origem text
-    check (termos_orientador_origem is null or termos_orientador_origem in ('plataforma','email')),
-  add column if not exists termos_orientador_prova text
-    check (termos_orientador_prova is null or char_length(termos_orientador_prova) <= 1500);
+    check (orientacao_condicoes is null or char_length(orientacao_condicoes) <= 1500);
 
 alter table public.orientadores
   drop constraint if exists orientadores_condicoes_orientacao_check;
@@ -40,20 +32,7 @@ alter table public.orientadores
   );
 
 alter table public.orientadores
-  drop constraint if exists orientadores_atualizacao_orientador_check;
-alter table public.orientadores
-  add constraint orientadores_atualizacao_orientador_check check (
-    not atualizacao_orientador_concluida
-    or (
-      orientacao_modalidade is not null
-      and modalidade_atendimento is not null
-      and local_estagio is not null
-      and atualizacao_orientador_concluida_em is not null
-      and termos_orientador_versao is not null
-      and termos_orientador_aceites_em is not null
-      and termos_orientador_origem is not null
-    )
-  );
+
 
 
 -- Os dados comerciais e a modalidade de atendimento são públicos no perfil do orientador.

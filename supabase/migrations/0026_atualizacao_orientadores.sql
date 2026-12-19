@@ -190,7 +190,7 @@ begin
     orientacao_condicoes = v_condicoes,
     local_estagio = p_local_estagio,
     atualizacao_orientador_concluida = true
-  where id = v_orientador.id and user_id = v_uid;
+  where id = v_orientador_id and user_id = v_uid;
 
   return true;
 end;

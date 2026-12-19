@@ -67,8 +67,9 @@ grant select (
 
 -- Atualização e aceitação só podem ser feitas pelo próprio orientador autenticado.
 -- O servidor define a data, a versão dos termos e a origem: o browser não consegue falsificar esses campos.
--- Campos de aceitação não são legíveis nem graváveis diretamente pelo cliente.
-revoke select (
+-- O estado da atualização fica visível ao orientador autenticado, mas não pode ser alterado pelo browser.
+grant select (atualizacao_orientador_concluida) on public.orientadores to authenticated;
+revoke update (
   atualizacao_orientador_concluida,
   atualizacao_orientador_concluida_em,
   termos_orientador_versao,
@@ -76,8 +77,7 @@ revoke select (
   termos_orientador_origem,
   termos_orientador_prova
 ) on public.orientadores from anon, authenticated;
-revoke update (
-  atualizacao_orientador_concluida,
+revoke select (
   atualizacao_orientador_concluida_em,
   termos_orientador_versao,
   termos_orientador_aceites_em,

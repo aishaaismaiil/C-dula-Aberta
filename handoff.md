@@ -46,3 +46,10 @@ Tudo em produção. Último commit: chat ao vivo (c7829f5). Testes: `node tests/
 - Atenção: NÃO aplicar a migração de produção nem fundir a branch antes de enviar o aviso aos orientadores. A coluna `atualizacao_orientador_concluida` começa a false para perfis existentes e irá bloquear pedidos/juniores depois da migração.
 - Respostas por e-mail: exigir aceitação expressa. Depois, inserir/atualizar `public.orientador_aceitacoes` com `origem='email'` e referência do e-mail em `prova`; atualizar os campos públicos e `atualizacao_orientador_concluida=true` em `public.orientadores`. Não guardar prova na tabela pública.
 - A comissão de 10% sobre o bruto e taxas Stripe adicionais só devem ser cobradas quando a funcionalidade de pagamentos estiver operacional; nada de cobrar agora.
+
+
+## Nota técnica — integração da RPC de aceitação (19-12-2026)
+- A RPC `aceitar_atualizacao_orientador` está limitada a `service_role`; o browser não a pode chamar diretamente.
+- `api/perfil.js` valida a sessão pelo mecanismo existente e passa o `user_id` validado ao backend. É obrigatório configurar `SUPABASE_SERVICE_ROLE_KEY` no Vercel como variável server-only (sem prefixo NEXT_PUBLIC e sem devolvê-la ao cliente).
+- A função usa esse ID para localizar o registo ativo e apenas atualiza esse perfil. Antes de ativar, verificar que o mecanismo `L.session` devolve `s.user.id` a partir do token validado.
+- Não executar a migração de produção nem fundir a branch antes de enviar os e-mails aos orientadores e validar os termos finais.

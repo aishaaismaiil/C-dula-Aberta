@@ -150,12 +150,12 @@ $$;
 revoke all on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) from public, anon;
 grant execute on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) to authenticated;
 
--- Respostas aceites por e-mail: preencher os mesmos campos na tabela public.orientadores
--- através do Table Editor do Supabase. Definir modalidade/preço/unidade/condições,
--- modalidade_atendimento e local_estagio; depois:
--- atualizacao_orientador_concluida = true
--- atualizacao_orientador_concluida_em = data de confirmação
--- termos_orientador_versao = 'rj-orientadores-v1-2026-12-19'
--- termos_orientador_aceites_em = data de confirmação
--- termos_orientador_origem = 'email'
--- termos_orientador_prova = referência ao e-mail de resposta (data, remetente e assunto).
+-- Respostas aceites por e-mail:
+-- 1) Confirmar que o orientador declarou expressamente a modalidade e aceitou os termos e a comissão.
+-- 2) Criar/atualizar a linha correspondente em public.orientador_aceitacoes (tabela privada), com:
+--    orientador_id, modalidade, preco, unidade, condicoes, atendimento, local_estagio,
+--    aceite_termos=true, versao_termos='rj-orientadores-v1-2026-12-19',
+--    aceite_em, origem='email', prova (assunto, data, remetente e referência do e-mail).
+-- 3) Atualizar public.orientadores apenas com os dados do perfil público e
+--    atualizacao_orientador_concluida=true. Nunca guardar a prova do consentimento
+--    na tabela pública. A atualização manual só deve ser feita depois da aceitação expressa.

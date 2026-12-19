@@ -12,8 +12,7 @@ alter table public.orientadores
   add column if not exists orientacao_condicoes text
     check (orientacao_condicoes is null or char_length(orientacao_condicoes) <= 1500);
 
-alter table public.orientadores
--- Os dados comerciais e a modalidade de atendimento são públicos no perfil do orientador.
+
 grant select (
   modalidade_atendimento,
   orientacao_modalidade,
@@ -27,15 +26,6 @@ alter table public.orientadores
   add column if not exists atualizacao_orientador_concluida boolean not null default false;
 grant select (atualizacao_orientador_concluida) on public.orientadores to authenticated;
 revoke update (atualizacao_orientador_concluida) on public.orientadores from anon, authenticated;
-
--- Modalidade e preço são públicos no perfil; a prova de consentimento não é.
-grant select (
-  modalidade_atendimento,
-  orientacao_modalidade,
-  orientacao_preco,
-  orientacao_unidade,
-  orientacao_condicoes
-) on public.orientadores to anon, authenticated;
 
 create table if not exists public.orientador_aceitacoes (
   orientador_id uuid primary key references public.orientadores(id) on delete cascade,

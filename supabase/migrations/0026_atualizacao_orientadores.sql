@@ -65,6 +65,12 @@ grant select (
   orientacao_condicoes
 ) on public.orientadores to anon, authenticated;
 
+-- Campo de estado simples na ficha para o orientador reconhecer que falta atualizar.
+alter table public.orientadores
+  add column if not exists atualizacao_orientador_concluida boolean not null default false;
+grant select (atualizacao_orientador_concluida) on public.orientadores to authenticated;
+revoke update (atualizacao_orientador_concluida) on public.orientadores from anon, authenticated;
+
 -- Registo privado da aceitação dos termos: nunca é exposto no diretório público.
 create table if not exists public.orientador_aceitacoes (
   orientador_id uuid primary key references public.orientadores(id) on delete cascade,

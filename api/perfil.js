@@ -41,9 +41,6 @@ module.exports = async (req, res) => {
         local_estagio: p.local_estagio,
         atualizacao_orientador_concluida: p.atualizacao_orientador_concluida,
         atualizacao_orientador_concluida_em: p.atualizacao_orientador_concluida_em,
-        termos_orientador_versao: p.termos_orientador_versao,
-        termos_orientador_aceites_em: p.termos_orientador_aceites_em,
-        termos_orientador_origem: p.termos_orientador_origem
       }});
     }
     const upd = {};

@@ -59,6 +59,7 @@ create policy "Orientadores consultam a sua própria aceitação"
   ));
 
 create or replace function public.aceitar_atualizacao_orientador(
+  p_user_id uuid,
   p_modalidade text,
   p_preco numeric,
   p_unidade text,
@@ -74,8 +75,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_uid uuid := auth.uid();
-  v_jwt_role text := coalesce(auth.jwt() ->> 'role','');
+  v_uid uuid := p_user_id;
   v_orientador_id uuid;
   v_cidade text;
   v_area text;
@@ -86,7 +86,7 @@ declare
   v_unidade text;
   v_condicoes text;
 begin
-  if v_uid is null or v_jwt_role <> 'authenticated' then raise exception 'sessao'; end if;
+  if v_uid is null then raise exception 'sessao'; end if;
   if p_perfil_confirmado is not true or p_aceitar_termos is not true then raise exception 'consentimento'; end if;
   if p_modalidade not in ('gratuita','remunerada') then raise exception 'modalidade'; end if;
   if p_atendimento not in ('presencial','online','ambas') then raise exception 'atendimento'; end if;
@@ -144,9 +144,9 @@ begin
 end;
 $$;
 
-revoke all on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) from public, anon, authenticated;
--- Esta RPC fica disponível apenas através de uma sessão de orientador validada pela API de servidor.
-grant execute on function public.aceitar_atualizacao_orientador(text,numeric,text,text,text,text,boolean,boolean) to service_role;
+revoke all on function public.aceitar_atualizacao_orientador(uuid,text,numeric,text,text,text,text,boolean,boolean) from public, anon, authenticated;
+-- A RPC só pode ser chamada pelo backend, após validar a sessão e associar o ID do utilizador autenticado.
+grant execute on function public.aceitar_atualizacao_orientador(uuid,text,numeric,text,text,text,text,boolean,boolean) to service_role;
 
 -- Respostas aceites por e-mail:
 -- 1) Confirmar que o orientador declarou expressamente a modalidade e aceitou os termos e a comissão.

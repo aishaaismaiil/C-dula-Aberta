@@ -8,8 +8,20 @@ module.exports = async (req, res) => {
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     const b = L.body(req);
     if (b.acao === 'aceitar_atualizacao') {
-      const r = await L.sb('/rest/v1/rpc/aceitar_atualizacao_orientador', {
-        method: 'POST', token: s.token, json: {
+      // A validação da sessão e do user_id decorre do token verificado pelo servidor.
+      // A credencial service-role nunca sai deste endpoint nem é enviada ao browser.
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const base = process.env.SUPABASE_URL;
+      if (!key || !base) return L.send(res, 503, { erro: 'A atualização está temporariamente indisponível.' });
+      const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/rpc/aceitar_atualizacao_orientador', {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: 'Bearer ' + key,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          p_user_id: s.user.id,
           p_modalidade: b.modalidade,
           p_preco: b.preco == null || b.preco === '' ? null : Number(b.preco),
           p_unidade: b.unidade || null,
@@ -18,14 +30,15 @@ module.exports = async (req, res) => {
           p_local_estagio: b.local_estagio,
           p_perfil_confirmado: b.perfil_confirmado === true,
           p_aceitar_termos: b.aceitar_termos === true
-        }
+        })
       });
-      if (!r.ok || r.data !== true) {
-        const msg = String((r.data && (r.data.message || r.data.details)) || '');
-        const erro = msg.includes('perfil_incompleto') ? 'Atualiza primeiro o nome, a localização, a área e o estado das vagas no teu perfil.' :
+      const result = await response.text();
+      if (!response.ok || result !== 'true') {
+        const msg = String(result || '');
+        const erro = msg.includes('perfil_incompleto') ? 'Atualiza primeiro a localização, a área e o estado das vagas no teu perfil.' :
           msg.includes('vagas') ? 'Indica o número de vagas ou fecha temporariamente a disponibilidade.' :
           msg.includes('consentimento') ? 'Tens de confirmar o perfil e aceitar expressamente os termos.' :
-          msg.includes('preco') ? 'Confirma o preço e as condições da orientação remunerada.' :
+          msg.includes('preco') || msg.includes('unidade') ? 'Confirma o preço e as condições da orientação remunerada.' :
           'Não foi possível registar a aceitação. Confirma os campos e tenta novamente.';
         return L.send(res, 400, { erro });
       }

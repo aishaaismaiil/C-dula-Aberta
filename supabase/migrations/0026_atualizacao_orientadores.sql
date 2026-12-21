@@ -50,13 +50,12 @@ create table if not exists public.orientador_aceitacoes (
 alter table public.orientador_aceitacoes enable row level security;
 revoke all on public.orientador_aceitacoes from anon, authenticated;
 grant select on public.orientador_aceitacoes to authenticated;
+-- A política pode ser recriada sem falhar numa repetição controlada da migração.
+drop policy if exists "Orientadores consultam a sua própria aceitação"
+  on public.orientador_aceitacoes;
 create policy "Orientadores consultam a sua própria aceitação"
   on public.orientador_aceitacoes for select to authenticated
-  using (exists (
-    select 1 from public.orientadores o
-    where o.id = orientador_aceitacoes.orientador_id
-      and o.user_id = (select auth.uid())
-  ));
+  using (orientador_id = (select public.meu_orientador_id()));
 
 create or replace function public.aceitar_atualizacao_orientador(
   p_user_id uuid,

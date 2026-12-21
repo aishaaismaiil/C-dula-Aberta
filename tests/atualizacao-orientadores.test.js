@@ -227,6 +227,14 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   assert(/grant execute on function public\.aceitar_atualizacao_orientador[\s\S]*to service_role/.test(mig), 'RPC só para service_role');
   assert(/revoke update \(atualizacao_orientador_concluida\) on public\.orientadores from anon, authenticated/.test(mig), 'o orientador não pode marcar a flag diretamente');
   assert(/alter table public\.orientador_aceitacoes enable row level security/.test(mig), 'tabela de aceitações com RLS');
+  // Regressão: a política usa meu_orientador_id(), sem consultar user_id diretamente.
+  const dropPolitica = mig.indexOf('drop policy if exists "Orientadores consultam a sua própria aceitação"');
+  const criarPolitica = mig.indexOf('create policy "Orientadores consultam a sua própria aceitação"');
+  assert(dropPolitica >= 0 && criarPolitica > dropPolitica, 'a política é removida antes de ser recriada');
+  const blocoPolitica = mig.slice(criarPolitica, mig.indexOf(';', criarPolitica) + 1);
+  assert(/using\s*\(\s*orientador_id\s*=\s*\(select public\.meu_orientador_id\(\)\)\s*\)/.test(blocoPolitica), 'RLS limita a leitura à ficha do utilizador autenticado');
+  assert(!/user_id|auth\.uid\(\)/.test(blocoPolitica), 'RLS não consulta diretamente colunas/claims sem permissão');
+  assert(/create or replace function public\.meu_orientador_id\(\)/.test(fs.readFileSync(path.join(raiz, 'supabase/migrations/0009_politicas_sem_user_id.sql'), 'utf8')), 'a função de identidade usada pela política existe na migração 0009');
   assert(/revoke all on public\.orientador_aceitacoes from anon, authenticated/.test(mig), 'sem acesso por defeito à tabela de aceitações');
   assert(!/grant select \([^)]*prova[^)]*\)/.test(mig), 'prova do consentimento nunca é exposta ao público');
   assert(/set search_path = ''/.test(mig), 'SECURITY DEFINER com search_path vazio');

@@ -24,3 +24,5 @@ jobs:
           node-version: 22
       - name: Executar testes da API
         run: node tests/api.test.js
+      - name: Executar testes da atualização de orientadores, rotas e webhook
+        run: node tests/atualizacao-orientadores.test.js

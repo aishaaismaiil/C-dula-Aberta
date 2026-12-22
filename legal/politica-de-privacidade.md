@@ -43,8 +43,8 @@ Acesso por conta, permissões ao nível da base de dados (cada orientador/a só 
 ## 7. Cookies
 Usamos apenas dois cookies estritamente necessários para manter a sessão iniciada (um de acesso e outro de renovação, até 30 dias), protegidos para não serem lidos por scripts da página. Não usamos cookies de publicidade nem de análise de terceiros.
 
-## 9. Pagamentos de orientação
+## 8. Pagamentos de orientação
 A funcionalidade de pagamentos de orientação ainda não está ativa. Se vier a ser disponibilizada, a Rumo Júnior poderá cobrar uma comissão de 10% sobre o valor bruto do serviço de orientação, sendo as taxas de processamento da Stripe deduzidas adicionalmente ao valor a liquidar ao/à orientador/a. A comissão e os custos de processamento serão comunicados antes da ativação; a remuneração do Ano Profissional Júnior não é abrangida.
 
-## 10. Alterações
+## 9. Alterações
 Se esta política mudar de forma relevante, avisamos na própria página e, a quem tem conta, por e-mail.

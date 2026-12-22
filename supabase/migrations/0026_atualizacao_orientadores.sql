@@ -8,7 +8,7 @@ alter table public.orientadores
     check (orientacao_modalidade in ('gratuita','remunerada')),
   add column if not exists orientacao_preco numeric(10,2),
   add column if not exists orientacao_unidade text
-    check (orientacao_unidade in ('sessao','hora','mes','pacote')),
+    check (orientacao_unidade in ('sessao','hora','dia','semana','mes','pacote')),
   add column if not exists orientacao_condicoes text
     check (orientacao_condicoes is null or char_length(orientacao_condicoes) <= 1500);
 

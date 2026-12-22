@@ -15,6 +15,7 @@ module.exports = async (req, res) => {
       if (!key) return L.send(res, 503, { erro: 'A atualização está temporariamente indisponível. Contacta a Rumo Júnior.' });
       const auth = await L.sb('/auth/v1/user', { token: s.token });
       if (!auth.ok || !auth.data || !auth.data.id) return L.send(res, 401, { erro: 'Sessão inválida. Inicia sessão novamente.' });
+      const preco = b.preco == null || b.preco === '' ? null : Number(b.preco);
       const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/rpc/aceitar_atualizacao_orientador', {
         method: 'POST',
         headers: {
@@ -25,7 +26,7 @@ module.exports = async (req, res) => {
         body: JSON.stringify({
           p_user_id: auth.data.id,
           p_modalidade: b.modalidade,
-          p_preco: b.preco == null || b.preco === '' ? null : Number(b.preco),
+          p_preco: preco,
           p_unidade: b.unidade || null,
           p_condicoes: b.condicoes || null,
           p_atendimento: b.atendimento,
@@ -44,16 +45,15 @@ module.exports = async (req, res) => {
           'Não foi possível registar a aceitação. Confirma os campos e tenta novamente.';
         return L.send(res, 400, { erro });
       }
-      const m = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
-      const p = m.ok && Array.isArray(m.data) ? m.data[0] : null;
-      if (!p) return L.send(res, 500, { erro: L.ERRO });
+      // A RPC só devolve true depois de gravar a atualização. Evitamos uma segunda
+      // chamada de leitura que poderia falhar depois de a alteração já estar confirmada.
       return L.send(res, 200, { ok: true, perfil: {
-        orientacao_modalidade: p.orientacao_modalidade,
-        orientacao_preco: p.orientacao_preco,
-        orientacao_unidade: p.orientacao_unidade,
-        orientacao_condicoes: p.orientacao_condicoes,
-        modalidade_atendimento: p.modalidade_atendimento,
-        local_estagio: p.local_estagio,
+        orientacao_modalidade: b.modalidade,
+        orientacao_preco: preco,
+        orientacao_unidade: b.unidade || null,
+        orientacao_condicoes: b.condicoes || null,
+        modalidade_atendimento: b.atendimento,
+        local_estagio: b.local_estagio,
         atualizacao_orientador_concluida: true
       }});
     }

@@ -370,77 +370,50 @@ async function carregar(){
 
 function painelAtualizacao(){
   const box=el('div',{class:'panel',style:'max-width:680px;margin:0 auto'});
-  const descricao=el('p',{class:'hint'},'Estamos a atualizar a Rumo Júnior. Antes de voltares a utilizar a tua área, confirma os dados do teu perfil e as condições em que disponibilizas orientação.');
-  const free=el('input',{type:'radio',name:'rj-modalidade',value:'gratuita'});
-  const paid=el('input',{type:'radio',name:'rj-modalidade',value:'remunerada'});
-  const preco=el('input',{type:'number',min:'0.01',max:'50000',step:'0.01',inputmode:'decimal',placeholder:'Ex.: 40'});
-  const unidade=el('select',{id:'rj-unidade'},el('option',{value:''},'Seleciona a unidade'),el('option',{value:'sessao'},'Por sessão'),el('option',{value:'hora'},'Por hora'),el('option',{value:'mes'},'Por mês'),el('option',{value:'pacote'},'Por pacote'));
-  const condicoes=el('textarea',{rows:'4',maxlength:'1500',placeholder:'Indica frequência, duração, o que está incluído, condições de cancelamento e remarcação...'});
-  const atendimento=el('select',{},el('option',{value:''},'Seleciona a modalidade'),el('option',{value:'presencial'},'Presencial'),el('option',{value:'online'},'Online'),el('option',{value:'ambas'},'Presencial e online'));
-  const local=el('select',{},el('option',{value:''},'Seleciona uma opção'),el('option',{value:'sim'},'Sim, também posso acolher no meu local de trabalho'),el('option',{value:'combinar'},'Depende: a combinar com cada júnior'),el('option',{value:'nao'},'Não, apenas disponibilizo orientação'));
-  const paidFields=el('div',{hidden:true},el('label',{},'Valor cobrado (€)'),preco,el('label',{},'Unidade de cobrança'),unidade,el('label',{},'Condições da orientação'),condicoes);
+  const descricao=el('p',{class:'hint'},'Só precisamos de confirmar a modalidade de orientação. Os dados que já estão no teu perfil serão mantidos.');
+  const free=el('input',{type:'radio',name:'rj-modalidade',value:'gratuita',checked:perfil.orientacao_modalidade==='gratuita'});
+  const paid=el('input',{type:'radio',name:'rj-modalidade',value:'remunerada',checked:perfil.orientacao_modalidade==='remunerada'});
+  const preco=el('input',{type:'number',min:'1',max:'50000',step:'0.01',inputmode:'decimal',placeholder:'Ex.: 40',value:perfil.orientacao_preco!=null?String(perfil.orientacao_preco):''});
+  const unidade=el('select',{id:'rj-unidade'},
+    el('option',{value:''},'Seleciona a unidade'),
+    el('option',{value:'sessao',selected:perfil.orientacao_unidade==='sessao'},'Por sessão'),
+    el('option',{value:'hora',selected:perfil.orientacao_unidade==='hora'},'Por hora'),
+    el('option',{value:'dia',selected:perfil.orientacao_unidade==='dia'},'Por dia'),
+    el('option',{value:'semana',selected:perfil.orientacao_unidade==='semana'},'Por semana'),
+    el('option',{value:'mes',selected:perfil.orientacao_unidade==='mes'},'Por mês'),
+    el('option',{value:'pacote',selected:perfil.orientacao_unidade==='pacote'},'Por pacote'));
+  const paidFields=el('div',{hidden:!paid.checked},el('label',{},'Valor cobrado (€)'),preco,el('label',{},'Unidade de cobrança'),unidade);
   const modality=()=>paid.checked?'remunerada':free.checked?'gratuita':null;
   const refresh=()=>{paidFields.hidden=!paid.checked};
   free.addEventListener('change',refresh);paid.addEventListener('change',refresh);
-  const profileOk=el('input',{type:'checkbox'});
-  const termsOk=el('input',{type:'checkbox'});
-  const priceInfo=el('p',{class:'hint'},'Na modalidade remunerada, a Rumo Júnior aplicará uma comissão de 10% sobre o valor bruto cobrado ao psicólogo júnior. As taxas de processamento da Stripe serão deduzidas adicionalmente do valor a liquidar ao orientador. Estas condições só produzirão efeitos quando os pagamentos através da plataforma estiverem operacionais. Não existe cobrança nem pagamento ativo nesta fase.');
+  const profileOk=el('input',{type:'checkbox'}),termsOk=el('input',{type:'checkbox'});
+  const priceInfo=el('p',{class:'hint'},'Na modalidade remunerada, a comissão de 10% e as taxas Stripe só serão aplicadas quando os pagamentos através da plataforma estiverem operacionais. Não existe cobrança nem pagamento ativo nesta fase.');
   const terms=el('p',{class:'hint'},'A orientação é um serviço opcional e separado da remuneração do Ano Profissional Júnior. A Rumo Júnior facilita a ligação entre as partes; o processo formal do APJ continua a ser da responsabilidade da OPP.');
   const warn=el('p',{class:'hint',role:'alert',hidden:true});
   const btn=el('button',{class:'btn',type:'button',style:'margin-top:16px'},'Confirmar atualização e aceitar os termos');
   btn.addEventListener('click',()=>once(btn,async()=>{
     warn.hidden=true;
-    if(!perfil.cidade||!perfil.area||perfil.area==='A confirmar'||perfil.aberto===null){
-      warn.textContent='Primeiro, confirma o teu nome, localização, área e disponibilidade no perfil. Usa o botão “Editar perfil” abaixo.';warn.hidden=false;return;
+    if(!modality()){warn.textContent='Escolhe se a orientação é gratuita ou remunerada.';warn.hidden=false;return}
+    if(paid.checked&&(!preco.value||!Number.isFinite(Number(preco.value))||Number(preco.value)<1||!unidade.value)){
+      warn.textContent='Para orientação remunerada, indica um valor igual ou superior a 1 € e escolhe a unidade.';warn.hidden=false;return;
     }
-    if(!modality()){warn.textContent='Escolhe se a tua orientação é gratuita ou remunerada.';warn.hidden=false;return}
-    if(!atendimento.value||!local.value){warn.textContent='Completa a modalidade de atendimento e a informação sobre acolhimento no local de trabalho.';warn.hidden=false;return}
-    if(paid.checked&&(!preco.value||Number(preco.value)<=0||!unidade.value||!condicoes.value.trim())){
-      warn.textContent='Para orientação remunerada, indica o preço, unidade e condições.';warn.hidden=false;return;
-    }
-    if(!profileOk.checked||!termsOk.checked){warn.textContent='Confirma que os dados estão corretos e assinala a aceitação expressa dos termos.';warn.hidden=false;return}
-    const r=await api('perfil','POST',{
-      acao:'aceitar_atualizacao',
-      modalidade:modality(),
-      preco:paid.checked?Number(preco.value):null,
-      unidade:paid.checked?unidade.value:null,
-      condicoes:paid.checked?condicoes.value.trim():null,
-      atendimento:atendimento.value,
-      local_estagio:local.value,
-      perfil_confirmado:profileOk.checked,
-      aceitar_termos:termsOk.checked
-    });
+    if(!profileOk.checked||!termsOk.checked){warn.textContent='Confirma que os dados existentes estão corretos e aceita os termos.';warn.hidden=false;return}
+    const r=await api('perfil','POST',{acao:'aceitar_atualizacao',modalidade:modality(),preco:paid.checked?Number(preco.value):null,unidade:paid.checked?unidade.value:null,perfil_confirmado:profileOk.checked,aceitar_termos:termsOk.checked});
     if(!r.ok){warn.textContent=r.d.erro||'Não foi possível concluir a atualização.';warn.hidden=false;return}
-    Object.assign(perfil,r.d.perfil||{});
-    perfil.atualizacao_orientador_concluida=true;
+    Object.assign(perfil,r.d.perfil||{});perfil.atualizacao_orientador_concluida=true;
     pedidos=[];juniores=[];
     const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
     pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
-    vista();
-    toast('Perfil atualizado. Obrigada.');
+    vista();toast('Perfil atualizado. Obrigada.');
   }));
-  box.append(
-    el('h1',{style:'margin-top:0'},'Atualização obrigatória do perfil'),
-    descricao,
-    el('h3',{},'1. Como disponibilizas orientação?'),
-    el('label',{class:'check'},free,el('span',{},'Orientação gratuita — não cobro qualquer valor pela orientação.')),
-    el('label',{class:'check'},paid,el('span',{},'Orientação remunerada — presto orientação mediante pagamento.')),
-    paidFields,
-    el('h3',{style:'margin-top:20px'},'2. Modalidade de atendimento'),
-    atendimento,
-    el('h3',{style:'margin-top:20px'},'3. Possibilidade de acolhimento'),
-    el('p',{class:'hint'},'Indica se, além da orientação, também podes acolher um/a júnior no local onde trabalhas.'),
-    local,
-    el('h3',{style:'margin-top:20px'},'4. Comissão e taxas'),
-    priceInfo,terms,
-    el('label',{class:'check',style:'margin-top:12px'},profileOk,el('span',{},'Confirmo que revi e que os dados do meu perfil estão corretos e atualizados.')),
-    el('label',{class:'check'},termsOk,el('span',{},'Li e aceito expressamente as condições de utilização aplicáveis à modalidade escolhida, incluindo a comissão de 10% sobre o valor bruto e as taxas Stripe adicionais, quando a orientação remunerada for processada através da Rumo Júnior.')),
-    warn,btn,
-    el('div',{class:'actions',style:'margin-top:12px'},el('button',{class:'btn ghost',type:'button',onclick:abrirEditar},'Editar os dados do meu perfil'))
-  );
+  box.append(el('h1',{style:'margin-top:0'},'Atualização do perfil'),descricao,
+    el('h3',{},'Como disponibilizas orientação?'),
+    el('label',{class:'check'},free,el('span',{},'Orientação gratuita')),
+    el('label',{class:'check'},paid,el('span',{},'Orientação remunerada')),paidFields,priceInfo,terms,
+    el('label',{class:'check',style:'margin-top:12px'},profileOk,el('span',{},'Confirmo que os dados que já constam no meu perfil estão corretos.')),
+    el('label',{class:'check'},termsOk,el('span',{},'Li e aceito expressamente os termos de utilização e as condições aplicáveis.')),warn,btn);
   return box;
 }
-
 function vista(){
   if(perfil.atualizacao_orientador_concluida !== true){ set(el('h1',{},'Olá, '+perfil.nome.split(' ')[0]),painelAtualizacao()); return; }
   const pend=precisamAtencao();

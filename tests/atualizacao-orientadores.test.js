@@ -102,8 +102,7 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   // ---------- 3. Aceitação: o que o servidor envia e como traduz as recusas da RPC ----------
   const recusa = (msg) => (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) : u.includes('aceitar_atualizacao_orientador') ? falha(400, JSON.stringify({ message: msg })) : ok(null);
   const casos = [
-    ['consentimento', /aceitar expressamente/], ['perfil_incompleto', /localização/], ['vagas', /vagas/],
-    ['preco', /valor/], ['unidade', /valor/], ['sessao', /Não foi possível registar/]
+    ['consentimento', /aceitar expressamente/], ['preco', /valor/], ['unidade', /valor/], ['sessao', /Não foi possível registar/]
   ];
   for (const [codigo, re] of casos) {
     handler = recusa(codigo);
@@ -242,6 +241,8 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   assert(/set search_path = ''/.test(mig), 'SECURITY DEFINER com search_path vazio');
   assert(/aceite_termos boolean not null check \(aceite_termos = true\)/.test(mig), 'não existe registo sem aceitação expressa');
   assert(!/drop (table|column)|delete from|truncate/i.test(mig), 'a migração não apaga dados');
+  assert(/local_estagio text check \(local_estagio in/.test(mig), 'a aceitação não exige um campo antigo que possa estar vazio');
+  assert(!/perfil_incompleto|raise exception 'vagas'/.test(mig), 'a aceitação não bloqueia por campos antigos do perfil');
 
   console.log('todos os testes de atualização/rotas/webhook passaram');
 })().catch((e) => { console.error('FALHOU:', e.stack.split('\n').slice(0, 4).join(' | ')); process.exit(1); });

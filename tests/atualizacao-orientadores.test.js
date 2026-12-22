@@ -91,6 +91,8 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   assert.equal(JSON.parse(rpcAceitar()[0].o.body).p_user_id, 'uid-do-auth', 'o UID vem do Auth e não do pedido do cliente');
   assert.equal(rpcAceitar()[0].o.headers.apikey, 'service-role-test-only', 'RPC chamada com a chave de serviço do servidor');
   assert.equal(s.body.perfil.atualizacao_orientador_concluida, true);
+  assert.equal(s.body.perfil.orientacao_modalidade, 'gratuita', 'a resposta reflete os dados aceites pela RPC');
+  assert.equal(calls.some((c) => c.url.includes('meu_perfil')), false, 'não faz uma segunda leitura que possa falhar depois da gravação');
 
   // Auth sem id devolvido
   calls.length = 0; handler = (u) => u.includes('/auth/v1/user') ? ok({}) : ok(true);

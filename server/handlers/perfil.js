@@ -29,8 +29,8 @@ module.exports = async (req, res) => {
           p_preco: preco,
           p_unidade: b.unidade || null,
           p_condicoes: b.condicoes || null,
-          p_atendimento: b.atendimento,
-          p_local_estagio: b.local_estagio,
+          p_atendimento: b.atendimento || null,
+          p_local_estagio: null,
           p_perfil_confirmado: b.perfil_confirmado === true,
           p_aceitar_termos: b.aceitar_termos === true
         })
@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
         const erro = msg.includes('perfil_incompleto') ? 'Atualiza primeiro a localização, a área e o estado das vagas no teu perfil.' :
           msg.includes('vagas') ? 'Indica o número de vagas ou fecha temporariamente a disponibilidade.' :
           msg.includes('consentimento') ? 'Tens de confirmar o perfil e aceitar expressamente os termos.' :
-          msg.includes('preco') || msg.includes('unidade') ? 'Confirma o preço e as condições da orientação remunerada.' :
+          msg.includes('preco') || msg.includes('unidade') ? 'Confirma o valor (mínimo 1 €) e a unidade da orientação remunerada.' :
           'Não foi possível registar a aceitação. Confirma os campos e tenta novamente.';
         return L.send(res, 400, { erro });
       }
@@ -51,9 +51,8 @@ module.exports = async (req, res) => {
         orientacao_modalidade: b.modalidade,
         orientacao_preco: preco,
         orientacao_unidade: b.unidade || null,
-        orientacao_condicoes: b.condicoes || null,
-        modalidade_atendimento: b.atendimento,
-        local_estagio: b.local_estagio,
+        orientacao_condicoes: null,
+        ...(b.atendimento ? { modalidade_atendimento: b.atendimento } : {}),
         atualizacao_orientador_concluida: true
       }});
     }

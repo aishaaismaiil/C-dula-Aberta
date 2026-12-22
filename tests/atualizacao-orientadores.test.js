@@ -25,7 +25,7 @@ function mk(method, body, headers = {}) {
 }
 const run = async (mod, ...a) => { const [q, s] = mk(...a); await require('../server/handlers/' + mod)(q, s); return s; };
 const runRouter = async (router, action, ...a) => { const [q, s] = mk(...a); q.query = { action }; await require('../api/' + router)(q, s); return s; };
-const BASE = { acao: 'aceitar_atualizacao', modalidade: 'gratuita', atendimento: 'online', local_estagio: 'nao', perfil_confirmado: true, aceitar_termos: true };
+const BASE = { acao: 'aceitar_atualizacao', modalidade: 'gratuita', perfil_confirmado: true, aceitar_termos: true };
 const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao_orientador'));
 
 (async () => {
@@ -103,7 +103,7 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   const recusa = (msg) => (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) : u.includes('aceitar_atualizacao_orientador') ? falha(400, JSON.stringify({ message: msg })) : ok(null);
   const casos = [
     ['consentimento', /aceitar expressamente/], ['perfil_incompleto', /localização/], ['vagas', /vagas/],
-    ['preco', /preço/], ['unidade', /preço/], ['sessao', /Não foi possível registar/]
+    ['preco', /valor/], ['unidade', /valor/], ['sessao', /Não foi possível registar/]
   ];
   for (const [codigo, re] of casos) {
     handler = recusa(codigo);
@@ -129,9 +129,9 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   }
   // preço: remunerada envia número; vazio vira null
   calls.length = 0;
-  await run('perfil', 'POST', { ...BASE, modalidade: 'remunerada', preco: '45.5', unidade: 'sessao', condicoes: 'Sessões semanais' }, C);
+  await run('perfil', 'POST', { ...BASE, modalidade: 'remunerada', preco: '45.5', unidade: 'sessao' }, C);
   let env = JSON.parse(rpcAceitar()[0].o.body);
-  assert.equal(env.p_preco, 45.5); assert.equal(env.p_unidade, 'sessao'); assert.equal(env.p_condicoes, 'Sessões semanais');
+  assert.equal(env.p_preco, 45.5); assert.equal(env.p_unidade, 'sessao'); assert.equal(env.p_condicoes, null);
   calls.length = 0; await run('perfil', 'POST', { ...BASE, preco: '' }, C);
   assert.strictEqual(JSON.parse(rpcAceitar()[0].o.body).p_preco, null, 'preço vazio vira null');
   // a modalidade nunca é inventada pelo servidor

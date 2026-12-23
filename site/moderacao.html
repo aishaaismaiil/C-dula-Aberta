@@ -15,6 +15,11 @@
 <p class="sub">Acesso reservado à administração. As denúncias são analisadas individualmente. Ocultar uma mensagem não apaga o registo original.</p>
 <div class="panel" style="margin-bottom:16px">
   <p id="status" role="status">A verificar permissões…</p>
+  <form id="login" style="display:none;max-width:420px">
+    <label for="email">E-mail de administração</label><input id="email" type="email" autocomplete="username" required>
+    <label for="password">Palavra-passe</label><input id="password" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Entrar</button>
+  </form>
   <div class="actions"><a class="btn ghost" href="orientadores.html">Entrar na área do orientador</a><button class="btn" id="refresh" type="button">Atualizar fila</button></div>
 </div>
 <section id="fila" class="mod-list" aria-live="polite"></section>

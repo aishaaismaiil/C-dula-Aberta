@@ -20,7 +20,7 @@ async function carregar(){
  ligar.hidden=false;ligar.textContent=estado.account_id?'Continuar/verificar conta Stripe':'Configurar conta Stripe';
  if(estado.termos_versao){
   termos.hidden=false;
-  $('#termos-texto').textContent='Versão disponível: '+estado.termos_versao+'. A aceitação fica registada com data e conta autenticada.';
+  $('#termos-texto').textContent='Versão '+estado.termos_versao+'. Comissão da plataforma: 10% do valor bruto de cada pagamento concluído. As taxas de processamento cobradas pela Stripe são suportadas pelo orientador e deduzidas no cálculo do valor líquido a receber, de acordo com os preços e regras da Stripe em vigor. O valor líquido final depende das taxas efetivamente aplicadas e será apurado após o processamento. Estas condições aplicam-se apenas a novas orientações abrangidas pelo novo regime comercial, não sendo aplicadas retroativamente a contactos anteriores a 22/12/2026. A ligação de uma conta Stripe não ativa, por si só, cobranças. Só devem ser iniciadas sessões remuneradas através da plataforma depois de o Rumo Júnior anunciar a ativação dos pagamentos. Reembolsos, cancelamentos e litígios seguem a política específica da plataforma e a legislação aplicável.';
   if(estado.termos_aceites){aceite.checked=true;aceite.disabled=true;aceitar.disabled=true;aceitar.textContent='Termos aceites'}
   else{aceite.checked=false;aceite.disabled=false;aceitar.disabled=true;aceitar.textContent='Aceitar termos de pagamento'}
  }else{

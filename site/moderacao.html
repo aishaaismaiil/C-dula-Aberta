@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moderação — Rumo Júnior</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tema.css">
+<style>
+.mod-list{display:grid;gap:14px}.mod-item{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface,#fff)}.mod-meta{font-size:13px;color:var(--ink2);margin:0 0 8px}.mod-msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:var(--bg,#f7f7f7);border-radius:10px}.mod-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mod-actions button{min-height:40px}.mod-empty{padding:18px;border:1px dashed var(--line);border-radius:12px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="index.html">Rumo Júnior</a><nav><a href="orientadores.html">Área de orientador</a><a href="index.html">Início</a></nav></div></header>
+<main class="app">
+<h1>Moderação de mensagens</h1>
+<p class="sub">Acesso reservado à administração. As denúncias são analisadas individualmente. Ocultar uma mensagem não apaga o registo original.</p>
+<div class="panel" style="margin-bottom:16px">
+  <p id="status" role="status">A verificar permissões…</p>
+  <div class="actions"><a class="btn ghost" href="orientadores.html">Entrar na área do orientador</a><button class="btn" id="refresh" type="button">Atualizar fila</button></div>
+</div>
+<section id="fila" class="mod-list" aria-live="polite"></section>
+</main>
+<div id="toast" role="status"></div>
+<script src="moderacao.js"></script>
+</body></html>

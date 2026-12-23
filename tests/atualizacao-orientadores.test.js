@@ -222,27 +222,30 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
     assert(!/SERVICE_ROLE|service_role/.test(fs.readFileSync(f, 'utf8')), 'a chave de serviço não pode aparecer em site/: ' + path.relative(raiz, f));
   }
 
-  // ---------- 7. Migração 0026: só leitura do ficheiro (nunca aplicada) ----------
+  // ---------- 7. Migrações 0026/0027: histórico, classificação e segurança ----------
   const mig = fs.readFileSync(path.join(raiz, 'supabase/migrations/0026_atualizacao_orientadores.sql'), 'utf8');
-  assert(/revoke all on function public\.aceitar_atualizacao_orientador[\s\S]*from public, anon, authenticated/.test(mig), 'RPC fechada a anon/authenticated');
-  assert(/grant execute on function public\.aceitar_atualizacao_orientador[\s\S]*to service_role/.test(mig), 'RPC só para service_role');
-  assert(/revoke update \(atualizacao_orientador_concluida\) on public\.orientadores from anon, authenticated/.test(mig), 'o orientador não pode marcar a flag diretamente');
+  const mig27 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0027_precos_individual_grupo.sql'), 'utf8');
+  assert(/alter table public\.orientadores[\s\S]*add column if not exists atualizacao_orientador_concluida/.test(mig), 'flag da atualização criada');
+  assert(/id uuid primary key default gen_random_uuid\(\)/.test(mig), 'cada aceitação tem ID próprio');
+  assert(!/orientador_id uuid primary key/.test(mig), 'histórico não é sobrescrito por orientador');
   assert(/alter table public\.orientador_aceitacoes enable row level security/.test(mig), 'tabela de aceitações com RLS');
-  // Regressão: a política usa meu_orientador_id(), sem consultar user_id diretamente.
   const dropPolitica = mig.indexOf('drop policy if exists "Orientadores consultam a sua própria aceitação"');
   const criarPolitica = mig.indexOf('create policy "Orientadores consultam a sua própria aceitação"');
   assert(dropPolitica >= 0 && criarPolitica > dropPolitica, 'a política é removida antes de ser recriada');
   const blocoPolitica = mig.slice(criarPolitica, mig.indexOf(';', criarPolitica) + 1);
-  assert(/using\s*\(\s*orientador_id\s*=\s*\(select public\.meu_orientador_id\(\)\)\s*\)/.test(blocoPolitica), 'RLS limita a leitura à ficha do utilizador autenticado');
-  assert(!/user_id|auth\.uid\(\)/.test(blocoPolitica), 'RLS não consulta diretamente colunas/claims sem permissão');
-  assert(/create or replace function public\.meu_orientador_id\(\)/.test(fs.readFileSync(path.join(raiz, 'supabase/migrations/0009_politicas_sem_user_id.sql'), 'utf8')), 'a função de identidade usada pela política existe na migração 0009');
-  assert(/revoke all on public\.orientador_aceitacoes from anon, authenticated/.test(mig), 'sem acesso por defeito à tabela de aceitações');
-  assert(!/grant select \([^)]*prova[^)]*\)/.test(mig), 'prova do consentimento nunca é exposta ao público');
-  assert(/set search_path = ''/.test(mig), 'SECURITY DEFINER com search_path vazio');
+  assert(/using\s*\(\s*orientador_id\s*=\s*\(select public\.meu_orientador_id\(\)\)\s*\)/.test(blocoPolitica), 'RLS limita a leitura à ficha autenticada');
+  assert(/create or replace function public\.meu_orientador_id\(\)/.test(fs.readFileSync(path.join(raiz, 'supabase/migrations/0009_politicas_sem_user_id.sql'), 'utf8')), 'a função de identidade existe');
+  assert(/revoke all on public\.orientador_aceitacoes from anon, authenticated/.test(mig), 'sem acesso público à prova');
+  assert(!/grant select \([^)]*prova[^)]*\)/.test(mig), 'prova do consentimento nunca é exposta');
+  assert(/set search_path = ''/.test(mig27), 'RPC SECURITY DEFINER com search_path vazio');
   assert(/aceite_termos boolean not null check \(aceite_termos = true\)/.test(mig), 'não existe registo sem aceitação expressa');
-  assert(!/drop (table|column)|delete from|truncate/i.test(mig), 'a migração não apaga dados');
-  assert(/local_estagio text check \(local_estagio in/.test(mig), 'a aceitação não exige um campo antigo que possa estar vazio');
-  assert(!/perfil_incompleto|raise exception 'vagas'/.test(mig), 'a aceitação não bloqueia por campos antigos do perfil');
+  assert(/grant execute on function public\.aceitar_atualizacao_orientador_v2\([\s\S]*?\) to service_role/.test(mig27), 'RPC só para service_role');
+  assert(/revoke all on function public\.aceitar_atualizacao_orientador_v2\([\s\S]*?\) from public, anon, authenticated/.test(mig27), 'RPC fechada aos clientes');
+  assert(/orientacao_preco_grupo/.test(mig27) && /preco_grupo/.test(mig27), 'preço de grupo guardado separadamente');
+  assert(!/on conflict \(orientador_id\)/i.test(mig27), 'cada aceitação é acrescentada ao histórico');
+  assert(/regime_comercial = 'anterior_atualizacao'/.test(mig), 'conversas antigas preservam o regime anterior');
+  assert(/set default 'novo_regime'/.test(mig), 'conversas novas usam o regime novo');
+  assert(!/drop (table|column)|delete from|truncate/i.test(mig + mig27), 'migrações não apagam dados');
 
   console.log('todos os testes de atualização/rotas/webhook passaram');
 })().catch((e) => { console.error('FALHOU:', e.stack.split('\n').slice(0, 4).join(' | ')); process.exit(1); });

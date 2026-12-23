@@ -38,19 +38,95 @@ function lerCru(req) {
   });
 }
 // Webhook do Stripe: assinatura verificada com STRIPE_WEBHOOK_SECRET; só então o plano é ativado.
+async function webhookOrientacao(ev, res) {
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!service) return L.send(res, 503, { erro: 'Webhook Connect sem credenciais de serviço configuradas.' });
+  const base = L.SB_URL;
+  const admin = async (path, method, json, extra) => {
+    const r = await fetch(base + path, {
+      method: method || 'GET',
+      headers: { apikey: service, Authorization: 'Bearer ' + service, 'Content-Type': 'application/json', ...(extra || {}) },
+      body: json === undefined ? undefined : JSON.stringify(json)
+    });
+    const raw = await r.text(); let data = null;
+    if (raw) { try { data = JSON.parse(raw); } catch (_) { data = raw; } }
+    return { ok: r.ok, status: r.status, data };
+  };
+  if (ev.type === 'account.updated') {
+    const a = ev.data && ev.data.object;
+    if (!a || !String(a.id || '').startsWith('acct_')) return L.send(res, 400, { erro: 'Conta Connect inválida.' });
+    const r = await admin('/rest/v1/orientadores?stripe_account_id=eq.' + encodeURIComponent(a.id), 'PATCH', {
+      stripe_charges_enabled: a.charges_enabled === true,
+      stripe_payouts_enabled: a.payouts_enabled === true,
+      stripe_details_submitted: a.details_submitted === true,
+      atualizado_em: new Date().toISOString()
+    }, { Prefer: 'return=minimal' });
+    return r.ok ? L.send(res, 200, { ok: true }) : L.send(res, 500, { erro: L.ERRO });
+  }
+  const x = ev.data && ev.data.object;
+  const tipos = ['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','checkout.session.expired','charge.refunded'];
+  if (!tipos.includes(ev.type) || !x) return L.send(res, 200, { ok: true, ignorado: true });
+  const paymentId = String((x.metadata && (x.metadata.pagamento_id || x.metadata.rj_pagamento_id)) || x.client_reference_id || '');
+  if (!L.UUID.test(paymentId)) return L.send(res, 200, { ok: true, ignorado: true });
+  const found = await admin('/rest/v1/orientacao_pagamentos?select=id,preco_bruto,comissao_plataforma,stripe_account_id,stripe_payment_intent&id=eq.' + paymentId, 'GET');
+  const payment = found.ok && Array.isArray(found.data) ? found.data[0] : null;
+  if (!payment || payment.stripe_account_id !== ev.account) return L.send(res, 400, { erro: 'Pagamento ou conta Connect não correspondem.' });
+
+  let estado = 'pendente', intent = null, fee = null, net = null;
+  if (ev.type === 'checkout.session.async_payment_failed') estado = 'falhado';
+  else if (ev.type === 'checkout.session.expired') estado = 'cancelado';
+  else if (ev.type === 'charge.refunded') estado = 'reembolsado';
+  else if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
+    if (x.payment_status !== 'paid') return L.send(res, 200, { ok: true, pendente: true });
+    intent = String(x.payment_intent || '');
+    if (!intent.startsWith('pi_')) return L.send(res, 500, { erro: 'PaymentIntent ainda não disponível.' });
+    const secret = process.env.STRIPE_SECRET_KEY || '';
+    if (!/^sk_(live|test)_/.test(secret)) return L.send(res, 503, { erro: 'Stripe Connect sem chave configurada.' });
+    const pi = await fetch('https://api.stripe.com/v1/payment_intents/' + encodeURIComponent(intent) + '?expand[]=latest_charge.balance_transaction', {
+      headers: { Authorization: 'Bearer ' + secret, 'Stripe-Account': ev.account }
+    });
+    const pd = await pi.json().catch(() => ({}));
+    if (!pi.ok) return L.send(res, 500, { erro: 'Não foi possível confirmar a taxa Stripe.' });
+    const charge = pd.latest_charge && typeof pd.latest_charge === 'object' ? pd.latest_charge : null;
+    const balance = charge && charge.balance_transaction && typeof charge.balance_transaction === 'object' ? charge.balance_transaction : null;
+    if (!balance || !Number.isFinite(Number(balance.fee))) return L.send(res, 500, { erro: 'A taxa Stripe ainda não está disponível; o evento será repetido.' });
+    fee = Number(balance.fee) / 100;
+    net = Number(payment.preco_bruto) - Number(payment.comissao_plataforma) - fee;
+    if (net < 0) return L.send(res, 500, { erro: 'Cálculo do valor líquido inválido.' });
+    estado = 'pago';
+  }
+
+  const ins = await admin('/rest/v1/orientacao_pagamentos_eventos', 'POST', {
+    stripe_event_id: ev.id, pagamento_id: paymentId, tipo_evento: ev.type
+  }, { Prefer: 'resolution=ignore-duplicates,return=representation' });
+  if (!ins.ok) return L.send(res, 500, { erro: L.ERRO });
+  if (Array.isArray(ins.data) && ins.data.length === 0) return L.send(res, 200, { ok: true, duplicado: true });
+
+  const upd = {
+    estado,
+    atualizado_em: new Date().toISOString(),
+    ...(intent ? { stripe_payment_intent: intent } : {}),
+    ...(fee !== null ? { taxa_stripe: fee, valor_liquido_orientador: net } : {})
+  };
+  const saved = await admin('/rest/v1/orientacao_pagamentos?id=eq.' + paymentId + '&stripe_account_id=eq.' + encodeURIComponent(ev.account), 'PATCH', upd, { Prefer: 'return=minimal' });
+  return saved.ok ? L.send(res, 200, { ok: true }) : L.send(res, 500, { erro: L.ERRO });
+}
 async function webhook(req, res, cru) {
-  const seg = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!seg) return L.send(res, 503, { erro: 'Pagamentos por configurar.' });
+  let ev;
+  try { ev = JSON.parse(cru.toString('utf8')); } catch (_) { return L.send(res, 400, { erro: 'Dados inválidos.' }); }
+  const connect = typeof ev.account === 'string' && ev.account.startsWith('acct_');
+  const seg = connect ? process.env.STRIPE_CONNECT_WEBHOOK_SECRET : process.env.STRIPE_WEBHOOK_SECRET;
+  if (!seg) return L.send(res, 503, { erro: connect ? 'Webhook Stripe Connect por configurar.' : 'Pagamentos por configurar.' });
   const partes = Object.fromEntries(String(req.headers['stripe-signature'] || '').split(',').map((x) => x.split('=')).filter((x) => x.length === 2));
   const t = Number(partes.t);
   if (!t || Math.abs(Date.now() / 1000 - t) > 300) return L.send(res, 400, { erro: 'Assinatura inválida.' });
   const esperado = crypto.createHmac('sha256', seg).update(t + '.' + cru.toString('utf8')).digest('hex');
   const a = Buffer.from(esperado), b = Buffer.from(String(partes.v1 || ''));
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return L.send(res, 400, { erro: 'Assinatura inválida.' });
-  let ev; try { ev = JSON.parse(cru.toString('utf8')); } catch (_) { return L.send(res, 400, { erro: 'Dados inválidos.' }); }
-  // Pagamentos de teste do Stripe (livemode=false) não ativam o Premium, a não ser que STRIPE_ACEITAR_TESTE=1.
   const real = ev.livemode === true || process.env.STRIPE_ACEITAR_TESTE === '1';
-  if (real && (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded')) {
+  if (!real) return L.send(res, 200, { ok: true, teste_ignorado: true });
+  if (connect) return webhookOrientacao(ev, res);
+  if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
     const x = ev.data && ev.data.object;
     if (x && x.payment_status === 'paid' && L.UUID.test(String(x.client_reference_id || ''))) {
       const plano = x.metadata && x.metadata.plano === 'plus' ? 'plus' : 'premium';

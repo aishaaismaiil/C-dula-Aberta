@@ -8,6 +8,7 @@ const { EventEmitter } = require('events');
 const root = path.join(__dirname, '..');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/0033_proteger_associacao_stripe.sql'), 'utf8');
 const handlerFile = fs.readFileSync(path.join(root, 'server/handlers/pagamentos-orientacao.js'), 'utf8');
+const juniorHandler = fs.readFileSync(path.join(root, 'server/handlers/junior.js'), 'utf8');
 
 assert(/revoke all on function public\.guardar_conta_stripe_orientador\([\s\S]*?from public, anon, authenticated/i.test(migration),
   'a RPC antiga deixa de estar acessível a utilizadores autenticados');
@@ -19,10 +20,14 @@ assert(/stripe_account_id is null or stripe_account_id = p_account_id/.test(migr
   'a associação não pode substituir uma conta Stripe já ligada por outra');
 assert(/guardar_conta_stripe_orientador_seguro/.test(handlerFile) && /token: service/.test(handlerFile),
   'o onboarding usa a credencial de servidor para associar a conta validada');
+assert(/VERCEL_ENV === 'production'/.test(handlerFile) && /sk_live_/.test(handlerFile),
+  'produção só aceita a chave Stripe live');
+assert(/ev\.livemode === false && process\.env\.STRIPE_ACEITAR_TESTE === '1'/.test(juniorHandler),
+  'Preview só processa eventos Stripe de teste com flag explícita');
 
 const originalFetch = global.fetch;
 const originalEnv = {};
-for (const k of ['STRIPE_CONNECT_WEBHOOK_SECRET','SUPABASE_SERVICE_ROLE_KEY','STRIPE_ACEITAR_TESTE']) originalEnv[k] = process.env[k];
+for (const k of ['STRIPE_CONNECT_WEBHOOK_SECRET','SUPABASE_SERVICE_ROLE_KEY','STRIPE_ACEITAR_TESTE','VERCEL_ENV']) originalEnv[k] = process.env[k];
 const calls = [];
 process.env.STRIPE_CONNECT_WEBHOOK_SECRET = 'whsec_connect_test';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service_role_mock';
@@ -79,6 +84,15 @@ async function sendEvent(event, secret='whsec_connect_test') {
     assert.strictEqual(body.stripe_details_submitted,true);
 
     calls.length=0;
+    process.env.VERCEL_ENV='production';
+    const testInProduction = await sendEvent(event);
+    assert.strictEqual(testInProduction.statusCode,200,'evento de teste é ignorado em produção');
+    assert.strictEqual(calls.length,0,'evento de teste nunca altera a base de dados de produção');
+    process.env.VERCEL_ENV='preview';
+    const liveInPreview = await sendEvent({...event,livemode:true});
+    assert.strictEqual(liveInPreview.statusCode,200,'evento live é ignorado em Preview');
+    assert.strictEqual(calls.length,0,'evento live nunca altera a base de dados a partir do Preview');
+    process.env.VERCEL_ENV='preview';
     const bad = await sendEvent(event,'whsec_wrong');
     assert.strictEqual(bad.statusCode,400,'assinatura inválida é recusada');
     assert.strictEqual(calls.length,0,'assinatura inválida não altera a base de dados');

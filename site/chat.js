@@ -20,7 +20,22 @@ function montar(opts){
     c=conv;const minhas=modo==='junior'?c.restantes_junior:c.restantes_orientador;
     const fechada=c.estado==='recusado'||c.estado==='removido';
     const perto=lista.scrollTop+lista.clientHeight>=lista.scrollHeight-40;
-    lista.replaceChildren(...c.mensagens.map(m=>el('div',{class:'bub'+(m.de===eu?' eu':'')},el('span',{},m.texto),el('small',{},(m.de===eu?'Tu':(modo==='junior'?c.orientador:c.junior))+' · '+hora(m.em)))));
+    lista.replaceChildren(...c.mensagens.map(m=>{
+      const bub=el('div',{class:'bub'+(m.de===eu?' eu':'')},el('span',{},m.texto),el('small',{},(m.de===eu?'Tu':(modo==='junior'?c.orientador:c.junior))+' · '+hora(m.em)));
+      if(m.id&&!m.oculta&&typeof opts.denunciar==='function'){
+        const report=el('button',{type:'button',class:'link',style:'display:block;margin-top:6px;font-size:12px'},'Denunciar mensagem');
+        report.addEventListener('click',async()=>{
+          const motivo=window.prompt('Indica o motivo da denúncia (5 a 500 caracteres):');
+          if(motivo===null)return;
+          if(motivo.trim().length<5||motivo.trim().length>500){opts.aviso&&opts.aviso('O motivo deve ter entre 5 e 500 caracteres.');return}
+          const r=await opts.denunciar(m.id,motivo.trim());
+          if(r&&r.ok){report.disabled=true;report.textContent='Denúncia enviada';opts.aviso&&opts.aviso('A denúncia foi enviada para análise.')}
+          else opts.aviso&&opts.aviso((r&&r.d&&r.d.erro)||(r&&r.erro)||'Não foi possível denunciar.');
+        });
+        bub.append(report);
+      }
+      return bub;
+    }));
     if(!lista.children.length)lista.append(el('p',{class:'hint'},'Ainda não há mensagens.'));
     if(perto||!ultimo)lista.scrollTop=lista.scrollHeight;
     const bloq=fechada||minhas<=0;

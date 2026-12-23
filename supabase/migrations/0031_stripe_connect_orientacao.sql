@@ -312,3 +312,43 @@ end;
 $$;
 revoke all on function public.estado_pagamentos_orientador() from public, anon;
 grant execute on function public.estado_pagamentos_orientador() to authenticated;
+
+create or replace function public.cotacao_pagamento_orientacao(p_pedido uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_p record; v_o record; v_cfg record; v_accepted boolean;
+begin
+  if auth.uid() is null then raise exception 'sessao'; end if;
+  select * into v_p from public.pedidos
+  where id = p_pedido and junior_user_id = auth.uid()
+    and estado = 'aceite' and aceite_junior is true and aceite_orientador is true
+    and acordo_em is not null and regime_comercial = 'novo_regime';
+  if v_p.id is null then raise exception 'pedido'; end if;
+  select id,nome,orientacao_modalidade,orientacao_preco,orientacao_unidade,
+    orientacao_preco_grupo,orientacao_unidade_grupo,stripe_account_id,
+    stripe_charges_enabled,stripe_payouts_enabled,user_id
+  into v_o from public.orientadores where id = v_p.orientador_id and ativo;
+  if v_o.id is null then raise exception 'orientador'; end if;
+  select * into v_cfg from public.rj_configuracao where id = 1;
+  select exists(select 1 from public.orientador_pagamentos_aceitacoes
+    where orientador_id = v_o.id and user_id = v_o.user_id
+      and versao_termos = v_cfg.versao_termos_pagamentos) into v_accepted;
+  return jsonb_build_object(
+    'pedido_id',v_p.id,'orientador',v_o.nome,
+    'modalidade',v_o.orientacao_modalidade,
+    'preco_individual',v_o.orientacao_preco,'unidade_individual',v_o.orientacao_unidade,
+    'preco_grupo',v_o.orientacao_preco_grupo,'unidade_grupo',v_o.orientacao_unidade_grupo,
+    'pagamentos_ativos',coalesce(v_cfg.pagamentos_orientacao_ativos,false),
+    'orientador_aceitou_termos',coalesce(v_accepted,false),
+    'conta_pronta',coalesce(v_o.stripe_charges_enabled,false) and coalesce(v_o.stripe_payouts_enabled,false),
+    'elegivel',coalesce(v_cfg.pagamentos_orientacao_ativos,false) and coalesce(v_accepted,false)
+      and coalesce(v_o.stripe_charges_enabled,false) and coalesce(v_o.stripe_payouts_enabled,false)
+      and v_o.orientacao_modalidade = 'remunerada'
+  );
+end;
+$$;
+revoke all on function public.cotacao_pagamento_orientacao(uuid) from public, anon;
+grant execute on function public.cotacao_pagamento_orientacao(uuid) to authenticated;

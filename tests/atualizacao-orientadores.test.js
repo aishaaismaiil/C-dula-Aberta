@@ -175,13 +175,12 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   if (segredoAntigo === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = segredoAntigo;
 
   // ---------- 6. Higiene: nenhum segredo no código nem no que o browser carrega ----------
-  const sensiveis = /(sk|rk)_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|service_role[^'"
-]{0,40}eyJ|BEGIN (RSA |EC )?PRIVATE KEY/;
+  const sensiveis = /(sk|rk)_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|service_role[^'"\\n]{0,40}eyJ|BEGIN (RSA |EC )?PRIVATE KEY/;
   const percorrer = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? (['node_modules', '.git'].includes(d.name) ? [] : percorrer(path.join(dir, d.name))) : [path.join(dir, d.name)]);
-  for (const f of percorrer(raiz).filter((x) => /\\.(js|html|json|md|sql|yml)$/.test(x) && !x.endsWith('atualizacao-orientadores.test.js'))) {
+  for (const f of percorrer(raiz).filter((x) => ['.js','.html','.json','.md','.sql','.yml'].some((ext) => x.endsWith(ext)) && !x.endsWith('atualizacao-orientadores.test.js'))) {
     assert(!sensiveis.test(fs.readFileSync(f, 'utf8')), 'possível segredo em ' + path.relative(raiz, f));
   }
-  for (const f of percorrer(path.join(raiz, 'site')).filter((x) => /\\.(js|html)$/.test(x))) {
+  for (const f of percorrer(path.join(raiz, 'site')).filter((x) => ['.js','.html'].some((ext) => x.endsWith(ext)))) {
     assert(!/SERVICE_ROLE|service_role/.test(fs.readFileSync(f, 'utf8')), 'a chave de serviço não pode aparecer em site/: ' + path.relative(raiz, f));
   }
 

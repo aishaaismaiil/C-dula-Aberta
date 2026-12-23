@@ -96,14 +96,16 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   const oldServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test-only';
   handler = (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) :
-    u.includes('aceitar_atualizacao_orientador') ? ok(true) :
+    u.includes('aceitar_atualizacao_orientador_v2') ? ok(true) :
     u.includes('meu_perfil') ? ok([{ orientacao_modalidade: 'gratuita', atualizacao_orientador_concluida: true }]) : ok(null);
   s = await run('perfil', 'POST', { acao: 'aceitar_atualizacao', modalidade: 'gratuita', atendimento: 'online', local_estagio: 'nao', perfil_confirmado: true, aceitar_termos: true }, C);
   assert.equal(s.statusCode, 200);
   assert(calls.some(c => c.url.includes('/auth/v1/user')), 'token validado pelo Supabase Auth');
-  assert(calls.some(c => c.url.includes('aceitar_atualizacao_orientador')), 'aceitação segue para RPC');
+  assert(calls.some(c => c.url.includes('aceitar_atualizacao_orientador_v2')), 'aceitação segue para RPC');
   const aceitou = JSON.parse(calls.find(c => c.url.includes('aceitar_atualizacao_orientador')).o.body);
   assert.equal(aceitou.p_modalidade, 'gratuita');
+  assert.equal(aceitou.p_preco_grupo, null);
+  assert.equal(aceitou.p_unidade_grupo, null);
   assert.equal(aceitou.p_aceitar_termos, true);
   assert.equal(aceitou.p_user_id, 'u1', 'UID vem da resposta Auth validada');
 
@@ -112,7 +114,7 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   handler = (u) => u.includes('/auth/v1/user') ? ({ ok: false, status: 401, body: '{}' }) : ok(true);
   s = await run('perfil', 'POST', { acao: 'aceitar_atualizacao', modalidade: 'gratuita', atendimento: 'online', local_estagio: 'nao', perfil_confirmado: true, aceitar_termos: true }, C);
   assert.equal(s.statusCode, 401);
-  assert(!calls.some(c => c.url.includes('aceitar_atualizacao_orientador')), 'token inválido não chega à RPC');
+  assert(!calls.some(c => c.url.includes('aceitar_atualizacao_orientador_v2')), 'token inválido não chega à RPC');
   if (oldServiceRoleKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   else process.env.SUPABASE_SERVICE_ROLE_KEY = oldServiceRoleKey;
 

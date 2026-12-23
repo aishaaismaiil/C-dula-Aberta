@@ -164,7 +164,7 @@ function menuPerfil(btn){
   const lk=(t,h)=>el('a',{role:'menuitem',class:'mitem',href:h},t);
   const m=el('div',{id:'rj-menu',class:'menu',role:'menu','aria-label':'O meu perfil'},
     el('div',{class:'mhead'},el('b',{},perfil.nome),el('span',{},perfil.email||'')),
-    it('Editar perfil',abrirEditar),it('Ver o meu perfil público',abrirPerfil),it('Definições',abrirDefinicoes),
+    it('Editar perfil',abrirEditar),it('Ver o meu perfil público',abrirPerfil),lk('Pagamentos de orientação','pagamentos-orientacao.html'),it('Definições',abrirDefinicoes),
     el('hr'),lk('Privacidade','privacidade.html'),lk('Termos de utilização','termos.html'),
     el('hr'),it('Sair',sair,'sair'));
   const rc=btn.getBoundingClientRect();m.style.top=(rc.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-rc.right)+'px';

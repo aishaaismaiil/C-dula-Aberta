@@ -103,6 +103,13 @@ module.exports = async (req, res) => {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     if (req.method === 'GET') {
+      const pedidoId = new URL(req.url, 'http://x').searchParams.get('pedido_id');
+      if (pedidoId) {
+        if (!L.UUID.test(pedidoId)) return L.send(res, 400, { erro: 'Pedido inválido.' });
+        const q = await rpc(s, 'cotacao_pagamento_orientacao', { p_pedido: pedidoId });
+        if (!q.ok || !q.data) return L.send(res, 403, { erro: 'Não tens acesso a este pedido ou ainda não existe um acordo elegível.' });
+        return L.send(res, 200, { cotacao: q.data });
+      }
       const r = await rpc(s, 'estado_pagamentos_orientador');
       if (!r.ok || !r.data) return L.send(res, 403, { erro: 'Esta área está disponível apenas para orientadores.' });
       return L.send(res, 200, { estado: r.data });

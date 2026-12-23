@@ -17,7 +17,7 @@ function render(items){
     el('div',{class:'mod-msg'},x.mensagem||'[sem conteúdo]'),
     el('p',{style:'margin:12px 0 0'},el('b',{},'Motivo da denúncia: '),x.motivo||'—'));
   const note=el('textarea',{rows:'2',maxlength:'1000',placeholder:'Nota interna opcional (máx. 1000 caracteres)'});
-  const hide=el('button',{class:'btn',type:'button'},'Ocultar mensagem');
+  const hide=el('button',{class:'btn',type:'button'},x.estado==='ocultada'?'Restaurar mensagem':'Ocultar mensagem');
   const archive=el('button',{class:'btn ghost',type:'button'},'Arquivar denúncia');
   const decide=async(acao,btn)=>{
     if(btn.disabled)return;btn.disabled=true;
@@ -26,7 +26,7 @@ function render(items){
     aviso(acao==='ocultar'?'Mensagem ocultada; o registo original foi preservado.':'Denúncia arquivada.');
     await carregar();
   };
-  hide.addEventListener('click',()=>decide('ocultar',hide));
+  hide.addEventListener('click',()=>decide(x.estado==='ocultada'?'restaurar':'ocultar',hide));
   archive.addEventListener('click',()=>decide('arquivar',archive));
   card.append(note,el('div',{class:'mod-actions'},hide,archive));
   fila.append(card);

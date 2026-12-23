@@ -16,7 +16,7 @@ const handlers = {
   'nova-password': require('../server/handlers/nova-password'), eu: require('../server/handlers/eu'),
   'criar-ficha': require('../server/handlers/criar-ficha'), perfil: require('../server/handlers/perfil'),
   pedidos: require('../server/handlers/pedidos'), juniores: require('../server/handlers/juniores'),
-  conversa: require('../server/handlers/conversa'), junior: require('../api/junior')
+  conversa: require('../server/handlers/conversa'), moderacao: require('../server/handlers/moderacao'), junior: require('../api/junior')
 };
 const run = async (mod, ...a) => { const [q, s] = mk(...a); await handlers[mod](q, s); return s; };
 const runRouter = async (router, action, ...a) => { const [q, s] = mk(...a); q.query = { action }; await require('../api/' + router)(q, s); return s; };
@@ -146,6 +146,26 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   calls.length = 0;
   s = await run('criar-ficha', 'POST', { nome: 'Ana', zonas: ['L'], cedula: '12345', local_estagio: 'combinar', consentimento: true, aberto: true, vagas: 3, mostrar_email: true }, C); assert.equal(s.statusCode, 200);
   const c2 = JSON.parse(calls.find(c => c.url.includes('criar_perfil_orientador')).o.body); assert.equal(c2.p_vagas, 3); assert.equal(c2.p_mostrar_email, true); assert.equal(c2.p_cedula, '12345');
+
+  // moderação: denúncia só com mensagem, motivo e token ou sessão; fila e decisão exigem admin na RPC
+  s = await run('moderacao', 'POST', { acao: 'denunciar', mensagem_id: '11111111-1111-1111-1111-111111111111', motivo: 'conteúdo inadequado' });
+  assert.equal(s.statusCode, 401, 'denúncia sem token ou sessão');
+  calls.length = 0;
+  handler = (u) => u.includes('registar_tentativa') ? ok(true) : u.includes('denunciar_mensagem') ? ok(true) : ok(null);
+  s = await run('moderacao', 'POST', { acao: 'denunciar', mensagem_id: '11111111-1111-1111-1111-111111111111', token: '22222222-2222-2222-2222-222222222222', motivo: 'conteúdo inadequado' });
+  assert.equal(s.statusCode, 200, 'denúncia por ligação privada');
+  assert(calls.some(c => c.url.includes('denunciar_mensagem')), 'denúncia segue para RPC que valida pertença à conversa');
+  s = await run('moderacao', 'POST', { acao: 'denunciar', mensagem_id: 'invalido', token: '22222222-2222-2222-2222-222222222222', motivo: 'x' });
+  assert.equal(s.statusCode, 400, 'valida mensagem e motivo');
+  handler = (u) => u.includes('moderacao_fila') ? ok([{ denuncia_id: 'x' }]) : ok(null);
+  s = await run('moderacao', 'GET', null, C);
+  assert.equal(s.statusCode, 200, 'fila requer sessão e a RPC verifica admin');
+  assert.equal(s.body.denuncias.length, 1);
+  handler = (u) => u.includes('moderacao_decidir') ? ok(true) : ok(null);
+  s = await run('moderacao', 'POST', { acao: 'decidir', denuncia_id: '11111111-1111-1111-1111-111111111111', decisao: 'ocultar' }, C);
+  assert.equal(s.statusCode, 200, 'decisão administrativa segue para RPC protegida');
+  const dec = JSON.parse(calls.find(c => c.url.includes('moderacao_decidir')).o.body);
+  assert.equal(dec.p_acao, 'ocultar');
 
   // logout limpa cookies
   s = await run('logout', 'POST', {}, C); assert(/Max-Age=0/.test(s.headers['Set-Cookie'][0]));

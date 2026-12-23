@@ -26,3 +26,5 @@ jobs:
         run: node tests/api.test.js
       - name: Executar testes da atualização de orientadores, rotas e webhook
         run: node tests/atualizacao-orientadores.test.js
+      - name: Executar testes Stripe Connect
+        run: node tests/stripe-connect.test.js

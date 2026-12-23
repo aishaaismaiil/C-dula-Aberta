@@ -166,6 +166,10 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   assert.equal(s.statusCode, 200, 'decisão administrativa segue para RPC protegida');
   const dec = JSON.parse(calls.find(c => c.url.includes('moderacao_decidir')).o.body);
   assert.equal(dec.p_acao, 'ocultar');
+  s = await run('moderacao', 'POST', { acao: 'decidir', denuncia_id: '11111111-1111-1111-1111-111111111111', decisao: 'restaurar' }, C);
+  assert.equal(s.statusCode, 200, 'a administração pode restaurar uma mensagem ocultada');
+  const restaura = JSON.parse(calls.filter(c => c.url.includes('moderacao_decidir')).slice(-1)[0].o.body);
+  assert.equal(restaura.p_acao, 'restaurar');
 
   // Stripe Connect: painel protegido e checkout bloqueado por defeito
   handler = (u) => u.includes('estado_pagamentos_orientador') ? ok({ pagamentos_ativos: false, termos_versao: null, account_id: null }) : ok(null);

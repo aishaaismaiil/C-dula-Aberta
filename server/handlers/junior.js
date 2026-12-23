@@ -75,10 +75,16 @@ async function webhookOrientacao(ev, res) {
   if (!payment || payment.stripe_account_id !== ev.account) return L.send(res, 400, { erro: 'Pagamento ou conta Connect não correspondem.' });
   paymentId = payment.id;
 
-  let estado = 'pendente', intent = null, fee = null, net = null;
+  let estado = 'pendente', intent = null, fee = null, net = null, reembolsado = null, refundId = null;
   if (ev.type === 'checkout.session.async_payment_failed') estado = 'falhado';
   else if (ev.type === 'checkout.session.expired') estado = 'cancelado';
-  else if (ev.type === 'charge.refunded') estado = 'reembolsado';
+  else if (ev.type === 'charge.refunded') {
+    reembolsado = Number(x.amount_refunded || 0) / 100;
+    const total = Number(x.amount || 0) / 100;
+    estado = reembolsado >= total && total > 0 ? 'reembolsado' : 'pago';
+    const refunds = x.refunds && Array.isArray(x.refunds.data) ? x.refunds.data : [];
+    refundId = refunds.length ? String(refunds[refunds.length - 1].id || '') : null;
+  }
   else if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
     if (x.payment_status !== 'paid') return L.send(res, 200, { ok: true, pendente: true });
     intent = String(x.payment_intent || '');
@@ -103,7 +109,8 @@ async function webhookOrientacao(ev, res) {
     estado,
     atualizado_em: new Date().toISOString(),
     ...(intent ? { stripe_payment_intent: intent } : {}),
-    ...(fee !== null ? { taxa_stripe: fee, valor_liquido_orientador: net } : {})
+    ...(fee !== null ? { taxa_stripe: fee, valor_liquido_orientador: net } : {}),
+    ...(reembolsado !== null ? { valor_reembolsado: reembolsado, stripe_refund_id: refundId } : {})
   };
   const saved = await admin('/rest/v1/orientacao_pagamentos?id=eq.' + paymentId + '&stripe_account_id=eq.' + encodeURIComponent(ev.account), 'PATCH', upd, { Prefer: 'return=minimal' });
   if (!saved.ok) return L.send(res, 500, { erro: L.ERRO });

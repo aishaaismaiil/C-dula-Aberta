@@ -16,7 +16,7 @@ const handlers = {
   'nova-password': require('../server/handlers/nova-password'), eu: require('../server/handlers/eu'),
   'criar-ficha': require('../server/handlers/criar-ficha'), perfil: require('../server/handlers/perfil'),
   pedidos: require('../server/handlers/pedidos'), juniores: require('../server/handlers/juniores'),
-  conversa: require('../server/handlers/conversa'), moderacao: require('../server/handlers/moderacao'), junior: require('../api/junior')
+  conversa: require('../server/handlers/conversa'), moderacao: require('../server/handlers/moderacao'), pagamentos: require('../server/handlers/pagamentos-orientacao'), junior: require('../api/junior')
 };
 const run = async (mod, ...a) => { const [q, s] = mk(...a); await handlers[mod](q, s); return s; };
 const runRouter = async (router, action, ...a) => { const [q, s] = mk(...a); q.query = { action }; await require('../api/' + router)(q, s); return s; };
@@ -166,6 +166,17 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   assert.equal(s.statusCode, 200, 'decisão administrativa segue para RPC protegida');
   const dec = JSON.parse(calls.find(c => c.url.includes('moderacao_decidir')).o.body);
   assert.equal(dec.p_acao, 'ocultar');
+
+  // Stripe Connect: painel protegido e checkout bloqueado por defeito
+  handler = (u) => u.includes('estado_pagamentos_orientador') ? ok({ pagamentos_ativos: false, termos_versao: null, account_id: null }) : ok(null);
+  s = await run('pagamentos', 'GET', null, C);
+  assert.equal(s.statusCode, 200, 'painel Connect autenticado');
+  assert.equal(s.body.estado.pagamentos_ativos, false, 'pagamentos desativados por defeito');
+  const flagAntes = process.env.ORIENTACAO_PAGAMENTOS_ATIVOS;
+  delete process.env.ORIENTACAO_PAGAMENTOS_ATIVOS;
+  s = await run('pagamentos', 'POST', { acao: 'checkout', pedido_id: '11111111-1111-1111-1111-111111111111', tipo: 'individual', aceitar_termos: true }, C);
+  assert.equal(s.statusCode, 503, 'checkout nunca abre sem ativação explícita e chave Stripe');
+  if (flagAntes !== undefined) process.env.ORIENTACAO_PAGAMENTOS_ATIVOS = flagAntes;
 
   // logout limpa cookies
   s = await run('logout', 'POST', {}, C); assert(/Max-Age=0/.test(s.headers['Set-Cookie'][0]));

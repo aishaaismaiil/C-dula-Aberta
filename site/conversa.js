@@ -16,6 +16,7 @@ async function api(b){
   const chat=montar({modo:'junior',aviso:toast,
     carregar:()=>api({acao:'ver',token}),
     enviar:t=>api({acao:'enviar',token,texto:t}),
+    denunciar:(mensagem_id,motivo)=>fetch('/api/moderacao',{method:'POST',headers:{'X-RJ':'1','Content-Type':'application/json'},body:JSON.stringify({acao:'denunciar',token,mensagem_id,motivo})}).then(async r=>({ok:r.ok,d:await r.json().catch(()=>({}))})),
     aceitar:()=>api({acao:'aceitar',token})});
   const copiar=el('button',{class:'btn ghost',type:'button'},'Copiar a ligação desta conversa');
   copiar.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);toast('Ligação copiada.')}catch(_){toast('Guarda o endereço desta página para voltares.')}});

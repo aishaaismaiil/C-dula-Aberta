@@ -8,54 +8,38 @@ module.exports = async (req, res) => {
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     const b = L.body(req);
     if (b.acao === 'aceitar_atualizacao') {
-      // A sessão é validada pelo servidor; a RPC recebe apenas o UID extraído do JWT.
-      // SUPABASE_SERVICE_ROLE_KEY é uma variável privada do Vercel, nunca enviada ao browser.
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const base = process.env.SUPABASE_URL || L.SB_URL;
-      if (!key) return L.send(res, 503, { erro: 'A atualização está temporariamente indisponível. Contacta a Rumo Júnior.' });
-      const auth = await L.sb('/auth/v1/user', { token: s.token });
-      if (!auth.ok || !auth.data || !auth.data.id) return L.send(res, 401, { erro: 'Sessão inválida. Inicia sessão novamente.' });
+      // A RPC usa auth.uid() a partir do JWT; não precisa de service_role nem aceita UID do browser.
       const preco = b.preco == null || b.preco === '' ? null : Number(b.preco);
-      const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/rpc/aceitar_atualizacao_orientador_v2', {
-        method: 'POST',
-        headers: {
-          apikey: key,
-          Authorization: 'Bearer ' + key,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          p_user_id: auth.data.id,
+      const precoGrupo = b.preco_grupo == null || b.preco_grupo === '' ? null : Number(b.preco_grupo);
+      const r = await L.sb('/rest/v1/rpc/aceitar_atualizacao_orientador_v3', {
+        method: 'POST', token: s.token, json: {
           p_modalidade: b.modalidade,
           p_preco: preco,
           p_unidade: b.unidade || null,
-          p_preco_grupo: b.preco_grupo == null || b.preco_grupo === '' ? null : Number(b.preco_grupo),
+          p_preco_grupo: precoGrupo,
           p_unidade_grupo: b.unidade_grupo || null,
           p_condicoes: b.condicoes || null,
           p_atendimento: b.atendimento || null,
           p_local_estagio: null,
           p_perfil_confirmado: b.perfil_confirmado === true,
           p_aceitar_termos: b.aceitar_termos === true
-        })
+        }
       });
-      const result = await response.text();
-      if (!response.ok || result !== 'true') {
-        const msg = String(result || '');
-        const erro = msg.includes('perfil_incompleto') ? 'Atualiza primeiro a localização, a área e o estado das vagas no teu perfil.' :
-          msg.includes('vagas') ? 'Indica o número de vagas ou fecha temporariamente a disponibilidade.' :
-          msg.includes('consentimento') ? 'Tens de confirmar o perfil e aceitar expressamente os termos.' :
-          msg.includes('preco') || msg.includes('unidade') ? 'Confirma o valor (mínimo 1 €) e a unidade da orientação remunerada.' :
+      if (!r.ok || r.data !== true) {
+        const msg = String((r.data && r.data.message) || '');
+        const erro = msg.includes('consentimento') ? 'Tens de confirmar o perfil e aceitar expressamente os termos.' :
+          msg.includes('preco') || msg.includes('unidade') ? 'Confirma os valores e as unidades de cobrança.' :
+          msg.includes('perfil') ? 'Não foi encontrado um perfil de orientador ativo.' :
           'Não foi possível registar a aceitação. Confirma os campos e tenta novamente.';
         return L.send(res, 400, { erro });
       }
-      // A RPC só devolve true depois de gravar a atualização. Evitamos uma segunda
-      // chamada de leitura que poderia falhar depois de a alteração já estar confirmada.
       return L.send(res, 200, { ok: true, perfil: {
         orientacao_modalidade: b.modalidade,
         orientacao_preco: preco,
         orientacao_unidade: b.unidade || null,
-        orientacao_preco_grupo: b.preco_grupo == null || b.preco_grupo === '' ? null : Number(b.preco_grupo),
+        orientacao_preco_grupo: precoGrupo,
         orientacao_unidade_grupo: b.unidade_grupo || null,
-        orientacao_condicoes: null,
+        orientacao_condicoes: b.condicoes || null,
         ...(b.atendimento ? { modalidade_atendimento: b.atendimento } : {}),
         atualizacao_orientador_concluida: true
       }});

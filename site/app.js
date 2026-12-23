@@ -12,7 +12,7 @@ function estado(o){return o.aberto===true?[nvagas(o)?'Com vaga · '+nvagas(o):'C
 function rank(o){return o.aberto===true?0:o.aberto===false?1:2}
 function ordenar(a,b){return rank(a)-rank(b)||(nvagas(b)||0)-(nvagas(a)||0)||a.nome.localeCompare(b.nome,'pt')}
 async function load(){
-  try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta,local_estagio,modalidade_atendimento&order=nome',{headers:H});
+  try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta,local_estagio&order=nome',{headers:H});
     if(!r.ok)throw new Error(r.status);all=await r.json();areaOpcoes();heroLista();render();window.__rjDados={vaga:all.filter(o=>o.aberto===true).length,total:all.length};document.dispatchEvent(new CustomEvent('rj:dados'))}
   catch(e){$('#rows').replaceChildren(el('p',{class:'notice',style:'grid-column:1/-1'},'Não conseguimos carregar a lista agora. Tenta de novo daqui a pouco.'))}
 }

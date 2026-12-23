@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pagamentos de orientação — Rumo Júnior</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tema.css"></head>
+<body><header><div class="wrap"><a class="brand" href="index.html">Rumo Júnior</a><nav><a href="orientadores.html">Área de orientador</a><a href="index.html">Início</a></nav></div></header>
+<main class="app"><h1>Pagamentos de orientação</h1>
+<p class="sub">A ligação Stripe permite preparar pagamentos futuros. A configuração da conta, por si só, não ativa cobranças.</p>
+<section class="panel" style="margin-bottom:16px">
+<p id="status" role="status">A verificar a sessão…</p>
+<div id="dados"></div>
+<div class="actions" style="margin-top:14px"><a class="btn ghost" href="orientadores.html">Entrar na área do orientador</a><button class="btn" id="ligar" type="button" hidden>Configurar conta Stripe</button><button class="btn" id="atualizar" type="button">Atualizar estado</button></div>
+</section>
+<section class="panel" id="termos" hidden>
+<h2>Condições de pagamento</h2>
+<p id="termos-texto"></p>
+<label class="check"><input id="aceite" type="checkbox"><span>Li e aceito a versão final dos termos de pagamento indicada acima.</span></label>
+<button class="btn" id="aceitar" type="button" disabled>Aceitar termos de pagamento</button>
+</section>
+</main><div id="toast" role="status"></div><script src="pagamentos-orientacao.js"></script></body></html>

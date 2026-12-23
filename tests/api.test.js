@@ -206,5 +206,20 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
     assert.equal(r2.statusCode, 200, 'webhook de teste aceite mas ignorado');
     assert.equal(calls.filter((c) => c.url.includes('ativar_plano')).length, antes, 'pagamento de teste não ativa premium');
   }
+  {
+    // Stripe Connect: assinatura separada; sem credencial Supabase de serviço não atualiza a base.
+    const crypto = require('crypto'); const t = Math.floor(Date.now() / 1000);
+    const cru = JSON.stringify({ id: 'evt_connect_1', type: 'account.updated', account: 'acct_teste123', livemode: false, data: { object: { id: 'acct_teste123', charges_enabled: true, payouts_enabled: true, details_submitted: true } } });
+    process.env.STRIPE_CONNECT_WEBHOOK_SECRET = 'whsec_connect';
+    process.env.STRIPE_ACEITAR_TESTE = '1';
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const sig = crypto.createHmac('sha256', 'whsec_connect').update(t + '.' + cru).digest('hex');
+    const { EventEmitter } = require('events'); const q = new EventEmitter(); q.method = 'POST'; q.headers = { host: 'site.pt', 'stripe-signature': 't=' + t + ',v1=' + sig };
+    const r2 = { headers: {}, setHeader() {}, end(b) { this.body = b ? JSON.parse(b) : null; } };
+    const p = require('../api/junior')(q, r2); q.emit('data', Buffer.from(cru)); q.emit('end'); await p;
+    assert.equal(r2.statusCode, 503, 'webhook Connect exige credencial Supabase de serviço');
+    delete process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+    delete process.env.STRIPE_ACEITAR_TESTE;
+  }
 console.log('todos os testes passaram');
 })().catch(e => { console.error('FALHOU:', e.stack.split('\n').slice(0,3).join(' | ')); process.exit(1); });

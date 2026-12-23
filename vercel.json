@@ -74,6 +74,10 @@
     {
       "source": "/api/moderacao",
       "destination": "/api/vagas?action=moderacao"
+    },
+    {
+      "source": "/api/pagamentos-orientacao",
+      "destination": "/api/vagas?action=pagamentos"
     }
   ]
 }

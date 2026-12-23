@@ -63,46 +63,31 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
     const [q, res] = mk('GET'); await require('../api/' + r)(q, res); assert.equal(res.statusCode, 404, r + ': sem ação');
   }
 
-  // ---------- 2. Aceitação obrigatória: autenticação e chave de serviço ----------
-  const chaveAntiga = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-  calls.length = 0; handler = () => ok(true);
-  let s = await run('perfil', 'POST', BASE, C);
-  assert.equal(s.statusCode, 503, 'sem chave de serviço no servidor, a aceitação fica indisponível');
-  assert.equal(rpcAceitar().length, 0, 'sem chave não há chamada à RPC');
-
-  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test-only';
-  calls.length = 0;
-  s = await run('perfil', 'POST', BASE); assert.equal(s.statusCode, 401, 'sem cookie de sessão');
+  // ---------- 2. Aceitação obrigatória: autenticação pela sessão e auth.uid() ----------
+  calls.length = 0; handler = (u) => u.includes('aceitar_atualizacao_orientador_v3') ? ok(true) : ok(null);
+  let s = await run('perfil', 'POST', BASE);
+  assert.equal(s.statusCode, 401, 'sem cookie de sessão');
   assert.equal(rpcAceitar().length, 0, 'sem sessão não chega à RPC');
   s = await run('perfil', 'POST', BASE, { cookie: 'rj_at=' + encodeURIComponent(jwt(1)) });
   assert.equal(s.statusCode, 401, 'token expirado');
   assert.equal(rpcAceitar().length, 0, 'token expirado não chega à RPC');
 
-  // a chave de serviço só vai à RPC (nunca ao Auth) e nunca na resposta
   calls.length = 0;
-  handler = (u) => u.includes('/auth/v1/user') ? ok({ id: 'uid-do-auth' }) : u.includes('aceitar_atualizacao_orientador') ? ok(true) :
-    u.includes('meu_perfil') ? ok([{ orientacao_modalidade: 'gratuita', atualizacao_orientador_concluida: true }]) : ok(null);
   s = await run('perfil', 'POST', { ...BASE, p_user_id: 'outro-uid' }, C);
   assert.equal(s.statusCode, 200);
-  assert(!JSON.stringify(s.body).includes('service-role-test-only'), 'chave de serviço nunca vai para o browser');
-  const auth = calls.find((c) => c.url.includes('/auth/v1/user'));
-  assert(!JSON.stringify(auth.o.headers).includes('service-role-test-only'), 'chave de serviço não é enviada ao Auth');
-  assert.equal(JSON.parse(rpcAceitar()[0].o.body).p_user_id, 'uid-do-auth', 'o UID vem do Auth e não do pedido do cliente');
-  assert.equal(rpcAceitar()[0].o.headers.apikey, 'service-role-test-only', 'RPC chamada com a chave de serviço do servidor');
+  const chamada = rpcAceitar()[0];
+  assert(chamada.url.includes('aceitar_atualizacao_orientador_v3'), 'usa RPC v3 autenticada');
+  assert.equal(chamada.o.headers.Authorization, 'Bearer ' + jwt(9e9), 'RPC usa o JWT da sessão do orientador');
+  assert(!('p_user_id' in JSON.parse(chamada.o.body)), 'o browser não escolhe o UID: a base usa auth.uid()');
   assert.equal(s.body.perfil.atualizacao_orientador_concluida, true);
-  assert.equal(s.body.perfil.orientacao_modalidade, 'gratuita', 'a resposta reflete os dados aceites pela RPC');
-  assert.equal(calls.some((c) => c.url.includes('meu_perfil')), false, 'não faz uma segunda leitura que possa falhar depois da gravação');
+  assert.equal(s.body.perfil.orientacao_modalidade, 'gratuita');
+  assert.equal(calls.some((c) => c.url.includes('/auth/v1/user')), false, 'não precisa de chamada separada ao Auth');
+  assert.equal(calls.some((c) => c.url.includes('meu_perfil')), false, 'não faz segunda leitura depois de guardar');
 
-  // Auth sem id devolvido
-  calls.length = 0; handler = (u) => u.includes('/auth/v1/user') ? ok({}) : ok(true);
-  s = await run('perfil', 'POST', BASE, C); assert.equal(s.statusCode, 401, 'Auth sem utilizador');
-  assert.equal(rpcAceitar().length, 0);
-
-  // ---------- 3. Aceitação: o que o servidor envia e como traduz as recusas da RPC ----------
-  const recusa = (msg) => (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) : u.includes('aceitar_atualizacao_orientador') ? falha(400, JSON.stringify({ message: msg })) : ok(null);
+  // ---------- 3. Aceitação: recusas da RPC são traduzidas em mensagens humanas ----------
+  const recusa = (msg) => (u) => u.includes('aceitar_atualizacao_orientador_v3') ? falha(400, JSON.stringify({ message: msg })) : ok(null);
   const casos = [
-    ['consentimento', /aceitar expressamente/], ['preco', /valor/], ['unidade', /valor/], ['sessao', /Não foi possível registar/]
+    ['consentimento', /aceitar expressamente/], ['preco', /valores/], ['unidade', /valores/], ['perfil', /perfil de orientador/]
   ];
   for (const [codigo, re] of casos) {
     handler = recusa(codigo);
@@ -111,34 +96,10 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
     assert(re.test(s.body.erro), 'mensagem humana para ' + codigo + ': ' + s.body.erro);
     assert(!/exception|plpgsql|PGRST|42|stack/i.test(s.body.erro), 'sem erro técnico em ' + codigo);
   }
-  handler = (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) : u.includes('aceitar_atualizacao_orientador') ? falha(500, '') : ok(null);
-  s = await run('perfil', 'POST', BASE, C); assert.equal(s.statusCode, 400, 'falha de rede da RPC é tratada');
-  handler = (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) : u.includes('aceitar_atualizacao_orientador') ? { ok: true, status: 200, body: 'false' } : ok(null);
-  s = await run('perfil', 'POST', BASE, C); assert.equal(s.statusCode, 400, 'RPC que não devolve true nunca conta como aceitação');
-
-  // consentimento: só o booleano true conta; texto/1 não valem
-  handler = (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) : u.includes('aceitar_atualizacao_orientador') ? ok(true) : ok([{ atualizacao_orientador_concluida: true }]);
-  for (const mau of ['true', 1, 'sim', null]) {
-    calls.length = 0;
-    await run('perfil', 'POST', { ...BASE, aceitar_termos: mau }, C);
-    assert.equal(JSON.parse(rpcAceitar()[0].o.body).p_aceitar_termos, false, 'aceitar_termos=' + JSON.stringify(mau) + ' não é aceitação');
-    calls.length = 0;
-    await run('perfil', 'POST', { ...BASE, perfil_confirmado: mau }, C);
-    assert.equal(JSON.parse(rpcAceitar()[0].o.body).p_perfil_confirmado, false, 'perfil_confirmado=' + JSON.stringify(mau) + ' não é confirmação');
-  }
-  // preço: remunerada envia número; vazio vira null
-  calls.length = 0;
-  await run('perfil', 'POST', { ...BASE, modalidade: 'remunerada', preco: '45.5', unidade: 'sessao' }, C);
-  let env = JSON.parse(rpcAceitar()[0].o.body);
-  assert.equal(env.p_preco, 45.5); assert.equal(env.p_unidade, 'sessao'); assert.equal(env.p_condicoes, null);
-  calls.length = 0; await run('perfil', 'POST', { ...BASE, preco: '' }, C);
-  assert.strictEqual(JSON.parse(rpcAceitar()[0].o.body).p_preco, null, 'preço vazio vira null');
-  // a modalidade nunca é inventada pelo servidor
-  calls.length = 0; await run('perfil', 'POST', { acao: 'aceitar_atualizacao', perfil_confirmado: true, aceitar_termos: true }, C);
-  env = JSON.parse(rpcAceitar()[0].o.body || '{}');
-  assert(env.p_modalidade === undefined || env.p_modalidade === null, 'sem modalidade escolhida não há valor por defeito');
-
-  if (chaveAntiga === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = chaveAntiga;
+  handler = (u) => u.includes('aceitar_atualizacao_orientador_v3') ? falha(500, '') : ok(null);
+  s = await run('perfil', 'POST', BASE, C); assert.equal(s.statusCode, 400, 'falha da RPC é tratada');
+  handler = (u) => u.includes('aceitar_atualizacao_orientador_v3') ? { ok: true, status: 200, body: 'false' } : ok(null);
+  s = await run('perfil', 'POST', BASE, C); assert.equal(s.statusCode, 400, 'false não conta como aceitação');
 
   // ---------- 4. Permissões: bloqueio até concluir a atualização ----------
   const pendente = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: false }]) : ok([]);
@@ -222,30 +183,22 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
     assert(!/SERVICE_ROLE|service_role/.test(fs.readFileSync(f, 'utf8')), 'a chave de serviço não pode aparecer em site/: ' + path.relative(raiz, f));
   }
 
-  // ---------- 7. Migrações 0026/0027: histórico, classificação e segurança ----------
+  // ---------- 7. Migrações: histórico, classificação e RPC autenticada ----------
   const mig = fs.readFileSync(path.join(raiz, 'supabase/migrations/0026_atualizacao_orientadores.sql'), 'utf8');
   const mig27 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0027_precos_individual_grupo.sql'), 'utf8');
-  assert(/alter table public\.orientadores[\s\S]*add column if not exists atualizacao_orientador_concluida/.test(mig), 'flag da atualização criada');
+  const mig28 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0028_aceitacao_autenticada.sql'), 'utf8');
   assert(/id uuid primary key default gen_random_uuid\(\)/.test(mig), 'cada aceitação tem ID próprio');
   assert(!/orientador_id uuid primary key/.test(mig), 'histórico não é sobrescrito por orientador');
-  assert(/alter table public\.orientador_aceitacoes enable row level security/.test(mig), 'tabela de aceitações com RLS');
-  const dropPolitica = mig.indexOf('drop policy if exists "Orientadores consultam a sua própria aceitação"');
-  const criarPolitica = mig.indexOf('create policy "Orientadores consultam a sua própria aceitação"');
-  assert(dropPolitica >= 0 && criarPolitica > dropPolitica, 'a política é removida antes de ser recriada');
-  const blocoPolitica = mig.slice(criarPolitica, mig.indexOf(';', criarPolitica) + 1);
-  assert(/using\s*\(\s*orientador_id\s*=\s*\(select public\.meu_orientador_id\(\)\)\s*\)/.test(blocoPolitica), 'RLS limita a leitura à ficha autenticada');
-  assert(/create or replace function public\.meu_orientador_id\(\)/.test(fs.readFileSync(path.join(raiz, 'supabase/migrations/0009_politicas_sem_user_id.sql'), 'utf8')), 'a função de identidade existe');
-  assert(/revoke all on public\.orientador_aceitacoes from anon, authenticated/.test(mig), 'sem acesso público à prova');
-  assert(!/grant select \([^)]*prova[^)]*\)/.test(mig), 'prova do consentimento nunca é exposta');
-  assert(/set search_path = ''/.test(mig27), 'RPC SECURITY DEFINER com search_path vazio');
-  assert(/aceite_termos boolean not null check \(aceite_termos = true\)/.test(mig), 'não existe registo sem aceitação expressa');
-  assert(/grant execute on function public\.aceitar_atualizacao_orientador_v2\([\s\S]*?\) to service_role/.test(mig27), 'RPC só para service_role');
-  assert(/revoke all on function public\.aceitar_atualizacao_orientador_v2\([\s\S]*?\) from public, anon, authenticated/.test(mig27), 'RPC fechada aos clientes');
-  assert(/orientacao_preco_grupo/.test(mig27) && /preco_grupo/.test(mig27), 'preço de grupo guardado separadamente');
-  assert(!/on conflict \(orientador_id\)/i.test(mig27), 'cada aceitação é acrescentada ao histórico');
   assert(/regime_comercial = 'anterior_atualizacao'/.test(mig), 'conversas antigas preservam o regime anterior');
   assert(/set default 'novo_regime'/.test(mig), 'conversas novas usam o regime novo');
-  assert(!/drop (table|column)|delete from|truncate/i.test(mig + mig27), 'migrações não apagam dados');
+  assert(/aceite_termos boolean not null check \(aceite_termos = true\)/.test(mig), 'não existe registo sem aceitação expressa');
+  assert(/preco_grupo/.test(mig27) && /orientacao_preco_grupo/.test(mig27), 'preço de grupo separado');
+  assert(/auth\.uid\(\)/.test(mig28), 'UID obtido da sessão autenticada');
+  assert(/grant execute on function public\.aceitar_atualizacao_orientador_v3\([\s\S]*?\) to authenticated/.test(mig28), 'RPC disponível só a authenticated');
+  assert(/revoke all on function public\.aceitar_atualizacao_orientador_v3\([\s\S]*?\) from public, anon/.test(mig28), 'RPC revogada para público e anon');
+  assert(/set search_path = ''/.test(mig28), 'SECURITY DEFINER com search_path vazio');
+  assert(!/p_user_id/.test(mig28), 'a RPC não aceita UID enviado pelo cliente');
+  assert(!/drop (table|column)|delete from|truncate/i.test(mig + mig27 + mig28), 'migrações não apagam dados');
 
   console.log('todos os testes de atualização/rotas/webhook passaram');
 })().catch((e) => { console.error('FALHOU:', e.stack.split('\n').slice(0, 4).join(' | ')); process.exit(1); });

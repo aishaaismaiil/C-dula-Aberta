@@ -370,28 +370,24 @@ async function carregar(){
 
 function painelAtualizacao(){
   const box=el('div',{class:'panel',style:'max-width:680px;margin:0 auto'});
-  const descricao=el('p',{class:'hint'},'Só precisamos de confirmar a modalidade de orientação. Os dados que já estão no teu perfil serão mantidos.');
+  const descricao=el('p',{class:'hint'},'Só precisamos de confirmar a modalidade e os preços. Os dados que já estão no teu perfil serão mantidos.');
   const free=el('input',{type:'radio',name:'rj-modalidade',value:'gratuita',checked:perfil.orientacao_modalidade==='gratuita'});
   const paid=el('input',{type:'radio',name:'rj-modalidade',value:'remunerada',checked:perfil.orientacao_modalidade==='remunerada'});
-  const preco=el('input',{type:'number',min:'1',max:'50000',step:'0.01',inputmode:'decimal',required:true,'aria-describedby':'rj-preco-erro',placeholder:'Ex.: 40',value:perfil.orientacao_preco!=null?String(perfil.orientacao_preco):''});
-  const unidade=el('select',{id:'rj-unidade',required:true,'aria-describedby':'rj-unidade-erro'},
-    el('option',{value:''},'Seleciona a unidade'),
-    el('option',{value:'sessao',selected:perfil.orientacao_unidade==='sessao'},'Por sessão'),
-    el('option',{value:'hora',selected:perfil.orientacao_unidade==='hora'},'Por hora'),
-    el('option',{value:'dia',selected:perfil.orientacao_unidade==='dia'},'Por dia'),
-    el('option',{value:'semana',selected:perfil.orientacao_unidade==='semana'},'Por semana'),
-    el('option',{value:'mes',selected:perfil.orientacao_unidade==='mes'},'Por mês'),
-    el('option',{value:'pacote',selected:perfil.orientacao_unidade==='pacote'},'Por pacote'));
-  const erroPreco=el('p',{id:'rj-preco-erro',class:'hint',role:'alert',hidden:true,style:'color:#b42318;margin:4px 0 10px'});
-  const erroUnidade=el('p',{id:'rj-unidade-erro',class:'hint',role:'alert',hidden:true,style:'color:#b42318;margin:4px 0 10px'});
-  const labelPreco=el('label',{},'Valor cobrado (€) — obrigatório');
-  const labelUnidade=el('label',{},'Unidade de cobrança — obrigatória');
-  const paidFields=el('div',{hidden:!paid.checked},labelPreco,preco,erroPreco,labelUnidade,unidade,erroUnidade);
+  const unidades=[['sessao','Por sessão'],['hora','Por hora'],['dia','Por dia'],['semana','Por semana'],['mes','Por mês'],['pacote','Por pacote']];
+  function precoField(tipo,titulo,valor,un){
+    const p=el('input',{type:'number',min:'1',max:'50000',step:'0.01',inputmode:'decimal',required:true,placeholder:'Ex.: 45',value:valor!=null?String(valor):''});
+    const u=el('select',{required:true},el('option',{value:''},'Seleciona a unidade'),...unidades.map(([v,t])=>el('option',{value:v,selected:un===v},t)));
+    const ep=el('p',{class:'hint',role:'alert',hidden:true,style:'color:#b42318;margin:4px 0 10px'});
+    const eu=el('p',{class:'hint',role:'alert',hidden:true,style:'color:#b42318;margin:4px 0 10px'});
+    p.addEventListener('input',()=>{ep.hidden=true;p.removeAttribute('aria-invalid')});
+    u.addEventListener('change',()=>{eu.hidden=true;u.removeAttribute('aria-invalid')});
+    return {p,u,ep,eu,nodes:[el('h4',{style:'margin:12px 0 6px'},titulo),el('label',{},'Valor cobrado (€) — obrigatório'),p,ep,el('label',{},'Unidade de cobrança — obrigatória'),u,eu]};
+  }
+  const ind=precoField('individual','Sessão individual',perfil.orientacao_preco,perfil.orientacao_unidade);
+  const grp=precoField('grupo','Sessão de grupo',perfil.orientacao_preco_grupo,perfil.orientacao_unidade_grupo);
+  const paidFields=el('div',{hidden:!paid.checked},...ind.nodes,...grp.nodes);
   const modality=()=>paid.checked?'remunerada':free.checked?'gratuita':null;
-  const refresh=()=>{paidFields.hidden=!paid.checked;preco.required=paid.checked;unidade.required=paid.checked;if(!paid.checked){erroPreco.hidden=true;erroUnidade.hidden=true;preco.removeAttribute('aria-invalid');unidade.removeAttribute('aria-invalid')}};
-  const limparErroPreco=()=>{erroPreco.hidden=true;preco.removeAttribute('aria-invalid')};
-  const limparErroUnidade=()=>{erroUnidade.hidden=true;unidade.removeAttribute('aria-invalid')};
-  preco.addEventListener('input',limparErroPreco);unidade.addEventListener('change',limparErroUnidade);
+  const refresh=()=>{paidFields.hidden=!paid.checked;[ind,grp].forEach(x=>{x.p.required=paid.checked;x.u.required=paid.checked;if(!paid.checked){x.ep.hidden=true;x.eu.hidden=true;x.p.removeAttribute('aria-invalid');x.u.removeAttribute('aria-invalid')}})};
   free.addEventListener('change',refresh);paid.addEventListener('change',refresh);
   const profileOk=el('input',{type:'checkbox'}),termsOk=el('input',{type:'checkbox'});
   const priceInfo=el('p',{class:'hint'},'Na modalidade remunerada, a comissão de 10% e as taxas Stripe só serão aplicadas quando os pagamentos através da plataforma estiverem operacionais. Não existe cobrança nem pagamento ativo nesta fase.');
@@ -401,44 +397,24 @@ function painelAtualizacao(){
   const btn=el('button',{class:'btn',type:'button',style:'margin-top:16px'},'Confirmar atualização e aceitar os termos');
   btn.addEventListener('click',()=>once(btn,async()=>{
     warn.hidden=true;status.hidden=false;status.textContent='A guardar a tua atualização…';btn.textContent='A guardar…';
-    if(!modality()){status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';warn.textContent='Escolhe se a orientação é gratuita ou remunerada.';warn.hidden=false;return}
+    const reset=()=>{status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos'};
+    if(!modality()){reset();warn.textContent='Escolhe se a orientação é gratuita ou remunerada.';warn.hidden=false;return}
     if(paid.checked){
-      const valor=preco.value.trim()===''?NaN:Number(preco.value);
-      if(!Number.isFinite(valor)||valor<1||valor>50000){
-        status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';
-        erroPreco.textContent=preco.value.trim()===''?'Indica o valor da orientação.':'O valor mínimo é 1 € e o máximo é 50 000 €.';
-        erroPreco.hidden=false;preco.setAttribute('aria-invalid','true');preco.focus();return;
-      }
-      if(!unidade.value){
-        status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';
-        erroUnidade.textContent='Seleciona a unidade de cobrança (por sessão, hora, dia, semana, mês ou pacote).';
-        erroUnidade.hidden=false;unidade.setAttribute('aria-invalid','true');unidade.focus();return;
+      for(const [x,nome] of [[ind,'individual'],[grp,'grupo']]){
+        const v=x.p.value.trim()===''?NaN:Number(x.p.value);
+        if(!Number.isFinite(v)||v<1||v>50000){reset();x.ep.textContent=x.p.value.trim()===''?'Indica o valor da sessão '+nome+'.':'O valor mínimo é 1 € e o máximo é 50 000 €.';x.ep.hidden=false;x.p.setAttribute('aria-invalid','true');x.p.focus();return}
+        if(!x.u.value){reset();x.eu.textContent='Seleciona a unidade de cobrança para a sessão '+nome+'.';x.eu.hidden=false;x.u.setAttribute('aria-invalid','true');x.u.focus();return}
       }
     }
-    if(!profileOk.checked||!termsOk.checked){status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';warn.textContent='Confirma que os dados existentes estão corretos e aceita os termos.';warn.hidden=false;return}
-    const r=await api('perfil','POST',{acao:'aceitar_atualizacao',modalidade:modality(),preco:paid.checked?Number(preco.value):null,unidade:paid.checked?unidade.value:null,perfil_confirmado:profileOk.checked,aceitar_termos:termsOk.checked});
-    if(!r.ok){status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';warn.textContent=r.d.erro||'Não foi possível concluir a atualização.';warn.hidden=false;return}
-    Object.assign(perfil,r.d.perfil||{});perfil.atualizacao_orientador_concluida=true;
-    pedidos=[];juniores=[];
+    if(!profileOk.checked||!termsOk.checked){reset();warn.textContent='Confirma que os dados existentes estão corretos e aceita os termos.';warn.hidden=false;return}
+    const r=await api('perfil','POST',{acao:'aceitar_atualizacao',modalidade:modality(),preco:paid.checked?Number(ind.p.value):null,unidade:paid.checked?ind.u.value:null,preco_grupo:paid.checked?Number(grp.p.value):null,unidade_grupo:paid.checked?grp.u.value:null,perfil_confirmado:profileOk.checked,aceitar_termos:termsOk.checked});
+    if(!r.ok){reset();warn.textContent=r.d.erro||'Não foi possível concluir a atualização.';warn.hidden=false;return}
+    Object.assign(perfil,r.d.perfil||{});perfil.atualizacao_orientador_concluida=true;pedidos=[];juniores=[];
     const continuar=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Ir para o Rumo Júnior');
-    continuar.addEventListener('click',()=>once(continuar,async()=>{
-      status.textContent='A abrir a tua área de orientador/a…';
-      const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
-      pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
-      vista();
-    }));
-    set(el('div',{class:'panel',style:'max-width:680px;margin:48px auto;text-align:center'},
-      el('div',{style:'font-size:42px;line-height:1.2;margin-bottom:12px','aria-hidden':'true'},'✓'),
-      el('h1',{style:'margin:0 0 10px'},'Informações atualizadas com sucesso'),
-      el('p',{class:'hint'},'A tua atualização foi guardada. Já podes continuar para a tua área de orientador/a no Rumo Júnior.'),
-      continuar));
+    continuar.addEventListener('click',()=>once(continuar,async()=>{status.textContent='A abrir a tua área de orientador/a…';const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];vista()}));
+    set(el('div',{class:'panel',style:'max-width:680px;margin:48px auto;text-align:center'},el('div',{style:'font-size:42px;line-height:1.2;margin-bottom:12px','aria-hidden':'true'},'✓'),el('h1',{style:'margin:0 0 10px'},'Informações atualizadas com sucesso'),el('p',{class:'hint'},'A tua atualização foi guardada. Já podes continuar para a tua área de orientador/a no Rumo Júnior.'),continuar));
   }));
-  box.append(el('h1',{style:'margin-top:0'},'Atualização do perfil'),descricao,
-    el('h3',{},'Como disponibilizas orientação?'),
-    el('label',{class:'check'},free,el('span',{},'Orientação gratuita')),
-    el('label',{class:'check'},paid,el('span',{},'Orientação remunerada')),paidFields,priceInfo,terms,
-    el('label',{class:'check',style:'margin-top:12px'},profileOk,el('span',{},'Confirmo que os dados que já constam no meu perfil estão corretos.')),
-    el('label',{class:'check'},termsOk,el('span',{},'Li e aceito expressamente os termos de utilização e as condições aplicáveis.')),warn,btn);
+  box.append(el('h1',{style:'margin-top:0'},'Atualização do perfil'),descricao,el('h3',{},'Como disponibilizas orientação?'),el('label',{class:'check'},free,el('span',{},'Orientação gratuita')),el('label',{class:'check'},paid,el('span',{},'Orientação remunerada')),paidFields,priceInfo,terms,el('label',{class:'check',style:'margin-top:12px'},profileOk,el('span',{},'Confirmo que os dados que já constam no meu perfil estão corretos.')),el('label',{class:'check'},termsOk,el('span',{},'Li e aceito expressamente os termos de utilização e as condições aplicáveis.')),warn,status,btn);
   return box;
 }
 function vista(){

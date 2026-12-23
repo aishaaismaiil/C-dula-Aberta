@@ -20,6 +20,8 @@ async function rpc(s, name, json) {
 }
 async function onboarding(s, res) {
   if (!stripeAtivo()) return L.send(res, 503, { erro: 'Stripe Connect ainda não está configurado.' });
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!service) return L.send(res, 503, { erro: 'Configuração segura do servidor incompleta.' });
   const got = await rpc(s, 'obter_conta_stripe_orientador');
   if (!got.ok || !got.data) return L.send(res, 403, { erro: 'Esta área está disponível apenas para orientadores com perfil ativo.' });
   let account = got.data.account_id;
@@ -43,9 +45,14 @@ async function onboarding(s, res) {
     if (!created.ok || !created.data.id) return L.send(res, 502, { erro: 'Não foi possível iniciar a configuração Stripe Connect.' });
     d = created.data; account = d.id;
   }
-  const saved = await rpc(s, 'guardar_conta_stripe_orientador', {
-    p_account_id: account, p_charges_enabled: d.charges_enabled === true,
-    p_payouts_enabled: d.payouts_enabled === true, p_details_submitted: d.details_submitted === true
+  // Só o servidor, após confirmar a conta através da API Stripe, pode associá-la ao orientador.
+  const saved = await L.sb('/rest/v1/rpc/guardar_conta_stripe_orientador_seguro', {
+    method: 'POST', token: service, json: {
+      p_user_id: s.uid, p_account_id: account,
+      p_charges_enabled: d.charges_enabled === true,
+      p_payouts_enabled: d.payouts_enabled === true,
+      p_details_submitted: d.details_submitted === true
+    }
   });
   if (!saved.ok || saved.data !== true) return L.send(res, 502, { erro: 'A conta Stripe foi criada, mas não foi possível guardar a ligação. Contacta o suporte antes de repetir.' });
   const link = await stripe('account_links', 'POST', new URLSearchParams({

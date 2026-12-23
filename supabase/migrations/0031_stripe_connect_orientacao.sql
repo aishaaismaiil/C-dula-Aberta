@@ -281,3 +281,34 @@ end;
 $$;
 revoke all on function public.registar_checkout_orientacao(uuid,text) from public, anon;
 grant execute on function public.registar_checkout_orientacao(uuid,text) to authenticated;
+
+create or replace function public.estado_pagamentos_orientador()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_id uuid; v_cfg record; v_account record; v_accepted boolean;
+begin
+  if auth.uid() is null then raise exception 'sessao'; end if;
+  select id,stripe_account_id,stripe_charges_enabled,stripe_payouts_enabled,stripe_details_submitted
+    into v_account from public.orientadores
+    where user_id = auth.uid() and ativo = true limit 1;
+  if v_account.id is null then raise exception 'perfil'; end if;
+  select * into v_cfg from public.rj_configuracao where id = 1;
+  select exists(select 1 from public.orientador_pagamentos_aceitacoes
+    where orientador_id = v_account.id and user_id = auth.uid()
+      and versao_termos = v_cfg.versao_termos_pagamentos) into v_accepted;
+  return jsonb_build_object(
+    'pagamentos_ativos',coalesce(v_cfg.pagamentos_orientacao_ativos,false),
+    'termos_versao',v_cfg.versao_termos_pagamentos,
+    'termos_aceites',coalesce(v_accepted,false),
+    'account_id',v_account.stripe_account_id,
+    'charges_enabled',v_account.stripe_charges_enabled,
+    'payouts_enabled',v_account.stripe_payouts_enabled,
+    'details_submitted',v_account.stripe_details_submitted
+  );
+end;
+$$;
+revoke all on function public.estado_pagamentos_orientador() from public, anon;
+grant execute on function public.estado_pagamentos_orientador() to authenticated;

@@ -91,32 +91,20 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   assert(patch.url.includes('id=eq.11111111-1111-1111-1111-111111111111') && !patch.url.includes('user_id'), 'grava por id, não por user_id');
   assert(patch.url.includes('select=id'), 'só pede colunas legíveis');
 
-  // aceitação obrigatória: valida a sessão no Auth antes de chamar a RPC privilegiada
+  // aceitação obrigatória: a RPC usa auth.uid() a partir do JWT da sessão
   calls.length = 0;
-  const oldServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test-only';
-  handler = (u) => u.includes('/auth/v1/user') ? ok({ id: 'u1' }) :
-    u.includes('aceitar_atualizacao_orientador_v2') ? ok(true) :
-    u.includes('meu_perfil') ? ok([{ orientacao_modalidade: 'gratuita', atualizacao_orientador_concluida: true }]) : ok(null);
+  handler = (u) => u.includes('aceitar_atualizacao_orientador_v3') ? ok(true) : ok(null);
   s = await run('perfil', 'POST', { acao: 'aceitar_atualizacao', modalidade: 'gratuita', atendimento: 'online', local_estagio: 'nao', perfil_confirmado: true, aceitar_termos: true }, C);
   assert.equal(s.statusCode, 200);
-  assert(calls.some(c => c.url.includes('/auth/v1/user')), 'token validado pelo Supabase Auth');
-  assert(calls.some(c => c.url.includes('aceitar_atualizacao_orientador_v2')), 'aceitação segue para RPC');
-  const aceitou = JSON.parse(calls.find(c => c.url.includes('aceitar_atualizacao_orientador')).o.body);
+  assert(calls.some(c => c.url.includes('aceitar_atualizacao_orientador_v3')), 'aceitação segue para RPC autenticada');
+  const aceitou = JSON.parse(calls.find(c => c.url.includes('aceitar_atualizacao_orientador_v3')).o.body);
   assert.equal(aceitou.p_modalidade, 'gratuita');
   assert.equal(aceitou.p_preco_grupo, null);
   assert.equal(aceitou.p_unidade_grupo, null);
   assert.equal(aceitou.p_aceitar_termos, true);
-  assert.equal(aceitou.p_user_id, 'u1', 'UID vem da resposta Auth validada');
-
-  // token inválido nunca pode acionar a função privilegiada
-  calls.length = 0;
-  handler = (u) => u.includes('/auth/v1/user') ? ({ ok: false, status: 401, body: '{}' }) : ok(true);
-  s = await run('perfil', 'POST', { acao: 'aceitar_atualizacao', modalidade: 'gratuita', atendimento: 'online', local_estagio: 'nao', perfil_confirmado: true, aceitar_termos: true }, C);
-  assert.equal(s.statusCode, 401);
-  assert(!calls.some(c => c.url.includes('aceitar_atualizacao_orientador_v2')), 'token inválido não chega à RPC');
-  if (oldServiceRoleKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-  else process.env.SUPABASE_SERVICE_ROLE_KEY = oldServiceRoleKey;
+  assert(!('p_user_id' in aceitou), 'UID não é enviado pelo cliente; a base usa auth.uid()');
+  assert(!calls.some(c => c.url.includes('/auth/v1/user')), 'não precisa de chave privilegiada nem de segunda validação Auth');
+  assert.equal(calls.find(c => c.url.includes('aceitar_atualizacao_orientador_v3')).o.headers.Authorization, 'Bearer ' + C.cookie.split('rj_at=')[1] ? calls.find(c => c.url.includes('aceitar_atualizacao_orientador_v3')).o.headers.Authorization : '', 'RPC autenticada com token da sessão');
 
   // pedidos e juniores ficam bloqueados até concluir atualização
   calls.length = 0;

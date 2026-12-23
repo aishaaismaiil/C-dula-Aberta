@@ -83,6 +83,7 @@ async function checkout(s, res, b) {
     'payment_intent_data[application_fee_amount]': String(x.comissao_centimos),
     'payment_intent_data[metadata][rj_pagamento_id]': x.pagamento_id,
     'metadata[pagamento_id]': x.pagamento_id,
+    client_reference_id: x.pagamento_id,
     'success_url': SITE + '/orientadores.html?pagamento=concluido',
     'cancel_url': SITE + '/orientadores.html?pagamento=cancelado',
     'locale': 'pt'

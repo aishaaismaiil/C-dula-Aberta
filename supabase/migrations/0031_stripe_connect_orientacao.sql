@@ -223,7 +223,8 @@ $$;
 
 create or replace function public.configurar_pagamentos_orientacao(
   p_ativos boolean,
-  p_versao text
+  p_versao text,
+  p_termos_aprovados boolean default false
 ) returns boolean
 language plpgsql
 security definer
@@ -233,6 +234,9 @@ begin
   if not public._e_admin() then raise exception 'sem_permissao'; end if;
   if p_ativos is true and (nullif(trim(coalesce(p_versao,'')),'') is null) then
     raise exception 'versao_obrigatoria';
+  end if;
+  if p_ativos is true and p_termos_aprovados is not true then
+    raise exception 'termos_nao_aprovados';
   end if;
   if p_ativos is true and exists (
     select 1 from public.orientadores o
@@ -260,8 +264,8 @@ revoke all on function public.preparar_pagamento_orientacao(uuid,text,boolean) f
 grant execute on function public.preparar_pagamento_orientacao(uuid,text,boolean) to authenticated;
 revoke all on function public.registar_evento_pagamento_orientacao(text,uuid,text,text,text,text,numeric,numeric) from public, anon, authenticated;
 grant execute on function public.registar_evento_pagamento_orientacao(text,uuid,text,text,text,text,numeric,numeric) to service_role;
-revoke all on function public.configurar_pagamentos_orientacao(boolean,text) from public, anon;
-grant execute on function public.configurar_pagamentos_orientacao(boolean,text) to authenticated;
+revoke all on function public.configurar_pagamentos_orientacao(boolean,text,boolean) from public, anon;
+grant execute on function public.configurar_pagamentos_orientacao(boolean,text,boolean) to authenticated;
 
 create or replace function public.registar_checkout_orientacao(
   p_pagamento_id uuid,

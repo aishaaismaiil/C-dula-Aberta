@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
         if (!c.ok || !c.data) return L.send(res, 404, { erro: 'Conversa não encontrada.' });
         return L.send(res, 200, { conversa: c.data });
       }
-      const r = await L.sb('/rest/v1/pedidos?select=id,nome_junior,email_junior,mensagem,estado,criado_em,contacto_pedido,email_partilhado&estado=neq.removido&order=criado_em.desc&limit=100', { token: s.token });
+      const r = await L.sb('/rest/v1/pedidos?select=id,nome_junior,email_junior,mensagem,estado,criado_em,contacto_pedido,email_partilhado,regime_comercial&estado=neq.removido&order=criado_em.desc&limit=100', { token: s.token });
       if (!r.ok) return L.send(res, 500, { erro: L.ERRO });
       // O e-mail do/a júnior só é enviado para o navegador depois de o pedido ser aceite.
       return L.send(res, 200, { pedidos: r.data.map(x => (x.estado === 'aceite' ? x : { ...x, email_junior: null })) });

@@ -24,7 +24,43 @@ async function api(b){
   app.replaceChildren(el('h1',{},'Conversa com '+c.orientador),
     el('p',{class:'sub'},'Podes enviar até 5 mensagens e '+c.orientador+' também. Guarda esta página: é a única forma de voltares a esta conversa.'),
     el('div',{class:'panel'},chat.raiz),el('p',{class:'pnote',id:'pnote',style:'margin-top:12px'},'Queres falar com mais orientadores? O Premium permite contactar até 10. ',el('a',{href:'junior.html?plano=1'},'Ver Premium')),el('div',{class:'actions',style:'margin-top:14px'},copiar));
-  fetch('/api/junior',{headers:{'X-RJ':'1'},credentials:'same-origin'}).then(x=>x.ok?x.json():null).then(d=>{if(d&&d.perfil&&d.perfil.plano==='premium'){const n=document.getElementById('pnote');if(n)n.remove()}}).catch(()=>{});
+  fetch('/api/junior',{headers:{'X-RJ':'1'},credentials:'same-origin'}).then(x=>x.ok?x.json():null).then(async d=>{
+    if(d&&d.perfil&&d.perfil.plano==='premium'){const n=document.getElementById('pnote');if(n)n.remove()}
+    if(!d||!d.perfil||!c.acordo||!c.pedido)return;
+    const q=await fetch('/api/pagamentos-orientacao?pedido_id='+encodeURIComponent(c.pedido),{headers:{'X-RJ':'1'},credentials:'same-origin'}).then(x=>x.ok?x.json():null).catch(()=>null);
+    if(!q||!q.cotacao||q.cotacao.modalidade!=='remunerada')return;
+    const v=q.cotacao,fmt=(n,u)=>n==null?'':Number(n).toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+' / '+({sessao:'sessão',hora:'hora',dia:'dia',semana:'semana',mes:'mês',pacote:'pacote'}[u]||'');
+    const box=el('section',{class:'panel',style:'margin-top:16px'},el('h2',{style:'margin:0 0 8px'},'Pagamento da orientação'),
+      el('p',{class:'hint'},'Acordo confirmado com '+v.orientador+'. Consulta o valor antes de avançar.'));
+    const opts=[];
+    if(v.preco_individual!=null)opts.push(['individual','Individual',fmt(v.preco_individual,v.unidade_individual)]);
+    if(v.preco_grupo!=null)opts.push(['grupo','Grupo',fmt(v.preco_grupo,v.unidade_grupo)]);
+    if(!opts.length)return;
+    let tipo=opts[0][0];
+    const radios=el('div',{style:'display:grid;gap:8px'});
+    opts.forEach(([key,label,price],i)=>{
+      const inp=el('input',{type:'radio',name:'rj-tipo-pagamento',value:key,checked:i===0});
+      inp.addEventListener('change',()=>{tipo=key});
+      radios.append(el('label',{class:'check'},inp,el('span',{},label+': '+price)));
+    });
+    box.append(radios);
+    if(v.elegivel){
+      const aceite=el('input',{type:'checkbox'});
+      const go=el('button',{class:'btn',type:'button',disabled:true},'Continuar para pagamento');
+      aceite.addEventListener('change',()=>{go.disabled=!aceite.checked});
+      go.addEventListener('click',async()=>{
+        go.disabled=true;
+        const r=await fetch('/api/pagamentos-orientacao',{method:'POST',credentials:'same-origin',headers:{'X-RJ':'1','Content-Type':'application/json'},body:JSON.stringify({acao:'checkout',pedido_id:c.pedido,tipo,aceitar_termos:aceite.checked})});
+        const z=await r.json().catch(()=>({}));
+        if(!r.ok){toast(z.erro||'Não foi possível iniciar o pagamento.');go.disabled=false;return}
+        location.href=z.url;
+      });
+      box.append(el('p',{class:'hint',style:'margin-top:10px'},'A Rumo Júnior cobra 10% de comissão sobre o valor bruto; a taxa de processamento Stripe é deduzida ao valor a liquidar ao/à orientador/a.'),el('label',{class:'check'},aceite,el('span',{},'Li e aceito as condições de pagamento em ',el('a',{href:'termos.html#pagamentos',target:'_blank',rel:'noopener'},'Termos de utilização'))),go);
+    }else{
+      box.append(el('p',{class:'notice',style:'margin-top:12px'},'Os pagamentos ainda não estão ativos para este acordo. Não será feita qualquer cobrança. O pagamento só ficará disponível depois de a plataforma e o/a orientador/a concluírem a configuração e aceitarem os termos definitivos.'));
+    }
+    app.append(box);
+  }).catch(()=>{});
   await chat.atualizar();
 })();
 })();

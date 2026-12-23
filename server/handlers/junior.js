@@ -132,7 +132,10 @@ async function webhook(req, res, cru) {
   const esperado = crypto.createHmac('sha256', seg).update(t + '.' + cru.toString('utf8')).digest('hex');
   const a = Buffer.from(esperado), b = Buffer.from(String(partes.v1 || ''));
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return L.send(res, 400, { erro: 'Assinatura inválida.' });
-  const real = ev.livemode === true || process.env.STRIPE_ACEITAR_TESTE === '1';
+  const emProducao = process.env.VERCEL_ENV === 'production';
+  const real = emProducao
+    ? ev.livemode === true
+    : ev.livemode === false && process.env.STRIPE_ACEITAR_TESTE === '1';
   if (!real) return L.send(res, 200, { ok: true, teste_ignorado: true });
   if (connect) return webhookOrientacao(ev, res);
   if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {

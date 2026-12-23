@@ -66,11 +66,14 @@ async function webhookOrientacao(ev, res) {
   const x = ev.data && ev.data.object;
   const tipos = ['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','checkout.session.expired','charge.refunded'];
   if (!tipos.includes(ev.type) || !x) return L.send(res, 200, { ok: true, ignorado: true });
-  const paymentId = String((x.metadata && (x.metadata.pagamento_id || x.metadata.rj_pagamento_id)) || x.client_reference_id || '');
-  if (!L.UUID.test(paymentId)) return L.send(res, 200, { ok: true, ignorado: true });
-  const found = await admin('/rest/v1/orientacao_pagamentos?select=id,preco_bruto,comissao_plataforma,stripe_account_id,stripe_payment_intent&id=eq.' + paymentId, 'GET');
+  let paymentId = String((x.metadata && (x.metadata.pagamento_id || x.metadata.rj_pagamento_id)) || x.client_reference_id || '');
+  let filter = L.UUID.test(paymentId) ? 'id=eq.' + paymentId : '';
+  if (!filter && x.payment_intent && String(x.payment_intent).startsWith('pi_')) filter = 'stripe_payment_intent=eq.' + encodeURIComponent(x.payment_intent);
+  if (!filter) return L.send(res, 200, { ok: true, ignorado: true });
+  const found = await admin('/rest/v1/orientacao_pagamentos?select=id,preco_bruto,comissao_plataforma,stripe_account_id,stripe_payment_intent&' + filter, 'GET');
   const payment = found.ok && Array.isArray(found.data) ? found.data[0] : null;
   if (!payment || payment.stripe_account_id !== ev.account) return L.send(res, 400, { erro: 'Pagamento ou conta Connect não correspondem.' });
+  paymentId = payment.id;
 
   let estado = 'pendente', intent = null, fee = null, net = null;
   if (ev.type === 'checkout.session.async_payment_failed') estado = 'falhado';
@@ -96,12 +99,6 @@ async function webhookOrientacao(ev, res) {
     estado = 'pago';
   }
 
-  const ins = await admin('/rest/v1/orientacao_pagamentos_eventos', 'POST', {
-    stripe_event_id: ev.id, pagamento_id: paymentId, tipo_evento: ev.type
-  }, { Prefer: 'resolution=ignore-duplicates,return=representation' });
-  if (!ins.ok) return L.send(res, 500, { erro: L.ERRO });
-  if (Array.isArray(ins.data) && ins.data.length === 0) return L.send(res, 200, { ok: true, duplicado: true });
-
   const upd = {
     estado,
     atualizado_em: new Date().toISOString(),
@@ -109,7 +106,12 @@ async function webhookOrientacao(ev, res) {
     ...(fee !== null ? { taxa_stripe: fee, valor_liquido_orientador: net } : {})
   };
   const saved = await admin('/rest/v1/orientacao_pagamentos?id=eq.' + paymentId + '&stripe_account_id=eq.' + encodeURIComponent(ev.account), 'PATCH', upd, { Prefer: 'return=minimal' });
-  return saved.ok ? L.send(res, 200, { ok: true }) : L.send(res, 500, { erro: L.ERRO });
+  if (!saved.ok) return L.send(res, 500, { erro: L.ERRO });
+  const ins = await admin('/rest/v1/orientacao_pagamentos_eventos', 'POST', {
+    stripe_event_id: ev.id, pagamento_id: paymentId, tipo_evento: ev.type
+  }, { Prefer: 'resolution=ignore-duplicates,return=representation' });
+  if (!ins.ok) return L.send(res, 500, { erro: L.ERRO });
+  return L.send(res, 200, { ok: true, duplicado: Array.isArray(ins.data) && ins.data.length === 0 });
 }
 async function webhook(req, res, cru) {
   let ev;

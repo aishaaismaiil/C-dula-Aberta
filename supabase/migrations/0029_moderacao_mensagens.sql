@@ -10,7 +10,7 @@ create table if not exists public.mensagens_denuncias (
   denunciante_tipo text not null check (denunciante_tipo in ('junior','orientador')),
   denunciante_id uuid,
   motivo text not null check (char_length(motivo) between 5 and 500),
-  estado text not null default 'aberta' check (estado in ('aberta','ocultada','arquivada')),
+  estado text not null default 'aberta' check (estado in ('aberta','ocultada','arquivada','restaurada')),
   nota_admin text check (nota_admin is null or char_length(nota_admin) <= 1000),
   criada_em timestamptz not null default now(),
   decidida_em timestamptz,
@@ -103,7 +103,7 @@ begin
   join public.mensagens m on m.id = d.mensagem_id
   join public.pedidos p on p.id = d.pedido_id
   join public.orientadores o on o.id = p.orientador_id
-  where d.estado = 'aberta';
+  where d.estado in ('aberta','ocultada');
   return v_result;
 end;
 $$;
@@ -120,7 +120,7 @@ as $$
 declare v_mensagem uuid;
 begin
   if not public._e_admin() then raise exception 'sem_permissao'; end if;
-  if p_acao not in ('ocultar','arquivar') then raise exception 'acao_invalida'; end if;
+  if p_acao not in ('ocultar','arquivar','restaurar') then raise exception 'acao_invalida'; end if;
   if char_length(coalesce(p_nota,'')) > 1000 then raise exception 'nota_invalida'; end if;
 
   select mensagem_id into v_mensagem
@@ -133,6 +133,15 @@ begin
     update public.mensagens set moderacao_oculta = true where id = v_mensagem;
     update public.mensagens_denuncias
       set estado = 'ocultada', nota_admin = nullif(trim(coalesce(p_nota,'')), ''),
+          decidida_em = now(), decidida_por = auth.uid()
+      where id = p_denuncia;
+  elsif p_acao = 'restaurar' then
+    if not exists (select 1 from public.mensagens_denuncias where id = p_denuncia and estado = 'ocultada') then
+      raise exception 'nao_ocultada';
+    end if;
+    update public.mensagens set moderacao_oculta = false where id = v_mensagem;
+    update public.mensagens_denuncias
+      set estado = 'restaurada', nota_admin = nullif(trim(coalesce(p_nota,'')), ''),
           decidida_em = now(), decidida_por = auth.uid()
       where id = p_denuncia;
   else

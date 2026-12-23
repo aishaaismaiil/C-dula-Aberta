@@ -12,9 +12,19 @@ function estado(o){return o.aberto===true?[nvagas(o)?'Com vaga · '+nvagas(o):'C
 function rank(o){return o.aberto===true?0:o.aberto===false?1:2}
 function ordenar(a,b){return rank(a)-rank(b)||(nvagas(b)||0)-(nvagas(a)||0)||a.nome.localeCompare(b.nome,'pt')}
 async function load(){
-  try{const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta,local_estagio,orientacao_modalidade,orientacao_preco,orientacao_unidade,orientacao_preco_grupo,orientacao_unidade_grupo&order=nome',{headers:H});
-    if(!r.ok)throw new Error(r.status);all=await r.json();areaOpcoes();heroLista();render();window.__rjDados={vaga:all.filter(o=>o.aberto===true).length,total:all.length};document.dispatchEvent(new CustomEvent('rj:dados'))}
-  catch(e){$('#rows').replaceChildren(el('p',{class:'notice',style:'grid-column:1/-1'},'Não conseguimos carregar a lista agora. Tenta de novo daqui a pouco.'))}
+  const rows=$('#rows');
+  rows.replaceChildren(el('p',{class:'notice',style:'grid-column:1/-1'},'A carregar orientadores…'));
+  try{
+    const r=await fetch(C.url+'/rest/v1/orientadores?select=id,nome,cidade,zonas,area,aberto,vagas,sem_numero_fixo,foto_url,tem_conta,local_estagio,modalidade_atendimento,orientacao_modalidade,orientacao_preco,orientacao_unidade,orientacao_preco_grupo,orientacao_unidade_grupo,orientacao_condicoes&order=nome',{headers:H,cache:'no-store'});
+    if(!r.ok){const detail=await r.text().catch(()=>String(r.status));throw new Error('HTTP '+r.status+' '+detail.slice(0,240))}
+    const data=await r.json();
+    if(!Array.isArray(data))throw new Error('Resposta inválida da lista.');
+    all=data;areaOpcoes();heroLista();render();window.__rjDados={vaga:all.filter(o=>o.aberto===true).length,total:all.length};document.dispatchEvent(new CustomEvent('rj:dados'));
+  }catch(e){
+    console.error('rj_lista_orientadores',e);
+    const retry=el('button',{class:'btn ghost',type:'button',onclick:()=>load()},'Tentar novamente');
+    rows.replaceChildren(el('div',{class:'notice',style:'grid-column:1/-1'},el('p',{},'Não foi possível carregar a lista de orientadores. Verifica a ligação e tenta novamente.'),retry));
+  }
 }
 function zonasTxt(o){return(o.zonas||[]).map(k=>(ZONAS.find(z=>z[0]===k)||[])[1]).filter(Boolean)}
 function sem(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}

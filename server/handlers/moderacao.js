@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
     const b = L.body(req);
     if (b.acao === 'decidir') {
       if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
-      if (!L.UUID.test(String(b.denuncia_id || '')) || !['ocultar', 'arquivar'].includes(b.decisao)) {
+      if (!L.UUID.test(String(b.denuncia_id || '')) || !['ocultar', 'arquivar', 'restaurar'].includes(b.decisao)) {
         return L.send(res, 400, { erro: 'Decisão inválida.' });
       }
       const nota = String(b.nota || '').trim();

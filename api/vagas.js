@@ -4,7 +4,8 @@ const routes = {
   perfil: require('../server/handlers/perfil'),
   pedidos: require('../server/handlers/pedidos'),
   juniores: require('../server/handlers/juniores'),
-  conversa: require('../server/handlers/conversa')
+  conversa: require('../server/handlers/conversa'),
+  moderacao: require('../server/handlers/moderacao')
 };
 module.exports = async (req, res) => {
   const action = String((req.query && req.query.action) || '');

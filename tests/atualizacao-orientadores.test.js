@@ -43,7 +43,8 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
     assert(funcoes.includes(m[1] + '.js'), 'rewrite aponta para função existente: ' + r.destination);
     const src = fs.readFileSync(path.join(raiz, 'api', m[1] + '.js'), 'utf8');
     assert(new RegExp("['\"]?" + m[2] + "['\"]?\\s*:\\s*require").test(src), 'ação existe no router: ' + r.destination);
-    assert(fs.existsSync(path.join(raiz, 'server/handlers', m[2] + '.js')), 'handler existe: ' + m[2]);
+    const handlerFile = m[2] === 'pagamentos' ? 'pagamentos-orientacao.js' : m[2] + '.js';
+    assert(fs.existsSync(path.join(raiz, 'server/handlers', handlerFile)), 'handler existe: ' + m[2]);
   }
   const cron = vercel.crons.map((c) => c.path);
   assert(cron.includes('/api/junior?cron=1'), 'cron diário mantém-se');
@@ -174,12 +175,13 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   if (segredoAntigo === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = segredoAntigo;
 
   // ---------- 6. Higiene: nenhum segredo no código nem no que o browser carrega ----------
-  const sensiveis = /(sk|rk)_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|service_role[^'"\n]{0,40}eyJ|BEGIN (RSA |EC )?PRIVATE KEY/;
+  const sensiveis = /(sk|rk)_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|service_role[^'"
+]{0,40}eyJ|BEGIN (RSA |EC )?PRIVATE KEY/;
   const percorrer = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? (['node_modules', '.git'].includes(d.name) ? [] : percorrer(path.join(dir, d.name))) : [path.join(dir, d.name)]);
-  for (const f of percorrer(raiz).filter((x) => /\.(js|html|json|md|sql|yml)$/.test(x) && !x.endsWith('atualizacao-orientadores.test.js'))) {
+  for (const f of percorrer(raiz).filter((x) => /.(js|html|json|md|sql|yml)$/.test(x) && !x.endsWith('atualizacao-orientadores.test.js'))) {
     assert(!sensiveis.test(fs.readFileSync(f, 'utf8')), 'possível segredo em ' + path.relative(raiz, f));
   }
-  for (const f of percorrer(path.join(raiz, 'site')).filter((x) => /\.(js|html)$/.test(x))) {
+  for (const f of percorrer(path.join(raiz, 'site')).filter((x) => /.(js|html)$/.test(x))) {
     assert(!/SERVICE_ROLE|service_role/.test(fs.readFileSync(f, 'utf8')), 'a chave de serviço não pode aparecer em site/: ' + path.relative(raiz, f));
   }
 
@@ -187,6 +189,7 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   const mig = fs.readFileSync(path.join(raiz, 'supabase/migrations/0026_atualizacao_orientadores.sql'), 'utf8');
   const mig27 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0027_precos_individual_grupo.sql'), 'utf8');
   const mig28 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0028_aceitacao_autenticada.sql'), 'utf8');
+  const mig32 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0032_corrigir_restauro_moderacao.sql'), 'utf8');
   assert(/id uuid primary key default gen_random_uuid\(\)/.test(mig), 'cada aceitação tem ID próprio');
   assert(!/orientador_id uuid primary key/.test(mig), 'histórico não é sobrescrito por orientador');
   assert(/regime_comercial = 'anterior_atualizacao'/.test(mig), 'conversas antigas preservam o regime anterior');
@@ -198,7 +201,9 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   assert(/revoke all on function public\.aceitar_atualizacao_orientador_v3\([\s\S]*?\) from public, anon/.test(mig28), 'RPC revogada para público e anon');
   assert(/set search_path = ''/.test(mig28), 'SECURITY DEFINER com search_path vazio');
   assert(!/p_user_id/.test(mig28), 'a RPC não aceita UID enviado pelo cliente');
-  assert(!/drop (table|column)|delete from|truncate/i.test(mig + mig27 + mig28), 'migrações não apagam dados');
+  assert(/estado in \('aberta','ocultada'\)/.test(mig32), 'a decisão de moderação também localiza denúncias ocultadas para permitir restauro');
+  assert(/p_acao = 'restaurar'[\s\S]*?moderacao_oculta = false/.test(mig32), 'restauro volta a mostrar a mensagem');
+  assert(!/drop (table|column)|delete from|truncate/i.test(mig + mig27 + mig28 + mig32), 'migrações não apagam dados');
 
   console.log('todos os testes de atualização/rotas/webhook passaram');
 })().catch((e) => { console.error('FALHOU:', e.stack.split('\n').slice(0, 4).join(' | ')); process.exit(1); });

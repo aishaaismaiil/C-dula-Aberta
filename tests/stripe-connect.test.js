@@ -1,0 +1,93 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { EventEmitter } = require('events');
+
+const root = path.join(__dirname, '..');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations/0033_proteger_associacao_stripe.sql'), 'utf8');
+const handlerFile = fs.readFileSync(path.join(root, 'server/handlers/pagamentos-orientacao.js'), 'utf8');
+
+assert(/revoke all on function public\.guardar_conta_stripe_orientador\([\s\S]*?from public, anon, authenticated/i.test(migration),
+  'a RPC antiga deixa de estar acessível a utilizadores autenticados');
+assert(/grant execute on function public\.guardar_conta_stripe_orientador\([\s\S]*?to service_role/i.test(migration),
+  'a RPC antiga fica reservada ao service_role');
+assert(/auth\.role\(\) <> 'service_role'/.test(migration),
+  'a nova RPC valida explicitamente o papel service_role');
+assert(/stripe_account_id is null or stripe_account_id = p_account_id/.test(migration),
+  'a associação não pode substituir uma conta Stripe já ligada por outra');
+assert(/guardar_conta_stripe_orientador_seguro/.test(handlerFile) && /token: service/.test(handlerFile),
+  'o onboarding usa a credencial de servidor para associar a conta validada');
+
+const originalFetch = global.fetch;
+const originalEnv = {};
+for (const k of ['STRIPE_CONNECT_WEBHOOK_SECRET','SUPABASE_SERVICE_ROLE_KEY','STRIPE_ACEITAR_TESTE']) originalEnv[k] = process.env[k];
+const calls = [];
+process.env.STRIPE_CONNECT_WEBHOOK_SECRET = 'whsec_connect_test';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'service_role_mock';
+process.env.STRIPE_ACEITAR_TESTE = '1';
+global.fetch = async (url, options) => {
+  calls.push({ url: String(url), options });
+  return { ok: true, status: 204, text: async () => '' };
+};
+
+function response() {
+  return { headers: {}, setHeader(k,v){this.headers[k]=v;}, end(body){this.body=body?JSON.parse(body):null;} };
+}
+async function sendEvent(event, secret='whsec_connect_test') {
+  const raw = JSON.stringify(event);
+  const t = Math.floor(Date.now()/1000);
+  const signature = crypto.createHmac('sha256', secret).update(t+'.'+raw).digest('hex');
+  const req = new EventEmitter();
+  req.method = 'POST';
+  req.url = '/api/junior';
+  req.headers = { host:'preview.example', 'stripe-signature': 't='+t+',v1='+signature };
+  const res = response();
+  const promise = require('../api/junior')(req,res);
+  req.emit('data',Buffer.from(raw));
+  req.emit('end');
+  await promise;
+  return res;
+}
+
+(async()=>{
+  try {
+    const event = {
+      id:'evt_connect_account_updated_test',
+      type:'account.updated',
+      account:'acct_test_account_123',
+      livemode:false,
+      data:{object:{
+        id:'acct_test_account_123',
+        charges_enabled:true,
+        payouts_enabled:true,
+        details_submitted:true
+      }}
+    };
+    calls.length=0;
+    const good = await sendEvent(event);
+    assert.strictEqual(good.statusCode,200,'evento Connect com assinatura válida é aceite');
+    assert.strictEqual(calls.length,1,'o evento atualiza a conta ligada uma vez');
+    assert(calls[0].url.includes('/rest/v1/orientadores?stripe_account_id=eq.acct_test_account_123'),
+      'a atualização filtra pela conta Stripe exata');
+    assert.strictEqual(calls[0].options.headers.Authorization,'Bearer service_role_mock',
+      'a atualização usa credencial de servidor, nunca o token do cliente');
+    const body = JSON.parse(calls[0].options.body);
+    assert.strictEqual(body.stripe_charges_enabled,true);
+    assert.strictEqual(body.stripe_payouts_enabled,true);
+    assert.strictEqual(body.stripe_details_submitted,true);
+
+    calls.length=0;
+    const bad = await sendEvent(event,'whsec_wrong');
+    assert.strictEqual(bad.statusCode,400,'assinatura inválida é recusada');
+    assert.strictEqual(calls.length,0,'assinatura inválida não altera a base de dados');
+
+    console.log('testes Stripe Connect: associação protegida e assinatura do webhook passaram');
+  } finally {
+    global.fetch=originalFetch;
+    for (const k of Object.keys(originalEnv)) {
+      if (originalEnv[k]===undefined) delete process.env[k]; else process.env[k]=originalEnv[k];
+    }
+  }
+})().catch(e=>{console.error(e.stack);process.exit(1);});

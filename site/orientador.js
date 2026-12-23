@@ -511,26 +511,36 @@ function perguntaVagas(){
 }
 function painelPedidos(onDone){
   const lista=pedidos.filter(p=>p.estado!=='recusado');
-  const box=el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Pedidos'));
+  const box=el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Pedidos'),
+    el('p',{class:'hint'},'Os pedidos estão separados pela data de início. Os contactos anteriores a 22/12/2026 mantêm as condições históricas; os posteriores seguem as novas condições aceites.'));
   if(!lista.length){box.append(el('p',{},'Ainda não há pedidos.'));return box}
-  lista.forEach(p=>{
-    const acao=async(estado)=>{
-      const r=await api('pedidos','POST',{id:p.id,estado});
-      if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
-      p.estado=estado;
-      if(estado==='aceite'||estado==='removido'){await perguntaVagas();pedidos=pedidos.filter(x=>x.estado!=='removido')}
-      (onDone||vista)()};
-    const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
-    const abrir=el('button',{class:'btn',type:'button'},'Abrir conversa');
-    abrir.addEventListener('click',()=>abrirConversa(p,onDone||vista));
-    const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null;
-    box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
-      el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
-      p.mensagem?el('p',{},p.mensagem):null,
-      p.estado==='pendente'?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Nova'):decide?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Decide o e-mail'):el('span',{class:'tag'},'Em conversa'),
-      el('div',{class:'actions',style:'margin-top:8px'},abrir,
-        p.estado==='pendente'?mk('Recusar','recusado','ghost'):mk('Remover','removido','ghost'))));
-  });
+  const grupos=[
+    {id:'anterior_atualizacao',titulo:'Contactos anteriores a 22/12/2026',nota:'Regime histórico — não se aplicam novas condições retroativamente.'},
+    {id:'novo_regime',titulo:'Contactos a partir de 22/12/2026',nota:'Novo regime — confirmar aceitação dos termos e condições antes de qualquer pagamento ou partilha de contacto externo.'}
+  ];
+  for(const grupo of grupos){
+    const itens=lista.filter(p=>(p.regime_comercial||'anterior_atualizacao')===grupo.id);
+    if(!itens.length)continue;
+    box.append(el('h3',{style:'margin:22px 0 4px'},grupo.titulo),el('p',{class:'hint'},grupo.nota));
+    itens.forEach(p=>{
+      const acao=async(estado)=>{
+        const r=await api('pedidos','POST',{id:p.id,estado});
+        if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
+        p.estado=estado;
+        if(estado==='aceite'||estado==='removido'){await perguntaVagas();pedidos=pedidos.filter(x=>x.estado!=='removido')}
+        (onDone||vista)()};
+      const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
+      const abrir=el('button',{class:'btn',type:'button'},'Abrir conversa');
+      abrir.addEventListener('click',()=>abrirConversa(p,onDone||vista));
+      const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null;
+      box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
+        el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
+        p.mensagem?el('p',{},p.mensagem):null,
+        p.estado==='pendente'?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Nova'):decide?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Decide o e-mail'):el('span',{class:'tag'},'Em conversa'),
+        el('div',{class:'actions',style:'margin-top:8px'},abrir,
+          p.estado==='pendente'?mk('Recusar','recusado','ghost'):mk('Remover','removido','ghost'))));
+    });
+  }
   return box;
 }
 function painelJuniores(){

@@ -45,7 +45,7 @@ begin
   if p_atendimento is not null and p_atendimento not in ('presencial','online','ambas') then raise exception 'atendimento'; end if;
 
   if p_modalidade = 'gratuita' then
-    if p_preco is not null or p_unidade is not null or p_condicoes is not null then raise exception 'preco_gratuito'; end if;
+    if p_preco is not null or p_unidade is not null or p_preco_grupo is not null or p_unidade_grupo is not null or p_condicoes is not null then raise exception 'preco_gratuito'; end if;
     v_preco := null;
     v_unidade := null;
     v_condicoes := null;
@@ -101,5 +101,5 @@ end;
 $$;
 
 
-revoke all on function public.aceitar_atualizacao_orientador_v2(uuid,text,numeric,text,numeric,text,text,text,boolean,boolean) from public, anon, authenticated;
+revoke all on function public.aceitar_atualizacao_orientador_v2(uuid,text,numeric,text,numeric,text,text,text,text,boolean,boolean) from public, anon, authenticated;
 grant execute on function public.aceitar_atualizacao_orientador_v2(uuid,text,numeric,text,numeric,text,text,text,boolean,boolean) to service_role;

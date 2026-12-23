@@ -163,7 +163,8 @@ begin
      or not v_o.stripe_payouts_enabled then raise exception 'orientador'; end if;
   if not exists (
     select 1 from public.orientador_pagamentos_aceitacoes a
-    where a.orientador_id = v_o.id and a.versao_termos = v_cfg.versao_termos_pagamentos
+    where a.orientador_id = v_o.id and a.user_id = v_o.user_id
+      and a.versao_termos = v_cfg.versao_termos_pagamentos
   ) then raise exception 'termos_orientador'; end if;
   v_preco := case when p_tipo = 'individual' then v_o.orientacao_preco else v_o.orientacao_preco_grupo end;
   if v_preco is null or v_preco < 1 then raise exception 'preco'; end if;
@@ -230,6 +231,13 @@ begin
   if p_ativos is true and (nullif(trim(coalesce(p_versao,'')),'') is null) then
     raise exception 'versao_obrigatoria';
   end if;
+  if p_ativos is true and exists (
+    select 1 from public.orientadores o
+    where o.ativo and o.orientacao_modalidade = 'remunerada'
+      and (o.stripe_account_id is null or not o.stripe_charges_enabled or not o.stripe_payouts_enabled
+        or not exists (select 1 from public.orientador_pagamentos_aceitacoes a
+          where a.orientador_id = o.id and a.user_id = o.user_id and a.versao_termos = p_versao))
+  ) then raise exception 'orientadores_pendentes'; end if;
   update public.rj_configuracao set
     pagamentos_orientacao_ativos = coalesce(p_ativos,false),
     versao_termos_pagamentos = nullif(trim(coalesce(p_versao,'')),''),
@@ -251,3 +259,25 @@ revoke all on function public.registar_evento_pagamento_orientacao(text,uuid,tex
 grant execute on function public.registar_evento_pagamento_orientacao(text,uuid,text,text,text,text,numeric,numeric) to service_role;
 revoke all on function public.configurar_pagamentos_orientacao(boolean,text) from public, anon;
 grant execute on function public.configurar_pagamentos_orientacao(boolean,text) to authenticated;
+
+create or replace function public.registar_checkout_orientacao(
+  p_pagamento_id uuid,
+  p_checkout_session text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or p_checkout_session !~ '^cs_[A-Za-z0-9_]+$' then raise exception 'dados'; end if;
+  update public.orientacao_pagamentos set
+    stripe_checkout_session = p_checkout_session,
+    estado = 'pendente',
+    atualizado_em = now()
+  where id = p_pagamento_id and junior_user_id = auth.uid() and estado = 'a_criar';
+  if not found then raise exception 'pagamento'; end if;
+  return true;
+end;
+$$;
+revoke all on function public.registar_checkout_orientacao(uuid,text) from public, anon;
+grant execute on function public.registar_checkout_orientacao(uuid,text) to authenticated;

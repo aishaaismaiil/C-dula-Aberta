@@ -419,7 +419,13 @@ function painelAtualizacao(){
     pedidos=[];juniores=[];
     const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
     pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
-    vista();toast('Perfil atualizado. Obrigada.');
+    const continuar=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Ir para o Rumo Júnior');
+    continuar.addEventListener('click',()=>vista());
+    set(el('div',{class:'panel',style:'max-width:680px;margin:48px auto;text-align:center'},
+      el('div',{style:'font-size:42px;line-height:1.2;margin-bottom:12px','aria-hidden':'true'},'✓'),
+      el('h1',{style:'margin:0 0 10px'},'Informações atualizadas com sucesso'),
+      el('p',{class:'hint'},'A tua atualização foi guardada. Já podes continuar para a tua área de orientador/a no Rumo Júnior.'),
+      continuar));
   }));
   box.append(el('h1',{style:'margin-top:0'},'Atualização do perfil'),descricao,
     el('h3',{},'Como disponibilizas orientação?'),

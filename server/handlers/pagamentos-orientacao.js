@@ -103,9 +103,9 @@ module.exports = async (req, res) => {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     if (req.method === 'GET') {
-      const r = await rpc(s, 'obter_conta_stripe_orientador');
+      const r = await rpc(s, 'estado_pagamentos_orientador');
       if (!r.ok || !r.data) return L.send(res, 403, { erro: 'Esta área está disponível apenas para orientadores.' });
-      return L.send(res, 200, { conta: r.data });
+      return L.send(res, 200, { estado: r.data });
     }
     const b = L.body(req);
     if (b.acao === 'onboarding') return onboarding(s, res);

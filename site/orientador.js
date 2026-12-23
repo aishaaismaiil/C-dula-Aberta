@@ -397,30 +397,36 @@ function painelAtualizacao(){
   const priceInfo=el('p',{class:'hint'},'Na modalidade remunerada, a comissão de 10% e as taxas Stripe só serão aplicadas quando os pagamentos através da plataforma estiverem operacionais. Não existe cobrança nem pagamento ativo nesta fase.');
   const terms=el('p',{class:'hint'},'A orientação é um serviço opcional e separado da remuneração do Ano Profissional Júnior. A Rumo Júnior facilita a ligação entre as partes; o processo formal do APJ continua a ser da responsabilidade da OPP.');
   const warn=el('p',{class:'hint',role:'alert',hidden:true});
+  const status=el('p',{class:'hint',role:'status',hidden:true,style:'margin-top:12px'});
   const btn=el('button',{class:'btn',type:'button',style:'margin-top:16px'},'Confirmar atualização e aceitar os termos');
   btn.addEventListener('click',()=>once(btn,async()=>{
-    warn.hidden=true;
-    if(!modality()){warn.textContent='Escolhe se a orientação é gratuita ou remunerada.';warn.hidden=false;return}
+    warn.hidden=true;status.hidden=false;status.textContent='A guardar a tua atualização…';btn.textContent='A guardar…';
+    if(!modality()){status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';warn.textContent='Escolhe se a orientação é gratuita ou remunerada.';warn.hidden=false;return}
     if(paid.checked){
       const valor=preco.value.trim()===''?NaN:Number(preco.value);
       if(!Number.isFinite(valor)||valor<1||valor>50000){
+        status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';
         erroPreco.textContent=preco.value.trim()===''?'Indica o valor da orientação.':'O valor mínimo é 1 € e o máximo é 50 000 €.';
         erroPreco.hidden=false;preco.setAttribute('aria-invalid','true');preco.focus();return;
       }
       if(!unidade.value){
+        status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';
         erroUnidade.textContent='Seleciona a unidade de cobrança (por sessão, hora, dia, semana, mês ou pacote).';
         erroUnidade.hidden=false;unidade.setAttribute('aria-invalid','true');unidade.focus();return;
       }
     }
-    if(!profileOk.checked||!termsOk.checked){warn.textContent='Confirma que os dados existentes estão corretos e aceita os termos.';warn.hidden=false;return}
+    if(!profileOk.checked||!termsOk.checked){status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';warn.textContent='Confirma que os dados existentes estão corretos e aceita os termos.';warn.hidden=false;return}
     const r=await api('perfil','POST',{acao:'aceitar_atualizacao',modalidade:modality(),preco:paid.checked?Number(preco.value):null,unidade:paid.checked?unidade.value:null,perfil_confirmado:profileOk.checked,aceitar_termos:termsOk.checked});
-    if(!r.ok){warn.textContent=r.d.erro||'Não foi possível concluir a atualização.';warn.hidden=false;return}
+    if(!r.ok){status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos';warn.textContent=r.d.erro||'Não foi possível concluir a atualização.';warn.hidden=false;return}
     Object.assign(perfil,r.d.perfil||{});perfil.atualizacao_orientador_concluida=true;
     pedidos=[];juniores=[];
-    const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
-    pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
     const continuar=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Ir para o Rumo Júnior');
-    continuar.addEventListener('click',()=>vista());
+    continuar.addEventListener('click',()=>once(continuar,async()=>{
+      status.textContent='A abrir a tua área de orientador/a…';
+      const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
+      pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
+      vista();
+    }));
     set(el('div',{class:'panel',style:'max-width:680px;margin:48px auto;text-align:center'},
       el('div',{style:'font-size:42px;line-height:1.2;margin-bottom:12px','aria-hidden':'true'},'✓'),
       el('h1',{style:'margin:0 0 10px'},'Informações atualizadas com sucesso'),

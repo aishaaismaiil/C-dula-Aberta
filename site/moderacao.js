@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const $=s=>document.querySelector(s),fila=$('#fila'),status=$('#status');
+const $=s=>document.querySelector(s),fila=$('#fila'),status=$('#status'),login=$('#login');
 function el(tag,attrs,...kids){const n=document.createElement(tag);for(const k in attrs||{}){if(k==='class')n.className=attrs[k];else if(k.startsWith('on'))n.addEventListener(k.slice(2),attrs[k]);else n.setAttribute(k,attrs[k])}kids.flat().forEach(x=>{if(x!=null)n.append(x)});return n}
 function aviso(t){status.textContent=t}
 async function api(method,body){const r=await fetch('/api/moderacao',{method,credentials:'same-origin',headers:{'X-RJ':'1','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,d}}
@@ -36,11 +36,21 @@ async function carregar(){
  aviso('A carregar a fila…');fila.replaceChildren();
  try{
   const r=await api('GET');
-  if(!r.ok){aviso(r.status===401?'Inicia sessão na área do orientador e volta a esta página.':r.status===403?'A conta atual não tem permissões de administração.':'Não foi possível carregar a fila.');return}
+  if(!r.ok){login.style.display=r.status===401?'grid':'none';aviso(r.status===401?'Inicia sessão com a conta de administração.':r.status===403?'A conta atual não tem permissões de administração.':'Não foi possível carregar a fila.');return}
+  login.style.display='none';
   aviso('Denúncias pendentes: '+r.d.denuncias.length);
   render(r.d.denuncias);
  }catch(_){aviso('Sem ligação. Tenta novamente.')}
 }
+login.addEventListener('submit',async e=>{
+ e.preventDefault();const btn=login.querySelector('button');if(btn.disabled)return;btn.disabled=true;aviso('A iniciar sessão…');
+ try{
+  const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'X-RJ':'1','Content-Type':'application/json'},body:JSON.stringify({email:$('#email').value.trim(),password:$('#password').value})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){aviso(d.erro||'Não foi possível iniciar sessão.');btn.disabled=false;return}
+  $('#password').value='';await carregar();
+ }catch(_){aviso('Sem ligação. Tenta novamente.');btn.disabled=false}
+});
 $('#refresh').addEventListener('click',carregar);
 carregar();
 })();

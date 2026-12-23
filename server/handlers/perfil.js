@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
       const auth = await L.sb('/auth/v1/user', { token: s.token });
       if (!auth.ok || !auth.data || !auth.data.id) return L.send(res, 401, { erro: 'Sessão inválida. Inicia sessão novamente.' });
       const preco = b.preco == null || b.preco === '' ? null : Number(b.preco);
-      const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/rpc/aceitar_atualizacao_orientador', {
+      const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/rpc/aceitar_atualizacao_orientador_v2', {
         method: 'POST',
         headers: {
           apikey: key,
@@ -28,6 +28,8 @@ module.exports = async (req, res) => {
           p_modalidade: b.modalidade,
           p_preco: preco,
           p_unidade: b.unidade || null,
+          p_preco_grupo: b.preco_grupo == null || b.preco_grupo === '' ? null : Number(b.preco_grupo),
+          p_unidade_grupo: b.unidade_grupo || null,
           p_condicoes: b.condicoes || null,
           p_atendimento: b.atendimento || null,
           p_local_estagio: null,
@@ -51,6 +53,8 @@ module.exports = async (req, res) => {
         orientacao_modalidade: b.modalidade,
         orientacao_preco: preco,
         orientacao_unidade: b.unidade || null,
+        orientacao_preco_grupo: b.preco_grupo == null || b.preco_grupo === '' ? null : Number(b.preco_grupo),
+        orientacao_unidade_grupo: b.unidade_grupo || null,
         orientacao_condicoes: null,
         ...(b.atendimento ? { modalidade_atendimento: b.atendimento } : {}),
         atualizacao_orientador_concluida: true

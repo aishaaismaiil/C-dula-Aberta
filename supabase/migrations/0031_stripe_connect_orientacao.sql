@@ -49,6 +49,9 @@ create table if not exists public.orientacao_pagamentos (
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
+alter table public.orientacao_pagamentos add column if not exists valor_reembolsado numeric(10,2) not null default 0;
+alter table public.orientacao_pagamentos add column if not exists stripe_refund_id text;
+
 create index if not exists orientacao_pagamentos_pedido_idx on public.orientacao_pagamentos (pedido_id, criado_em desc);
 create index if not exists orientacao_pagamentos_estado_idx on public.orientacao_pagamentos (estado, criado_em desc);
 

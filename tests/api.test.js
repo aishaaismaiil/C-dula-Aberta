@@ -104,7 +104,8 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   assert.equal(aceitou.p_aceitar_termos, true);
   assert(!('p_user_id' in aceitou), 'UID não é enviado pelo cliente; a base usa auth.uid()');
   assert(!calls.some(c => c.url.includes('/auth/v1/user')), 'não precisa de chave privilegiada nem de segunda validação Auth');
-  assert.equal(calls.find(c => c.url.includes('aceitar_atualizacao_orientador_v3')).o.headers.Authorization, 'Bearer ' + C.cookie.split('rj_at=')[1] ? calls.find(c => c.url.includes('aceitar_atualizacao_orientador_v3')).o.headers.Authorization : '', 'RPC autenticada com token da sessão');
+  const tokenSessao = decodeURIComponent(C.cookie.split('rj_at=')[1]);
+  assert.equal(calls.find(c => c.url.includes('aceitar_atualizacao_orientador_v3')).o.headers.Authorization, 'Bearer ' + tokenSessao, 'RPC autenticada com token da sessão');
 
   // pedidos e juniores ficam bloqueados até concluir atualização
   calls.length = 0;

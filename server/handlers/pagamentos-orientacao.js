@@ -4,7 +4,9 @@ const SITE = process.env.SITE_URL || 'https://rumojunior.com';
 const chave = () => process.env.STRIPE_SECRET_KEY || '';
 function stripeAtivo() {
   const k = chave();
-  return /^sk_live_/.test(k) || (/^sk_test_/.test(k) && process.env.STRIPE_ACEITAR_TESTE === '1');
+  // Produção só pode usar chaves live; Preview/desenvolvimento só pode usar chaves test.
+  if (process.env.VERCEL_ENV === 'production') return /^sk_live_/.test(k);
+  return /^sk_test_/.test(k) && process.env.STRIPE_ACEITAR_TESTE === '1';
 }
 async function stripe(path, method, form, account, idem) {
   const headers = { Authorization: 'Bearer ' + chave() };

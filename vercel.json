@@ -70,6 +70,10 @@
     {
       "source": "/api/conversa",
       "destination": "/api/vagas?action=conversa"
+    },
+    {
+      "source": "/api/moderacao",
+      "destination": "/api/vagas?action=moderacao"
     }
   ]
 }

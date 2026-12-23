@@ -49,10 +49,10 @@ Copiar o signing secret desse endpoint para `STRIPE_CONNECT_WEBHOOK_SECRET`. O w
 2. Rever os avisos de segurança Supabase e testar denúncia, ocultação, restauro e permissões com contas não administrativas.
 3. Configurar a conta Connect e os webhooks Stripe em modo de teste.
 4. Publicar a versão final dos termos de pagamento, reembolsos, cancelamentos, identificação do prestador e tratamento de disputas. A página atual continua identificada como rascunho.
-5. Definir a versão dos termos na configuração interna com pagamentos ainda desativados.
+5. Definir a versão dos termos na configuração interna com pagamentos ainda desativados. A ativação administrativa exige também confirmação explícita de que os termos foram aprovados.
 6. Cada orientador/a remunerado/a deve ligar a sua conta Stripe e aceitar expressamente essa versão.
 7. Testar checkout, webhook, duplicação de eventos, falhas, expiração e reembolsos em modo de teste.
-8. Só depois de validação jurídica, contabilística e técnica, ativar a flag na base de dados e a variável Vercel.
+8. Só depois de validação jurídica, contabilística e técnica, ativar a flag na base de dados com a confirmação de termos aprovados e a variável Vercel.
 
 A função de ativação recusa ligar pagamentos se algum/a orientador/a ativo/a com orientação remunerada não tiver uma conta Stripe operacional e a aceitação da versão de termos configurada.
 

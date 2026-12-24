@@ -55,7 +55,7 @@ async function api(b){
         if(!r.ok){toast(z.erro||'Não foi possível iniciar o pagamento.');go.disabled=false;return}
         location.href=z.url;
       });
-      box.append(el('p',{class:'hint',style:'margin-top:10px'},'A Rumo Júnior cobra 10% de comissão sobre o valor bruto; a taxa de processamento Stripe é deduzida ao valor a liquidar ao/à orientador/a.'),el('label',{class:'check'},aceite,el('span',{},'Li e aceito as condições de pagamento em ',el('a',{href:'termos.html#pagamentos',target:'_blank',rel:'noopener'},'Termos de utilização'))),go);
+      box.append(el('p',{class:'hint',style:'margin-top:10px'},'A Rumo Júnior cobra 10% de comissão sobre o valor bruto; a taxa de processamento Stripe é deduzida ao valor a liquidar ao/à orientador/a.'),el('label',{class:'check'},aceite,el('span',{},'Li e aceito as condições de pagamento em ',el('a',{href:'termos.html#pagamentos',target:'_blank',rel:'noopener'},'Termos de utilização'),'. Peço que a orientação possa começar antes de passarem 14 dias e sei que uma sessão já realizada não é reembolsada.')),go);
     }else{
       box.append(el('p',{class:'notice',style:'margin-top:12px'},'Os pagamentos ainda não estão ativos para este acordo. Não será feita qualquer cobrança. O pagamento só ficará disponível depois de a plataforma e o/a orientador/a concluírem a configuração e aceitarem os termos definitivos.'));
     }

@@ -28,3 +28,5 @@ jobs:
         run: node tests/atualizacao-orientadores.test.js
       - name: Executar testes Stripe Connect
         run: node tests/stripe-connect.test.js
+      - name: Histórico de pagamentos
+        run: node tests/historico-pagamentos.test.js

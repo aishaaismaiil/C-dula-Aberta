@@ -9,7 +9,7 @@ async function carregar(){
  aviso('A verificar a sessão e a ligação Stripe…');dados.replaceChildren();ligar.hidden=true;termos.hidden=true;
  const r=await api('GET');
  if(!r.ok){aviso(r.status===401?'Inicia sessão na área do orientador.':r.status===403?'Esta área só está disponível para orientadores com perfil ativo.':'Não foi possível consultar a configuração.');return}
- estado=r.d.estado;
+ estado=r.d.estado;aviso('');
  dados.append(
   el('p',{},'Estado da conta: '+(estado.account_id?'ligada':'ainda não ligada')),
   el('p',{},'Verificação Stripe: '+(estado.details_submitted?'dados submetidos':'por concluir')),
@@ -41,6 +41,17 @@ aceitar.addEventListener('click',async()=>{
  if(!r.ok){aviso(r.d.erro||'Não foi possível registar a aceitação.');aceitar.disabled=false;return}
  aviso('Aceitação registada.');await carregar();
 });
+async function historico(){
+ const r=await fetch('/api/pagamentos-orientacao?historico=orientador',{credentials:'same-origin',headers:{'X-RJ':'1'}}).catch(()=>null);
+ const d=r&&r.ok?await r.json().catch(()=>({})):{};
+ if(!d.pagamentos||!d.pagamentos.length)return;
+ const eur=v=>v.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
+ $('#historico-lista').replaceChildren(...d.pagamentos.map(p=>el('li',{},
+  el('span',{},el('b',{},p.com),' · '+new Date(p.data).toLocaleDateString('pt-PT')+' · '+eur(p.valor)+' · comissão '+eur(p.comissao)),
+  el('span',{class:'tg'+(p.estado==='pago'?' ok':'')},p.estado==='reembolsado'?'Reembolsado':p.reembolsado>0?'Reembolsado em parte ('+eur(p.reembolsado)+')':'Pago'))));
+ $('#historico').hidden=false;
+}
 $('#atualizar').addEventListener('click',carregar);
+historico();
 carregar();
 })();

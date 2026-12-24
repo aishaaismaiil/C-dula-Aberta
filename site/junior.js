@@ -301,6 +301,27 @@ function planos(){
 }
 
 
+/* ---------- Os meus pagamentos (só aparece quando há algum) ---------- */
+const eur=v=>v.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
+const estadoPag=p=>p.estado==='reembolsado'?'Reembolsado':p.reembolsado>0?'Reembolsado em parte ('+eur(p.reembolsado)+')':'Pago';
+async function verRecibo(btn,id){
+  const w=window.open('','_blank');
+  await once(btn,async()=>{
+    const r=await api('pagamentos-orientacao?recibo='+encodeURIComponent(id));
+    if(r.ok&&/^https:\/\/[a-z]+\.stripe\.com\//.test(r.d.url||'')){if(w){w.opener=null;w.location.replace(r.d.url)}else location.assign(r.d.url)}
+    else{if(w)w.close();toast(r.d.erro||'Não foi possível abrir o recibo.')}
+  });
+}
+async function meusPagamentos(caixa){
+  const r=await api('pagamentos-orientacao?historico=junior');
+  const l=r.ok&&r.d.pagamentos;if(!l||!l.length)return;
+  caixa.append(el('div',{class:'panel',style:'margin-top:16px'},el('h2',{style:'margin-top:0'},'Os meus pagamentos'),
+    el('ul',{class:'convs'},...l.map(p=>el('li',{},el('span',{},el('b',{},p.com),' · '+new Date(p.data).toLocaleDateString('pt-PT')+' · '+eur(p.valor)),
+      el('span',{class:'row'},el('span',{class:'tg'+(p.estado==='pago'?' ok':'')},estadoPag(p)),
+        el('button',{class:'linkbtn',type:'button',onclick:e=>verRecibo(e.currentTarget,p.id)},'Ver recibo'))))),
+    el('p',{class:'hint'},'O recibo da Stripe comprova o pagamento. Não substitui a fatura, que é passada pelo/a orientador/a.')));
+}
+
 /* ---------- Painel ---------- */
 const ESTADOS=[['procura','À procura','Ainda estás a ver orientadores.'],['conversa','Em conversa','Já falaste com um/a orientador/a.'],['encontrou','Já com orientador','Combinaste com um/a orientador/a.']];
 function painel(){
@@ -311,11 +332,13 @@ function painel(){
   const acoes=[el('button',{class:'btn ghost',type:'button',onclick:()=>ir('perfil')},'Editar perfil')];
   if(p.estado==='encontrou')acoes.unshift(el('button',{class:'btn',type:'button',onclick:e=>once(e.currentTarget,async()=>{const r=await api('junior','POST',{acao:'voltar'});if(r.ok){dados=r.d;painel()}else toast(r.d.erro||'Não foi possível guardar.')})},'Voltar a procurar'));
   else acoes.unshift(el('a',{class:'btn',href:'index.html#lista'},'Ver orientadores'));
+  const pags=el('div',{});meusPagamentos(pags);
   shell(el('h1',{},'Olá, '+p.nome.split(/\s+/)[0]),
     p.estado==='encontrou'&&p.orientador&&el('p',{class:'notice',role:'status'},'Já estás com '+p.orientador+'. O teu perfil deixou de aparecer na lista dos orientadores.'),
     p.pagamento_pendente&&el('div',{class:'notice',role:'status'},el('b',{},'Pagamento pendente: '),'obrigada por aderires ao Premium. As funcionalidades Premium ficam disponíveis assim que pagares; a tua conta continua ativa entretanto. ',el('button',{class:'btn',type:'button',style:'margin-top:8px',onclick:e=>pagar(e.currentTarget)},'Pagar Premium por '+euros(dados.preco||300))),
     !p.local&&el('div',{class:'notice',role:'status'},el('b',{},'Tarefa pendente: '),'diz-nos se procuras orientação com local de estágio, só orientação, ou tanto faz. ',el('button',{class:'btn',type:'button',style:'margin-top:8px',onclick:()=>ir('perfil')},'Responder')),
     el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'O teu estado'),passos,el('div',{class:'actions',style:'margin-top:14px'},...acoes)),
+    pags,
     el('p',{class:'hint'},p.visivel?'O teu perfil está visível para orientadores registados.':'O teu perfil está escondido dos orientadores.'));
 }
 function conversas(){

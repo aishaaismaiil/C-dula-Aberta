@@ -107,13 +107,59 @@ async function checkout(s, res, b) {
   }
   return L.send(res, 200, { url: session.data.url });
 }
+// Histórico: cada pessoa só vê os pagamentos em que é júnior ou orientador/a.
+const servico = path => L.sb(path, { token: process.env.SUPABASE_SERVICE_ROLE_KEY });
+async function historico(s, res, papel) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !L.UUID.test(String(s.uid || ''))) return L.send(res, 503, { erro: 'Histórico indisponível.' });
+  let filtro = 'junior_user_id=eq.' + s.uid;
+  if (papel === 'orientador') {
+    const o = await rpc(s, 'meu_orientador_id');
+    if (!o.ok) return L.send(res, 502, { erro: 'Não foi possível carregar o histórico.' });
+    if (!L.UUID.test(String(o.data || ''))) return L.send(res, 200, { pagamentos: [] });
+    filtro = 'orientador_id=eq.' + o.data;
+  }
+  const r = await servico('/rest/v1/orientacao_pagamentos?select=id,pedido_id,orientador_id,criado_em,tipo,preco_bruto,comissao_plataforma,valor_reembolsado,estado' +
+    '&estado=in.(pago,reembolsado)&order=criado_em.desc&limit=100&' + filtro);
+  if (!r.ok || !Array.isArray(r.data)) return L.send(res, 502, { erro: 'Não foi possível carregar o histórico.' });
+  // Os nomes são lidos com as permissões normais: o júnior vê o nome público, o/a orientador/a vê os seus pedidos.
+  const nomes = {};
+  if (r.data.length) {
+    const chaveId = papel === 'orientador' ? 'pedido_id' : 'orientador_id';
+    const ids = [...new Set(r.data.map(p => p[chaveId]).filter(x => L.UUID.test(String(x))))];
+    const n = papel === 'orientador'
+      ? await L.sb('/rest/v1/pedidos?select=id,nome:nome_junior&id=in.(' + ids.join(',') + ')', { token: s.token })
+      : await L.sb('/rest/v1/orientadores?select=id,nome&id=in.(' + ids.join(',') + ')');
+    if (n.ok && Array.isArray(n.data)) n.data.forEach(x => { nomes[x.id] = x.nome; });
+  }
+  return L.send(res, 200, { pagamentos: r.data.map(p => {
+    const linha = { id: p.id, data: p.criado_em, tipo: p.tipo, valor: Number(p.preco_bruto), reembolsado: Number(p.valor_reembolsado || 0), estado: p.estado };
+    if (papel === 'orientador') { linha.com = nomes[p.pedido_id] || 'Júnior'; linha.comissao = Number(p.comissao_plataforma); }
+    else linha.com = nomes[p.orientador_id] || 'Orientador/a';
+    return linha;
+  }) });
+}
+// Recibo da Stripe: só para o/a júnior que fez o pagamento.
+async function recibo(s, res, id) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !L.UUID.test(id) || !L.UUID.test(String(s.uid || ''))) return L.send(res, 400, { erro: 'Pagamento inválido.' });
+  const r = await servico('/rest/v1/orientacao_pagamentos?select=stripe_account_id,stripe_payment_intent&estado=in.(pago,reembolsado)&id=eq.' + id + '&junior_user_id=eq.' + s.uid);
+  const p = r.ok && Array.isArray(r.data) && r.data[0];
+  if (!p || !p.stripe_payment_intent) return L.send(res, 404, { erro: 'Recibo não encontrado.' });
+  const pi = await stripe('payment_intents/' + encodeURIComponent(p.stripe_payment_intent) + '?expand%5B%5D=latest_charge', 'GET', null, p.stripe_account_id);
+  const url = pi.ok && pi.data.latest_charge && pi.data.latest_charge.receipt_url;
+  if (!url) return L.send(res, 502, { erro: 'Não foi possível obter o recibo. Tenta mais tarde.' });
+  return L.send(res, 200, { url });
+}
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['GET','POST'])) return;
   try {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
     if (req.method === 'GET') {
-      const pedidoId = new URL(req.url, 'http://x').searchParams.get('pedido_id');
+      const q0 = new URL(req.url, 'http://x').searchParams;
+      const papel = q0.get('historico');
+      if (papel === 'junior' || papel === 'orientador') return historico(s, res, papel);
+      if (q0.get('recibo')) return recibo(s, res, q0.get('recibo'));
+      const pedidoId = q0.get('pedido_id');
       if (pedidoId) {
         if (!L.UUID.test(pedidoId)) return L.send(res, 400, { erro: 'Pedido inválido.' });
         const q = await rpc(s, 'cotacao_pagamento_orientacao', { p_pedido: pedidoId });

@@ -390,7 +390,7 @@ function painelAtualizacao(){
   const refresh=()=>{paidFields.hidden=!paid.checked;[ind,grp].forEach(x=>{x.p.required=paid.checked&&x===ind;x.u.required=paid.checked&&x===ind;if(!paid.checked){x.ep.hidden=true;x.eu.hidden=true;x.p.removeAttribute('aria-invalid');x.u.removeAttribute('aria-invalid')}})};
   free.addEventListener('change',refresh);paid.addEventListener('change',refresh);
   const profileOk=el('input',{type:'checkbox'}),termsOk=el('input',{type:'checkbox'});
-  const priceInfo=el('p',{class:'hint'},'Na modalidade remunerada, a comissão de 10% e as taxas Stripe só serão aplicadas quando os pagamentos através da plataforma estiverem operacionais. Não existe cobrança nem pagamento ativo nesta fase.');
+  const priceInfo=el('p',{class:'hint'},'Na modalidade remunerada há uma comissão de 10% e as taxas da Stripe em cada pagamento. Para receberes pela plataforma, configura a conta em Pagamentos de orientação e aceita as condições.');
   const terms=el('p',{class:'hint'},'A orientação é um serviço opcional e separado da remuneração do Ano Profissional Júnior. A Rumo Júnior facilita a ligação entre as partes; o processo formal do APJ continua a ser da responsabilidade da OPP.');
   const warn=el('p',{class:'hint',role:'alert',hidden:true});
   const status=el('p',{class:'hint',role:'status',hidden:true,style:'margin-top:12px'});

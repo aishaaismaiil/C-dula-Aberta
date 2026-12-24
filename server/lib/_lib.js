@@ -112,4 +112,7 @@ function passwordOk(p) {
 const PASS_MSG = 'A palavra-passe precisa de pelo menos 10 caracteres, com letras e números.';
 const ERRO = 'Não foi possível concluir agora. Tenta de novo daqui a pouco.';
 
-module.exports = { SB_URL, SB_KEY, jwtPayload, send, cookies, setSession, clearSession, guard, body, sb, session, ip, hash, allow, passwordOk, PASS_MSG, ERRO, UUID, EMAIL };
+// Testes Stripe só podem correr contra uma base de dados que não seja a de produção.
+const baseIsolada = () => !SB_URL.includes('zdochnihovnbfivylutv');
+
+module.exports = { baseIsolada, SB_URL, SB_KEY, jwtPayload, send, cookies, setSession, clearSession, guard, body, sb, session, ip, hash, allow, passwordOk, PASS_MSG, ERRO, UUID, EMAIL };

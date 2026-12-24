@@ -81,7 +81,7 @@ section.list{padding:0 0 8px}
 .cta2 a{color:var(--cta)}
 /* Formulários */
 label{display:block;font-weight:600;margin:0 0 6px}
-input[type=text],input[type=email],textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--mb);border-radius:10px;background:#fff;color:var(--ink);margin-bottom:14px}
+input[type=text],input[type=email],input[type=number],textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--mb);border-radius:10px;background:#fff;color:var(--ink);margin-bottom:14px}
 .check{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px;font-size:15px;font-weight:500}.check input{width:24px;height:24px;flex:none;accent-color:var(--cta)}
 .notice{padding:14px 16px;border-radius:10px;background:var(--bg2);color:#5B2A06;margin:0}
 .hint{color:var(--ink2);font-size:15px}

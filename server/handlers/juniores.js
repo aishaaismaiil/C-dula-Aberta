@@ -1,12 +1,18 @@
 'use strict';
-const L = require('./_lib');
+const L = require('../lib/_lib');
 module.exports = async (req, res) => {
   // /api/cv é reencaminhado para aqui (o plano gratuito da Vercel limita o número de funções).
-  if (req.query && req.query.cv === '1') return require('../server/cv')(req, res);
+  if (req.query && req.query.cv === '1') return require('../cv')(req, res);
   if (!L.guard(req, res, ['GET', 'POST'])) return;
   try {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
+    const m = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+    const perfil = m.ok && Array.isArray(m.data) ? m.data[0] : null;
+    if (!perfil) return L.send(res, 403, { erro: 'Perfil de orientador não encontrado.' });
+    if (perfil.atualizacao_orientador_concluida !== true) {
+      return L.send(res, 428, { erro: 'Conclui a atualização obrigatória do teu perfil para acederes a esta funcionalidade.', atualizacao_pendente: true });
+    }
     if (req.method === 'GET') {
       const r = await L.sb('/rest/v1/rpc/juniores_para_orientador', { method: 'POST', token: s.token, json: {} });
       if (!r.ok || !Array.isArray(r.data)) return L.send(res, 500, { erro: L.ERRO });

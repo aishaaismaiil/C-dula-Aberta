@@ -1,11 +1,17 @@
 'use strict';
-const L = require('./_lib');
-const { avisarJunior } = require('./_aviso');
+const L = require('../lib/_lib');
+const { avisarJunior } = require('../lib/_aviso');
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['GET', 'POST'])) return;
   try {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
+    const m = await L.sb('/rest/v1/rpc/meu_perfil', { method: 'POST', token: s.token, json: {} });
+    const perfil = m.ok && Array.isArray(m.data) ? m.data[0] : null;
+    if (!perfil) return L.send(res, 403, { erro: 'Perfil de orientador não encontrado.' });
+    if (perfil.atualizacao_orientador_concluida !== true) {
+      return L.send(res, 428, { erro: 'Conclui a atualização obrigatória do teu perfil para acederes a esta funcionalidade.', atualizacao_pendente: true });
+    }
     if (req.method === 'GET') {
       const id = new URL(req.url, 'http://x').searchParams.get('id');
       if (id) {
@@ -14,7 +20,7 @@ module.exports = async (req, res) => {
         if (!c.ok || !c.data) return L.send(res, 404, { erro: 'Conversa não encontrada.' });
         return L.send(res, 200, { conversa: c.data });
       }
-      const r = await L.sb('/rest/v1/pedidos?select=id,nome_junior,email_junior,mensagem,estado,criado_em,contacto_pedido,email_partilhado&estado=neq.removido&order=criado_em.desc&limit=100', { token: s.token });
+      const r = await L.sb('/rest/v1/pedidos?select=id,nome_junior,email_junior,mensagem,estado,criado_em,contacto_pedido,email_partilhado,regime_comercial&estado=neq.removido&order=criado_em.desc&limit=100', { token: s.token });
       if (!r.ok) return L.send(res, 500, { erro: L.ERRO });
       // O e-mail do/a júnior só é enviado para o navegador depois de o pedido ser aceite.
       return L.send(res, 200, { pedidos: r.data.map(x => (x.estado === 'aceite' ? x : { ...x, email_junior: null })) });

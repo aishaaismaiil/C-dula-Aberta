@@ -1,12 +1,50 @@
 'use strict';
-const L = require('./_lib');
+const L = require('../lib/_lib');
 const BOOL = ['sem_numero_fixo', 'mostrar_email', 'avisos_email'];
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['POST'])) return;
   try {
     const s = await L.session(req, res);
     if (!s) return L.send(res, 401, { erro: 'Sessão terminada.' });
-    const b = L.body(req), upd = {};
+    const b = L.body(req);
+    if (b.acao === 'aceitar_atualizacao') {
+      // A RPC usa auth.uid() a partir do JWT; não precisa de service_role nem aceita UID do browser.
+      const preco = b.preco == null || b.preco === '' ? null : Number(b.preco);
+      const precoGrupo = b.preco_grupo == null || b.preco_grupo === '' ? null : Number(b.preco_grupo);
+      const r = await L.sb('/rest/v1/rpc/aceitar_atualizacao_orientador_v3', {
+        method: 'POST', token: s.token, json: {
+          p_modalidade: b.modalidade,
+          p_preco: preco,
+          p_unidade: b.unidade || null,
+          p_preco_grupo: precoGrupo,
+          p_unidade_grupo: b.unidade_grupo || null,
+          p_condicoes: b.condicoes || null,
+          p_atendimento: b.atendimento || null,
+          p_local_estagio: null,
+          p_perfil_confirmado: b.perfil_confirmado === true,
+          p_aceitar_termos: b.aceitar_termos === true
+        }
+      });
+      if (!r.ok || r.data !== true) {
+        const msg = String((r.data && r.data.message) || '');
+        const erro = msg.includes('consentimento') ? 'Tens de confirmar o perfil e aceitar expressamente os termos.' :
+          msg.includes('preco') || msg.includes('unidade') ? 'Confirma os valores e as unidades de cobrança.' :
+          msg.includes('perfil') ? 'Não foi encontrado um perfil de orientador ativo.' :
+          'Não foi possível registar a aceitação. Confirma os campos e tenta novamente.';
+        return L.send(res, 400, { erro });
+      }
+      return L.send(res, 200, { ok: true, perfil: {
+        orientacao_modalidade: b.modalidade,
+        orientacao_preco: preco,
+        orientacao_unidade: b.unidade || null,
+        orientacao_preco_grupo: precoGrupo,
+        orientacao_unidade_grupo: b.unidade_grupo || null,
+        orientacao_condicoes: b.condicoes || null,
+        ...(b.atendimento ? { modalidade_atendimento: b.atendimento } : {}),
+        atualizacao_orientador_concluida: true
+      }});
+    }
+    const upd = {};
     if ('aberto' in b) { if (b.aberto !== null && typeof b.aberto !== 'boolean') return L.send(res, 400, { erro: 'Dados inválidos.' }); upd.aberto = b.aberto; }
     if ('vagas' in b) { if (b.vagas !== null && !(Number.isInteger(b.vagas) && b.vagas >= 0 && b.vagas <= 20)) return L.send(res, 400, { erro: 'O número de vagas tem de estar entre 0 e 20.' }); upd.vagas = b.vagas; }
     if (b.sem_numero_fixo === true) return L.send(res, 400, { erro: 'Indica um número de vagas (1 ou mais).' });

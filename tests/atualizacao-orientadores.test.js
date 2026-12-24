@@ -1,0 +1,208 @@
+'use strict';
+// Testes locais da atualização obrigatória de orientadores, das rotas e do webhook.
+// Não usam rede, Supabase nem Stripe reais: o fetch é simulado. Executar: node tests/atualizacao-orientadores.test.js
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { EventEmitter } = require('events');
+
+const raiz = path.join(__dirname, '..');
+const calls = [];
+let handler = () => ({ ok: true, status: 200, body: 'null' });
+global.fetch = async (url, o) => { calls.push({ url, o }); const r = handler(url, o); return { ok: r.ok, status: r.status, text: async () => r.body }; };
+const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
+const falha = (status, body = '{}') => ({ ok: false, status, body });
+const jwt = (exp, sub = 'u1') => 'x.' + Buffer.from(JSON.stringify({ sub, exp })).toString('base64url') + '.y';
+const C = { cookie: 'rj_at=' + encodeURIComponent(jwt(9e9)) };
+
+function mk(method, body, headers = {}) {
+  const req = { method, body, url: '/', headers: { host: 'site.pt', 'x-rj': '1', 'content-type': 'application/json', ...headers } };
+  const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b ? JSON.parse(b) : null; },
+    // ajudantes que a Vercel acrescenta ao objeto de resposta (usados pelos routers)
+    status(c) { this.statusCode = c; return this; }, json(o) { this.statusCode = this.statusCode || 200; this.body = o; return this; } };
+  return [req, res];
+}
+const run = async (mod, ...a) => { const [q, s] = mk(...a); await require('../server/handlers/' + mod)(q, s); return s; };
+const runRouter = async (router, action, ...a) => { const [q, s] = mk(...a); q.query = { action }; await require('../api/' + router)(q, s); return s; };
+const BASE = { acao: 'aceitar_atualizacao', modalidade: 'gratuita', perfil_confirmado: true, aceitar_termos: true };
+const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao_orientador'));
+
+(async () => {
+  // ---------- 1. Configuração: vercel.json, routers e limite de funções ----------
+  const vercel = JSON.parse(fs.readFileSync(path.join(raiz, 'vercel.json'), 'utf8'));
+  const funcoes = fs.readdirSync(path.join(raiz, 'api')).filter((f) => f.endsWith('.js'));
+  assert(funcoes.length <= 12, 'limite de 12 funções do plano Hobby da Vercel (' + funcoes.length + ')');
+  assert.deepEqual(funcoes.sort(), ['admin.js', 'checkout.js', 'conta.js', 'cv.js', 'junior.js', 'vagas.js'], 'seis funções serverless');
+  assert(!funcoes.some((f) => f.startsWith('_')), 'nenhum ficheiro auxiliar fica em api/ (contaria como função)');
+  funcoes.forEach((f) => assert.equal(typeof require('../api/' + f), 'function', 'api/' + f + ' exporta uma função'));
+
+  for (const r of vercel.rewrites) {
+    const m = r.destination.match(/^\/api\/([a-z-]+)\?action=([a-z0-9-]+)$/);
+    assert(m, 'destino bem formado: ' + r.destination);
+    assert(funcoes.includes(m[1] + '.js'), 'rewrite aponta para função existente: ' + r.destination);
+    const src = fs.readFileSync(path.join(raiz, 'api', m[1] + '.js'), 'utf8');
+    assert(new RegExp("['\"]?" + m[2] + "['\"]?\\s*:\\s*require").test(src), 'ação existe no router: ' + r.destination);
+    const handlerFile = m[2] === 'pagamentos' ? 'pagamentos-orientacao.js' : m[2] + '.js';
+    assert(fs.existsSync(path.join(raiz, 'server/handlers', handlerFile)), 'handler existe: ' + m[2]);
+  }
+  const cron = vercel.crons.map((c) => c.path);
+  assert(cron.includes('/api/junior?cron=1'), 'cron diário mantém-se');
+  const hdr = vercel.headers[0].headers.map((h) => h.key);
+  ['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options'].forEach((k) => assert(hdr.includes(k), 'cabeçalho de segurança ' + k));
+  // Todas as chamadas /api/<x> do front-end têm rota (rewrite ou função).
+  const rotas = new Set(vercel.rewrites.map((r) => r.source.replace('/api/', '')).concat(funcoes.map((f) => f.replace('.js', ''))));
+  for (const f of fs.readdirSync(path.join(raiz, 'site')).filter((x) => x.endsWith('.js'))) {
+    const t = fs.readFileSync(path.join(raiz, 'site', f), 'utf8');
+    for (const m of t.matchAll(/['"`]\/api\/([a-z-]+)['"`]/g)) assert(rotas.has(m[1]), f + ' chama /api/' + m[1] + ' sem rota');
+  }
+
+  // routers: ação desconhecida ou em falta → 404 sem erro técnico
+  for (const r of ['conta', 'vagas']) {
+    let s = await runRouter(r, 'nao-existe', 'GET'); assert.equal(s.statusCode, 404, r + ': ação desconhecida');
+    assert(!/Error|stack|undefined/.test(JSON.stringify(s.body)), r + ': sem erro técnico');
+    const [q, res] = mk('GET'); await require('../api/' + r)(q, res); assert.equal(res.statusCode, 404, r + ': sem ação');
+  }
+
+  // ---------- 2. Aceitação obrigatória: autenticação pela sessão e auth.uid() ----------
+  calls.length = 0; handler = (u) => u.includes('aceitar_atualizacao_orientador_v3') ? ok(true) : ok(null);
+  let s = await run('perfil', 'POST', BASE);
+  assert.equal(s.statusCode, 401, 'sem cookie de sessão');
+  assert.equal(rpcAceitar().length, 0, 'sem sessão não chega à RPC');
+  s = await run('perfil', 'POST', BASE, { cookie: 'rj_at=' + encodeURIComponent(jwt(1)) });
+  assert.equal(s.statusCode, 401, 'token expirado');
+  assert.equal(rpcAceitar().length, 0, 'token expirado não chega à RPC');
+
+  calls.length = 0;
+  s = await run('perfil', 'POST', { ...BASE, p_user_id: 'outro-uid' }, C);
+  assert.equal(s.statusCode, 200);
+  const chamada = rpcAceitar()[0];
+  assert(chamada.url.includes('aceitar_atualizacao_orientador_v3'), 'usa RPC v3 autenticada');
+  assert.equal(chamada.o.headers.Authorization, 'Bearer ' + jwt(9e9), 'RPC usa o JWT da sessão do orientador');
+  assert(!('p_user_id' in JSON.parse(chamada.o.body)), 'o browser não escolhe o UID: a base usa auth.uid()');
+  assert.equal(s.body.perfil.atualizacao_orientador_concluida, true);
+  assert.equal(s.body.perfil.orientacao_modalidade, 'gratuita');
+  assert.equal(calls.some((c) => c.url.includes('/auth/v1/user')), false, 'não precisa de chamada separada ao Auth');
+  assert.equal(calls.some((c) => c.url.includes('meu_perfil')), false, 'não faz segunda leitura depois de guardar');
+
+  // ---------- 3. Aceitação: recusas da RPC são traduzidas em mensagens humanas ----------
+  const recusa = (msg) => (u) => u.includes('aceitar_atualizacao_orientador_v3') ? falha(400, JSON.stringify({ message: msg })) : ok(null);
+  const casos = [
+    ['consentimento', /aceitar expressamente/], ['preco', /valores/], ['unidade', /valores/], ['perfil', /perfil de orientador/]
+  ];
+  for (const [codigo, re] of casos) {
+    handler = recusa(codigo);
+    s = await run('perfil', 'POST', BASE, C);
+    assert.equal(s.statusCode, 400, 'recusa ' + codigo);
+    assert(re.test(s.body.erro), 'mensagem humana para ' + codigo + ': ' + s.body.erro);
+    assert(!/exception|plpgsql|PGRST|42|stack/i.test(s.body.erro), 'sem erro técnico em ' + codigo);
+  }
+  handler = (u) => u.includes('aceitar_atualizacao_orientador_v3') ? falha(500, '') : ok(null);
+  s = await run('perfil', 'POST', BASE, C); assert.equal(s.statusCode, 400, 'falha da RPC é tratada');
+  handler = (u) => u.includes('aceitar_atualizacao_orientador_v3') ? { ok: true, status: 200, body: 'false' } : ok(null);
+  s = await run('perfil', 'POST', BASE, C); assert.equal(s.statusCode, 400, 'false não conta como aceitação');
+
+  // ---------- 4. Permissões: bloqueio até concluir a atualização ----------
+  const pendente = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: false }]) : ok([]);
+  for (const [mod, metodo, corpo] of [
+    ['pedidos', 'GET'], ['pedidos', 'POST', { id: '11111111-1111-1111-1111-111111111111', aceitar: true }],
+    ['juniores', 'GET'], ['juniores', 'POST', { id: '11111111-1111-1111-1111-111111111111' }]
+  ]) {
+    calls.length = 0; handler = pendente;
+    s = await run(mod, metodo, corpo || null, C);
+    assert.equal(s.statusCode, 428, mod + ' ' + metodo + ' bloqueado com atualização pendente');
+    assert.equal(s.body.atualizacao_pendente, true);
+    assert(!calls.some((c) => /chat_orientador_aceitar|email_do_junior|juniores_para_orientador|\/pedidos\?/.test(c.url)), mod + ' ' + metodo + ' não lê nem escreve dados enquanto pendente');
+  }
+  // flag ausente, null ou texto também bloqueia (só true desbloqueia)
+  for (const valor of [undefined, null, 'true', 1]) {
+    handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: valor }]) : ok([]);
+    s = await run('pedidos', 'GET', null, C); assert.equal(s.statusCode, 428, 'flag=' + JSON.stringify(valor) + ' continua bloqueado');
+  }
+  // perfil inexistente (júnior ou conta sem ficha) → 403
+  handler = (u) => u.includes('meu_perfil') ? ok([]) : ok([]);
+  s = await run('pedidos', 'GET', null, C); assert.equal(s.statusCode, 403, 'sem ficha de orientador');
+  s = await run('juniores', 'GET', null, C); assert.equal(s.statusCode, 403, 'sem ficha de orientador (juniores)');
+  // sem sessão
+  s = await run('pedidos', 'GET'); assert.equal(s.statusCode, 401);
+  s = await run('juniores', 'GET'); assert.equal(s.statusCode, 401);
+  // depois de concluir, o acesso abre e o e-mail do júnior só aparece em pedidos aceites
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) :
+    u.includes('/rest/v1/pedidos') ? ok([{ id: 'a', estado: 'pendente', email_junior: 'x@y.pt' }, { id: 'b', estado: 'aceite', email_junior: 'z@y.pt' }]) : ok([]);
+  s = await run('pedidos', 'GET', null, C); assert.equal(s.statusCode, 200);
+  assert.strictEqual(s.body.pedidos[0].email_junior, null, 'e-mail escondido em pedidos não aceites');
+  assert.equal(s.body.pedidos[1].email_junior, 'z@y.pt');
+
+  // ---------- 5. Webhook Stripe: casos que faltavam ----------
+  const segredoAntigo = process.env.STRIPE_WEBHOOK_SECRET;
+  const webhook = async (evento, { segredo = 'whsec_teste', idade = 0, sigErrada = false } = {}) => {
+    const cru = typeof evento === 'string' ? evento : JSON.stringify(evento);
+    const t = Math.floor(Date.now() / 1000) - idade;
+    const sig = crypto.createHmac('sha256', sigErrada ? 'outro' : segredo).update(t + '.' + cru).digest('hex');
+    const q = new EventEmitter(); q.method = 'POST'; q.headers = { host: 'site.pt', 'stripe-signature': 't=' + t + ',v1=' + sig };
+    const r = { headers: {}, setHeader() {}, end(b) { this.body = b ? JSON.parse(b) : null; } };
+    const p = require('../api/checkout')(q, r); q.emit('data', Buffer.from(cru)); q.emit('end'); await p; return r;
+  };
+  const pago = (extra = {}, tipo = 'checkout.session.completed', live = true) => ({ type: tipo, livemode: live, data: { object: { id: 'cs_1', payment_status: 'paid', client_reference_id: '11111111-1111-1111-1111-111111111111', customer: 'cus_1', ...extra } } });
+  const ativacoes = () => calls.filter((c) => c.url.includes('ativar_plano'));
+  handler = (u) => u.includes('ativar_plano') ? ok(true) : ok(null);
+
+  delete process.env.STRIPE_WEBHOOK_SECRET;
+  calls.length = 0; let r = await webhook(pago()); assert.equal(r.statusCode, 503, 'sem STRIPE_WEBHOOK_SECRET o webhook recusa'); assert.equal(ativacoes().length, 0);
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_teste';
+  calls.length = 0; r = await webhook(pago(), { sigErrada: true }); assert.equal(r.statusCode, 400, 'HMAC errado'); assert.equal(ativacoes().length, 0);
+  r = await webhook(pago(), { idade: 3600 }); assert.equal(r.statusCode, 400, 'assinatura antiga (replay) recusada'); assert.equal(ativacoes().length, 0);
+  r = await webhook('não é json'); assert.equal(r.statusCode, 400, 'corpo inválido com assinatura correta'); assert.equal(ativacoes().length, 0);
+  r = await webhook(pago({ payment_status: 'unpaid' })); assert.equal(r.statusCode, 200); assert.equal(ativacoes().length, 0, 'não pago não ativa');
+  r = await webhook(pago({ client_reference_id: 'não-é-uuid' })); assert.equal(r.statusCode, 200); assert.equal(ativacoes().length, 0, 'referência inválida não ativa');
+  r = await webhook(pago({}, 'invoice.paid')); assert.equal(r.statusCode, 200); assert.equal(ativacoes().length, 0, 'outros eventos são ignorados');
+  r = await webhook(pago({ metadata: { plano: 'plus' } }), {}); assert.equal(r.statusCode, 200);
+  assert.equal(JSON.parse(ativacoes()[0].o.body).p_plano, 'plus', 'plano plus lido dos metadados');
+  calls.length = 0; r = await webhook(pago({ metadata: { plano: 'qualquer' } }, 'checkout.session.async_payment_succeeded'));
+  assert.equal(JSON.parse(ativacoes()[0].o.body).p_plano, 'premium', 'plano desconhecido cai no premium (nunca em plus)');
+  calls.length = 0; handler = (u) => u.includes('ativar_plano') ? falha(500, '') : ok(null);
+  r = await webhook(pago()); assert.equal(r.statusCode, 500, 'falha na ativação responde 500 para o Stripe repetir');
+  assert(!/PGRST|rpc/.test(JSON.stringify(r.body)), 'sem erro técnico');
+  // pagamentos de teste só passam com STRIPE_ACEITAR_TESTE=1
+  handler = (u) => u.includes('ativar_plano') ? ok(true) : ok(null);
+  calls.length = 0; process.env.STRIPE_ACEITAR_TESTE = '1';
+  r = await webhook(pago({}, 'checkout.session.completed', false)); assert.equal(ativacoes().length, 1, 'com STRIPE_ACEITAR_TESTE=1 aceita pagamentos de teste');
+  delete process.env.STRIPE_ACEITAR_TESTE;
+  calls.length = 0; r = await webhook(pago({}, 'checkout.session.completed', false)); assert.equal(ativacoes().length, 0, 'por defeito ignora pagamentos de teste');
+  // o webhook responde pelas duas rotas antigas
+  const [q2, r2] = mk('POST', {}, { 'stripe-signature': 't=1,v1=abc' });
+  await require('../api/junior')(q2, r2); assert.equal(r2.statusCode, 400, 'api/junior também trata o webhook');
+  if (segredoAntigo === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = segredoAntigo;
+
+  // ---------- 6. Higiene: nenhum segredo no código nem no que o browser carrega ----------
+  const sensiveis = /(sk|rk)_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|service_role.{0,80}eyJ|BEGIN (RSA |EC )?PRIVATE KEY/;
+  const percorrer = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? (['node_modules', '.git'].includes(d.name) ? [] : percorrer(path.join(dir, d.name))) : [path.join(dir, d.name)]);
+  for (const f of percorrer(raiz).filter((x) => ['.js','.html','.json','.md','.sql','.yml'].some((ext) => x.endsWith(ext)) && !x.endsWith('atualizacao-orientadores.test.js'))) {
+    assert(!sensiveis.test(fs.readFileSync(f, 'utf8')), 'possível segredo em ' + path.relative(raiz, f));
+  }
+  for (const f of percorrer(path.join(raiz, 'site')).filter((x) => ['.js','.html'].some((ext) => x.endsWith(ext)))) {
+    assert(!/SERVICE_ROLE|service_role/.test(fs.readFileSync(f, 'utf8')), 'a chave de serviço não pode aparecer em site/: ' + path.relative(raiz, f));
+  }
+
+  // ---------- 7. Migrações: histórico, classificação e RPC autenticada ----------
+  const mig = fs.readFileSync(path.join(raiz, 'supabase/migrations/0026_atualizacao_orientadores.sql'), 'utf8');
+  const mig27 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0027_precos_individual_grupo.sql'), 'utf8');
+  const mig28 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0028_aceitacao_autenticada.sql'), 'utf8');
+  const mig32 = fs.readFileSync(path.join(raiz, 'supabase/migrations/0032_corrigir_restauro_moderacao.sql'), 'utf8');
+  assert(/id uuid primary key default gen_random_uuid\(\)/.test(mig), 'cada aceitação tem ID próprio');
+  assert(!/orientador_id uuid primary key/.test(mig), 'histórico não é sobrescrito por orientador');
+  assert(/regime_comercial = 'anterior_atualizacao'/.test(mig), 'conversas antigas preservam o regime anterior');
+  assert(/set default 'novo_regime'/.test(mig), 'conversas novas usam o regime novo');
+  assert(/aceite_termos boolean not null check \(aceite_termos = true\)/.test(mig), 'não existe registo sem aceitação expressa');
+  assert(/preco_grupo/.test(mig27) && /orientacao_preco_grupo/.test(mig27), 'preço de grupo separado');
+  assert(/auth\.uid\(\)/.test(mig28), 'UID obtido da sessão autenticada');
+  assert(/grant execute on function public\.aceitar_atualizacao_orientador_v3\([\s\S]*?\) to authenticated/.test(mig28), 'RPC disponível só a authenticated');
+  assert(/revoke all on function public\.aceitar_atualizacao_orientador_v3\([\s\S]*?\) from public, anon/.test(mig28), 'RPC revogada para público e anon');
+  assert(/set search_path = ''/.test(mig28), 'SECURITY DEFINER com search_path vazio');
+  assert(!/p_user_id/.test(mig28), 'a RPC não aceita UID enviado pelo cliente');
+  assert(/estado in \('aberta','ocultada'\)/.test(mig32), 'a decisão de moderação também localiza denúncias ocultadas para permitir restauro');
+  assert(/p_acao = 'restaurar'[\s\S]*?moderacao_oculta = false/.test(mig32), 'restauro volta a mostrar a mensagem');
+  assert(!/drop (table|column)|delete from|truncate/i.test(mig + mig27 + mig28 + mig32), 'migrações não apagam dados');
+
+  console.log('todos os testes de atualização/rotas/webhook passaram');
+})().catch((e) => { console.error('FALHOU:', e.stack.split('\n').slice(0, 4).join(' | ')); process.exit(1); });

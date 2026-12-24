@@ -1,5 +1,5 @@
 'use strict';
-const L = require('./_lib');
+const L = require('../lib/_lib');
 const MSG = 'Enviámos-te uma mensagem para confirmares o e-mail. Vê também o spam.';
 module.exports = async (req, res) => {
   if (!L.guard(req, res, ['POST'])) return;

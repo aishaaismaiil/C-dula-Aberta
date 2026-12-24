@@ -1,6 +1,6 @@
 'use strict';
 // Conversas ao vivo do/a júnior (sem conta): abrir, ver e enviar mensagens com uma ligação privada (token).
-const L = require('./_lib');
+const L = require('../lib/_lib');
 const TEXTOS = {
   nome: 'Escreve o teu nome.', email: 'Confirma o e-mail ou deixa-o em branco.', texto: 'Escreve uma mensagem (até 500 letras).',
   indisponivel: 'Este/a orientador/a já não está disponível.', ja_encontrou: 'Já indicaste que encontraste orientador/a. Para contactar outro/a, volta a “À procura” na tua área.', fechado: 'Esta conversa foi fechada.', nao_existe: 'Conversa não encontrada.'

@@ -164,7 +164,7 @@ function menuPerfil(btn){
   const lk=(t,h)=>el('a',{role:'menuitem',class:'mitem',href:h},t);
   const m=el('div',{id:'rj-menu',class:'menu',role:'menu','aria-label':'O meu perfil'},
     el('div',{class:'mhead'},el('b',{},perfil.nome),el('span',{},perfil.email||'')),
-    it('Editar perfil',abrirEditar),it('Ver o meu perfil público',abrirPerfil),it('Definições',abrirDefinicoes),
+    it('Editar perfil',abrirEditar),it('Ver o meu perfil público',abrirPerfil),lk('Pagamentos de orientação','pagamentos-orientacao.html'),it('Definições',abrirDefinicoes),
     el('hr'),lk('Privacidade','privacidade.html'),lk('Termos de utilização','termos.html'),
     el('hr'),it('Sair',sair,'sair'));
   const rc=btn.getBoundingClientRect();m.style.top=(rc.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-rc.right)+'px';
@@ -354,8 +354,10 @@ async function carregar(){
   perfil=r.d.perfil;if(perfil){const b=$('#perfilbtn');b.textContent=perfil.nome.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');icones(true)}
   if(!perfil&&r.d.junior){location.replace('junior.html');return}
   if(!perfil)return fichaForm();
-  const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
-  pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
+  if(perfil.atualizacao_orientador_concluida === true){
+    const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);
+    pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];
+  } else { pedidos=[];juniores=[]; }
   const ir=new URLSearchParams(location.search).get('ir');
   vista();
   if(ir==='pedidos')abrirMensagens();
@@ -365,7 +367,65 @@ async function carregar(){
   if(ir==='definicoes')abrirDefinicoes();
   if(ir)history.replaceState(null,'',location.pathname);
 }
+
+function painelAtualizacao(){
+  const box=el('div',{class:'panel',style:'max-width:680px;margin:0 auto'});
+  const descricao=el('p',{class:'hint'},'Só precisamos de confirmar a modalidade e os preços. Os dados que já estão no teu perfil serão mantidos.');
+  const free=el('input',{type:'radio',name:'rj-modalidade',value:'gratuita',checked:perfil.orientacao_modalidade==='gratuita'});
+  const paid=el('input',{type:'radio',name:'rj-modalidade',value:'remunerada',checked:perfil.orientacao_modalidade==='remunerada'});
+  const unidades=[['sessao','Por sessão'],['hora','Por hora'],['dia','Por dia'],['semana','Por semana'],['mes','Por mês'],['pacote','Por pacote']];
+  function precoField(tipo,titulo,valor,un,opcional){
+    const p=el('input',{type:'number',min:'1',max:'50000',step:'0.01',inputmode:'decimal',required:!opcional,placeholder:'Ex.: 45',value:valor!=null?String(valor):''});
+    const u=el('select',{required:!opcional},el('option',{value:''},'Seleciona a unidade'),...unidades.map(([v,t])=>el('option',{value:v,selected:un===v},t)));
+    const ep=el('p',{class:'hint',role:'alert',hidden:true,style:'color:#b42318;margin:4px 0 10px'});
+    const eu=el('p',{class:'hint',role:'alert',hidden:true,style:'color:#b42318;margin:4px 0 10px'});
+    p.addEventListener('input',()=>{ep.hidden=true;p.removeAttribute('aria-invalid')});
+    u.addEventListener('change',()=>{eu.hidden=true;u.removeAttribute('aria-invalid')});
+    return {p,u,ep,eu,nodes:[el('h4',{style:'margin:12px 0 6px'},titulo),el('label',{},'Valor cobrado (€) — '+(opcional?'opcional':'obrigatório')),p,ep,el('label',{},'Unidade de cobrança — '+(opcional?'opcional':'obrigatória')),u,eu]};
+  }
+  const ind=precoField('individual','Sessão individual',perfil.orientacao_preco,perfil.orientacao_unidade);
+  const grp=precoField('grupo','Sessão de grupo (só se fizeres)',perfil.orientacao_preco_grupo,perfil.orientacao_unidade_grupo,true);
+  const paidFields=el('div',{hidden:!paid.checked},...ind.nodes,...grp.nodes);
+  const modality=()=>paid.checked?'remunerada':free.checked?'gratuita':null;
+  const refresh=()=>{paidFields.hidden=!paid.checked;[ind,grp].forEach(x=>{x.p.required=paid.checked&&x===ind;x.u.required=paid.checked&&x===ind;if(!paid.checked){x.ep.hidden=true;x.eu.hidden=true;x.p.removeAttribute('aria-invalid');x.u.removeAttribute('aria-invalid')}})};
+  free.addEventListener('change',refresh);paid.addEventListener('change',refresh);
+  const profileOk=el('input',{type:'checkbox'}),termsOk=el('input',{type:'checkbox'});
+  const priceInfo=el('p',{class:'hint'},'Na modalidade remunerada, a comissão de 10% e as taxas Stripe só serão aplicadas quando os pagamentos através da plataforma estiverem operacionais. Não existe cobrança nem pagamento ativo nesta fase.');
+  const terms=el('p',{class:'hint'},'A orientação é um serviço opcional e separado da remuneração do Ano Profissional Júnior. A Rumo Júnior facilita a ligação entre as partes; o processo formal do APJ continua a ser da responsabilidade da OPP.');
+  const warn=el('p',{class:'hint',role:'alert',hidden:true});
+  const status=el('p',{class:'hint',role:'status',hidden:true,style:'margin-top:12px'});
+  const btn=el('button',{class:'btn',type:'button',style:'margin-top:16px'},'Confirmar atualização e aceitar os termos');
+  btn.addEventListener('click',()=>once(btn,async()=>{
+    warn.hidden=true;status.hidden=false;status.textContent='A guardar a tua atualização…';btn.textContent='A guardar…';
+    const reset=()=>{status.hidden=true;btn.textContent='Confirmar atualização e aceitar os termos'};
+    if(!modality()){reset();warn.textContent='Escolhe se a orientação é gratuita ou remunerada.';warn.hidden=false;return}
+    if(paid.checked){
+      for(const [x,nome] of [[ind,'individual'],[grp,'grupo']]){
+        if(x===grp&&x.p.value.trim()===''&&!x.u.value&&!x.p.validity.badInput)continue;
+        const v=x.p.value.trim()===''?NaN:Number(x.p.value);
+        if(!Number.isFinite(v)||v<1||v>50000){reset();x.ep.textContent=x.p.value.trim()===''?'Indica o valor da sessão '+nome+'.':'O valor mínimo é 1 € e o máximo é 50 000 €.';x.ep.hidden=false;x.p.setAttribute('aria-invalid','true');x.p.focus();return}
+        if(!x.u.value){reset();x.eu.textContent='Seleciona a unidade de cobrança para a sessão '+nome+'.';x.eu.hidden=false;x.u.setAttribute('aria-invalid','true');x.u.focus();return}
+      }
+    }
+    if(!profileOk.checked||!termsOk.checked){reset();warn.textContent='Confirma que os dados existentes estão corretos e aceita os termos.';warn.hidden=false;return}
+    const r=await api('perfil','POST',{acao:'aceitar_atualizacao',modalidade:modality(),preco:paid.checked?Number(ind.p.value):null,unidade:paid.checked?ind.u.value:null,preco_grupo:paid.checked&&grp.p.value.trim()?Number(grp.p.value):null,unidade_grupo:paid.checked?grp.u.value||null:null,perfil_confirmado:profileOk.checked,aceitar_termos:termsOk.checked});
+    if(!r.ok){reset();warn.textContent=r.d.erro||'Não foi possível concluir a atualização.';warn.hidden=false;return}
+    try{sessionStorage.removeItem(chave)}catch(_){}
+    Object.assign(perfil,r.d.perfil||{});perfil.atualizacao_orientador_concluida=true;pedidos=[];juniores=[];
+    const continuar=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Ir para o Rumo Júnior');
+    continuar.addEventListener('click',()=>once(continuar,async()=>{status.textContent='A abrir a tua área de orientador/a…';const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];vista()}));
+    set(el('div',{class:'panel',style:'max-width:680px;margin:48px auto;text-align:center'},el('div',{style:'font-size:42px;line-height:1.2;margin-bottom:12px','aria-hidden':'true'},'✓'),el('h1',{style:'margin:0 0 10px'},'Informações atualizadas com sucesso'),el('p',{class:'hint'},'A tua atualização foi guardada. Já podes continuar para a tua área de orientador/a no Rumo Júnior.'),continuar));
+  }));
+  // Voltar atrás não apaga o que foi escrito. As caixas de consentimento ficam sempre por marcar.
+  const chave='rj-atualizacao-'+perfil.id,campos={ind:ind.p,indU:ind.u,grp:grp.p,grpU:grp.u};
+  try{const g=JSON.parse(sessionStorage.getItem(chave)||'null');if(g){for(const k in campos)if(g[k])campos[k].value=g[k];if(g.m==='gratuita')free.checked=true;if(g.m==='remunerada')paid.checked=true;refresh()}}catch(_){}
+  const rascunho=()=>{try{const g={m:modality()};for(const k in campos)g[k]=campos[k].value;sessionStorage.setItem(chave,JSON.stringify(g))}catch(_){}};
+  box.addEventListener('input',rascunho);box.addEventListener('change',rascunho);
+  box.append(el('h1',{style:'margin-top:0'},'Atualização do perfil'),descricao,el('h3',{},'Como disponibilizas orientação?'),el('label',{class:'check'},free,el('span',{},'Orientação gratuita')),el('label',{class:'check'},paid,el('span',{},'Orientação remunerada')),paidFields,priceInfo,terms,el('label',{class:'check',style:'margin-top:12px'},profileOk,el('span',{},'Confirmo que os dados que já constam no meu perfil estão corretos.')),el('label',{class:'check'},termsOk,el('span',{},'Li e aceito expressamente os termos de utilização e as condições aplicáveis.')),warn,status,btn);
+  return box;
+}
 function vista(){
+  if(perfil.atualizacao_orientador_concluida !== true){ set(el('h1',{},'Olá, '+perfil.nome.split(' ')[0]),painelAtualizacao()); return; }
   const pend=precisamAtencao();
   badges();
   const mk=(id,lab,n)=>el('button',{class:'tab',type:'button',role:'tab','aria-selected':String(tab===id),onclick:()=>{tab=id;vista()}},lab,n?el('span',{class:'num'},String(n)):null);
@@ -458,26 +518,36 @@ function perguntaVagas(){
 }
 function painelPedidos(onDone){
   const lista=pedidos.filter(p=>p.estado!=='recusado');
-  const box=el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Pedidos'));
+  const box=el('div',{class:'panel'},el('h2',{style:'margin-top:0'},'Pedidos'),
+    el('p',{class:'hint'},'Os pedidos estão separados pela data de início. Os contactos anteriores a 22/12/2026 mantêm as condições históricas; os posteriores seguem as novas condições aceites.'));
   if(!lista.length){box.append(el('p',{},'Ainda não há pedidos.'));return box}
-  lista.forEach(p=>{
-    const acao=async(estado)=>{
-      const r=await api('pedidos','POST',{id:p.id,estado});
-      if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
-      p.estado=estado;
-      if(estado==='aceite'||estado==='removido'){await perguntaVagas();pedidos=pedidos.filter(x=>x.estado!=='removido')}
-      (onDone||vista)()};
-    const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
-    const abrir=el('button',{class:'btn',type:'button'},'Abrir conversa');
-    abrir.addEventListener('click',()=>abrirConversa(p,onDone||vista));
-    const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null;
-    box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
-      el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
-      p.mensagem?el('p',{},p.mensagem):null,
-      p.estado==='pendente'?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Nova'):decide?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Decide o e-mail'):el('span',{class:'tag'},'Em conversa'),
-      el('div',{class:'actions',style:'margin-top:8px'},abrir,
-        p.estado==='pendente'?mk('Recusar','recusado','ghost'):mk('Remover','removido','ghost'))));
-  });
+  const grupos=[
+    {id:'anterior_atualizacao',titulo:'Contactos anteriores a 22/12/2026',nota:'Regime histórico — não se aplicam novas condições retroativamente.'},
+    {id:'novo_regime',titulo:'Contactos a partir de 22/12/2026',nota:'Novo regime — confirmar aceitação dos termos e condições antes de qualquer pagamento ou partilha de contacto externo.'}
+  ];
+  for(const grupo of grupos){
+    const itens=lista.filter(p=>(p.regime_comercial||'anterior_atualizacao')===grupo.id);
+    if(!itens.length)continue;
+    box.append(el('h3',{style:'margin:22px 0 4px'},grupo.titulo),el('p',{class:'hint'},grupo.nota));
+    itens.forEach(p=>{
+      const acao=async(estado)=>{
+        const r=await api('pedidos','POST',{id:p.id,estado});
+        if(!r.ok)return toast(r.d.erro||'Não foi possível guardar.');
+        p.estado=estado;
+        if(estado==='aceite'||estado==='removido'){await perguntaVagas();pedidos=pedidos.filter(x=>x.estado!=='removido')}
+        (onDone||vista)()};
+      const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
+      const abrir=el('button',{class:'btn',type:'button'},'Abrir conversa');
+      abrir.addEventListener('click',()=>abrirConversa(p,onDone||vista));
+      const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null;
+      box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
+        el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
+        p.mensagem?el('p',{},p.mensagem):null,
+        p.estado==='pendente'?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Nova'):decide?el('span',{class:'tag',style:'background:#FBEFD0;color:#4A3300'},'Decide o e-mail'):el('span',{class:'tag'},'Em conversa'),
+        el('div',{class:'actions',style:'margin-top:8px'},abrir,
+          p.estado==='pendente'?mk('Recusar','recusado','ghost'):mk('Remover','removido','ghost'))));
+    });
+  }
   return box;
 }
 function painelJuniores(){

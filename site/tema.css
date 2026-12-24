@@ -20,7 +20,7 @@ header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);border-
 nav a.btn.ghost{color:var(--ink)}
 
 /* ---- Páginas da conta (júnior, orientador, chat, entrar): mesmo desenho da página inicial ---- */
-input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],textarea,select,.full{border:1px solid var(--line);border-radius:10px;font-family:var(--fb);background:#fff}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],input[type=number],textarea,select,.full{border:1px solid var(--line);border-radius:10px;font-family:var(--fb);background:#fff}
 input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 label{font-weight:600;font-size:15px}
 .app h1{font-family:var(--fh);font-weight:600;font-size:clamp(26px,3.6vw,34px);letter-spacing:-.25px}
@@ -120,7 +120,7 @@ dialog::backdrop{background:rgba(58,36,24,.42)}
 .como,.func,.plansec,.procura,.hero{background:transparent;border:0}
 .auth-info{background:rgba(255,255,255,.4)}
 .fq,.solo,.chipz,.fg select,.btn.ghost,.iconbtn,.hmenu,.opc{background:rgba(255,255,255,.72);border-color:rgba(255,255,255,.9)}
-input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],textarea,select,.full{background:rgba(255,255,255,.88);border:1px solid rgba(120,70,40,.22)}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],input[type=number],textarea,select,.full{background:rgba(255,255,255,.88);border:1px solid rgba(120,70,40,.22)}
 .chipz[aria-pressed=true]{background:var(--cta);border-color:var(--cta);color:#fff}
 .tg,.badge,.tag{background:rgba(255,255,255,.72);color:#5A3A12}
 .tg.ok,.b-on{background:var(--ok);color:var(--okt);border:1px solid rgba(30,90,58,.22)}

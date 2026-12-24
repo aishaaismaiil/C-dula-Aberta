@@ -409,11 +409,17 @@ function painelAtualizacao(){
     if(!profileOk.checked||!termsOk.checked){reset();warn.textContent='Confirma que os dados existentes estão corretos e aceita os termos.';warn.hidden=false;return}
     const r=await api('perfil','POST',{acao:'aceitar_atualizacao',modalidade:modality(),preco:paid.checked?Number(ind.p.value):null,unidade:paid.checked?ind.u.value:null,preco_grupo:paid.checked?Number(grp.p.value):null,unidade_grupo:paid.checked?grp.u.value:null,perfil_confirmado:profileOk.checked,aceitar_termos:termsOk.checked});
     if(!r.ok){reset();warn.textContent=r.d.erro||'Não foi possível concluir a atualização.';warn.hidden=false;return}
+    try{sessionStorage.removeItem(chave)}catch(_){}
     Object.assign(perfil,r.d.perfil||{});perfil.atualizacao_orientador_concluida=true;pedidos=[];juniores=[];
     const continuar=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Ir para o Rumo Júnior');
     continuar.addEventListener('click',()=>once(continuar,async()=>{status.textContent='A abrir a tua área de orientador/a…';const [a,b]=await Promise.all([api('pedidos'),api('juniores')]);pedidos=a.ok?a.d.pedidos:[];juniores=b.ok?b.d.juniores:[];vista()}));
     set(el('div',{class:'panel',style:'max-width:680px;margin:48px auto;text-align:center'},el('div',{style:'font-size:42px;line-height:1.2;margin-bottom:12px','aria-hidden':'true'},'✓'),el('h1',{style:'margin:0 0 10px'},'Informações atualizadas com sucesso'),el('p',{class:'hint'},'A tua atualização foi guardada. Já podes continuar para a tua área de orientador/a no Rumo Júnior.'),continuar));
   }));
+  // Voltar atrás não apaga o que foi escrito. As caixas de consentimento ficam sempre por marcar.
+  const chave='rj-atualizacao-'+perfil.id,campos={ind:ind.p,indU:ind.u,grp:grp.p,grpU:grp.u};
+  try{const g=JSON.parse(sessionStorage.getItem(chave)||'null');if(g){for(const k in campos)if(g[k])campos[k].value=g[k];if(g.m==='gratuita')free.checked=true;if(g.m==='remunerada')paid.checked=true;refresh()}}catch(_){}
+  const rascunho=()=>{try{const g={m:modality()};for(const k in campos)g[k]=campos[k].value;sessionStorage.setItem(chave,JSON.stringify(g))}catch(_){}};
+  box.addEventListener('input',rascunho);box.addEventListener('change',rascunho);
   box.append(el('h1',{style:'margin-top:0'},'Atualização do perfil'),descricao,el('h3',{},'Como disponibilizas orientação?'),el('label',{class:'check'},free,el('span',{},'Orientação gratuita')),el('label',{class:'check'},paid,el('span',{},'Orientação remunerada')),paidFields,priceInfo,terms,el('label',{class:'check',style:'margin-top:12px'},profileOk,el('span',{},'Confirmo que os dados que já constam no meu perfil estão corretos.')),el('label',{class:'check'},termsOk,el('span',{},'Li e aceito expressamente os termos de utilização e as condições aplicáveis.')),warn,status,btn);
   return box;
 }

@@ -195,5 +195,5 @@ revoke all on function public.moderacao_fila() from public, anon;
 grant execute on function public.moderacao_fila() to authenticated;
 revoke all on function public.moderacao_decidir(uuid,text,text) from public, anon;
 grant execute on function public.moderacao_decidir(uuid,text,text) to authenticated;
-revoke all on function public._chat_json(uuid,text) from public, anon;
-grant execute on function public._chat_json(uuid,text) to authenticated, anon;
+-- Função interna: só é chamada por RPCs que validam o token ou a sessão. Nunca conceder a anon/authenticated.
+revoke all on function public._chat_json(uuid,text) from public, anon, authenticated;

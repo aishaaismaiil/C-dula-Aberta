@@ -1,12 +1,13 @@
 'use strict';
 const L = require('../lib/_lib');
-const SITE = process.env.SITE_URL || 'https://rumojunior.com';
+// Em Preview, o regresso da Stripe tem de voltar ao próprio Preview e não à produção.
+const SITE = process.env.SITE_URL || (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : 'https://rumojunior.com');
 const chave = () => process.env.STRIPE_SECRET_KEY || '';
 function stripeAtivo() {
   const k = chave();
   // Produção só pode usar chaves live; Preview/desenvolvimento só pode usar chaves test.
   if (process.env.VERCEL_ENV === 'production') return /^sk_live_/.test(k);
-  return /^sk_test_/.test(k) && process.env.STRIPE_ACEITAR_TESTE === '1';
+  return /^sk_test_/.test(k) && process.env.STRIPE_ACEITAR_TESTE === '1' && L.baseIsolada();
 }
 async function stripe(path, method, form, account, idem) {
   const headers = { Authorization: 'Bearer ' + chave() };
@@ -59,8 +60,8 @@ async function onboarding(s, res) {
   if (!saved.ok || saved.data !== true) return L.send(res, 502, { erro: 'A conta Stripe foi criada, mas não foi possível guardar a ligação. Contacta o suporte antes de repetir.' });
   const link = await stripe('account_links', 'POST', new URLSearchParams({
     account, type: 'account_onboarding',
-    return_url: SITE + '/orientadores.html?stripe=regresso',
-    refresh_url: SITE + '/orientadores.html?stripe=retomar'
+    return_url: SITE + '/pagamentos-orientacao.html?stripe=regresso',
+    refresh_url: SITE + '/pagamentos-orientacao.html?stripe=retomar'
   }));
   if (!link.ok || !link.data.url) return L.send(res, 502, { erro: 'A conta foi criada, mas não foi possível abrir o formulário Stripe.' });
   return L.send(res, 200, { url: link.data.url, charges_enabled: d.charges_enabled === true, payouts_enabled: d.payouts_enabled === true, details_submitted: d.details_submitted === true });
@@ -93,8 +94,8 @@ async function checkout(s, res, b) {
     'payment_intent_data[metadata][rj_pagamento_id]': x.pagamento_id,
     'metadata[pagamento_id]': x.pagamento_id,
     client_reference_id: x.pagamento_id,
-    'success_url': SITE + '/orientadores.html?pagamento=concluido',
-    'cancel_url': SITE + '/orientadores.html?pagamento=cancelado',
+    'success_url': SITE + '/junior.html?pagamento=concluido',
+    'cancel_url': SITE + '/junior.html?pagamento=cancelado',
     'locale': 'pt'
   });
   const session = await stripe('checkout/sessions', 'POST', f, x.stripe_account_id, 'rj-orientacao-' + x.pagamento_id);

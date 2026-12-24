@@ -41,6 +41,7 @@ function lerCru(req) {
 async function webhookOrientacao(ev, res) {
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!service) return L.send(res, 503, { erro: 'Webhook Connect sem credenciais de serviço configuradas.' });
+  if (process.env.VERCEL_ENV !== 'production' && !L.baseIsolada()) return L.send(res, 200, { ok: true, teste_ignorado: true });
   const base = L.SB_URL;
   const admin = async (path, method, json, extra) => {
     const r = await fetch(base + path, {
@@ -74,6 +75,10 @@ async function webhookOrientacao(ev, res) {
   const payment = found.ok && Array.isArray(found.data) ? found.data[0] : null;
   if (!payment || payment.stripe_account_id !== ev.account) return L.send(res, 400, { erro: 'Pagamento ou conta Connect não correspondem.' });
   paymentId = payment.id;
+  // A Stripe repete e reordena eventos: um evento já tratado não volta a alterar o pagamento.
+  const visto = await admin('/rest/v1/orientacao_pagamentos_eventos?select=stripe_event_id&stripe_event_id=eq.' + encodeURIComponent(ev.id), 'GET');
+  if (!visto.ok) return L.send(res, 500, { erro: L.ERRO });
+  if (Array.isArray(visto.data) && visto.data.length) return L.send(res, 200, { ok: true, duplicado: true });
 
   let estado = 'pendente', intent = null, fee = null, net = null, reembolsado = null, refundId = null;
   if (ev.type === 'checkout.session.async_payment_failed') estado = 'falhado';
@@ -112,7 +117,9 @@ async function webhookOrientacao(ev, res) {
     ...(fee !== null ? { taxa_stripe: fee, valor_liquido_orientador: net } : {}),
     ...(reembolsado !== null ? { valor_reembolsado: reembolsado, stripe_refund_id: refundId } : {})
   };
-  const saved = await admin('/rest/v1/orientacao_pagamentos?id=eq.' + paymentId + '&stripe_account_id=eq.' + encodeURIComponent(ev.account), 'PATCH', upd, { Prefer: 'return=minimal' });
+  // Nunca andar para trás: "reembolsado" é final; "pago" não passa a falhado/cancelado.
+  const protege = ev.type === 'charge.refunded' ? '' : estado === 'pago' ? '&estado=neq.reembolsado' : '&estado=not.in.(pago,reembolsado)';
+  const saved = await admin('/rest/v1/orientacao_pagamentos?id=eq.' + paymentId + '&stripe_account_id=eq.' + encodeURIComponent(ev.account) + protege, 'PATCH', upd, { Prefer: 'return=minimal' });
   if (!saved.ok) return L.send(res, 500, { erro: L.ERRO });
   const ins = await admin('/rest/v1/orientacao_pagamentos_eventos', 'POST', {
     stripe_event_id: ev.id, pagamento_id: paymentId, tipo_evento: ev.type

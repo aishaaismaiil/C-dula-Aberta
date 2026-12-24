@@ -6,6 +6,9 @@ const ZONAS=[['N','Norte'],['C','Centro'],['L','Lisboa'],['S','Sul']];
 let recToken=null,dados=null,querPagar=false,querPlano=false,querCv=false;
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000)}
+const regresso=new URLSearchParams(location.search).get('pagamento');
+if(regresso==='concluido')toast('Pagamento enviado. A confirmação pode demorar alguns minutos.');
+if(regresso==='cancelado')toast('Pagamento cancelado. Não foi feita nenhuma cobrança.');
 async function api(path,method,body){
   try{const r=await fetch('/api/'+path,{method:method||'GET',headers:{'X-RJ':'1','Content-Type':'application/json'},credentials:'same-origin',body:body?JSON.stringify(body):undefined});
     let d={};try{d=await r.json()}catch(_){}

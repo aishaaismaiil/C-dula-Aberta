@@ -27,11 +27,12 @@ assert(/ev\.livemode === false && process\.env\.STRIPE_ACEITAR_TESTE === '1'/.te
 
 const originalFetch = global.fetch;
 const originalEnv = {};
-for (const k of ['STRIPE_CONNECT_WEBHOOK_SECRET','SUPABASE_SERVICE_ROLE_KEY','STRIPE_ACEITAR_TESTE','VERCEL_ENV']) originalEnv[k] = process.env[k];
+for (const k of ['SUPABASE_URL','STRIPE_CONNECT_WEBHOOK_SECRET','SUPABASE_SERVICE_ROLE_KEY','STRIPE_ACEITAR_TESTE','VERCEL_ENV']) originalEnv[k] = process.env[k];
 const calls = [];
 process.env.STRIPE_CONNECT_WEBHOOK_SECRET = 'whsec_connect_test';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service_role_mock';
 process.env.STRIPE_ACEITAR_TESTE = '1';
+process.env.SUPABASE_URL = 'https://base-de-teste.example';
 global.fetch = async (url, options) => {
   calls.push({ url: String(url), options });
   return { ok: true, status: 204, text: async () => '' };
@@ -96,6 +97,25 @@ async function sendEvent(event, secret='whsec_connect_test') {
     const bad = await sendEvent(event,'whsec_wrong');
     assert.strictEqual(bad.statusCode,400,'assinatura inválida é recusada');
     assert.strictEqual(calls.length,0,'assinatura inválida não altera a base de dados');
+
+    // Reembolso repetido ou evento fora de ordem não podem alterar o estado.
+    process.env.VERCEL_ENV='preview';
+    const id='11111111-1111-4111-8111-111111111111';
+    let visto=[];
+    global.fetch = async (url, options) => {
+      calls.push({ url: String(url), options });
+      const u=String(url), m=options.method||'GET';
+      const data = m!=='GET' ? [] : u.includes('_eventos') ? visto : [{id,stripe_account_id:event.account}];
+      return { ok:true, status:200, text: async () => JSON.stringify(data) };
+    };
+    const expirado={id:'evt_exp',type:'checkout.session.expired',account:event.account,livemode:false,data:{object:{metadata:{pagamento_id:id}}}};
+    calls.length=0; await sendEvent(expirado);
+    const patch=calls.find(c=>c.options.method==='PATCH');
+    assert(patch.url.includes('estado=not.in.(pago,reembolsado)'),'um checkout expirado não anula um pagamento pago');
+    visto=[{stripe_event_id:'evt_exp'}]; calls.length=0;
+    const repetido=await sendEvent(expirado);
+    assert.strictEqual(repetido.body.duplicado,true);
+    assert(!calls.some(c=>c.options.method==='PATCH'),'um evento repetido não volta a escrever');
 
     console.log('testes Stripe Connect: associação protegida e assinatura do webhook passaram');
   } finally {

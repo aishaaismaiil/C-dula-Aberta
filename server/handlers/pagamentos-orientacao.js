@@ -164,7 +164,13 @@ module.exports = async (req, res) => {
         if (!L.UUID.test(pedidoId)) return L.send(res, 400, { erro: 'Pedido inválido.' });
         const q = await rpc(s, 'cotacao_pagamento_orientacao', { p_pedido: pedidoId });
         if (!q.ok || !q.data) return L.send(res, 403, { erro: 'Não tens acesso a este pedido ou ainda não existe um acordo elegível.' });
-        return L.send(res, 200, { cotacao: q.data });
+        // Para avisar antes de um segundo pagamento na mesma orientação.
+        let pagos = [];
+        if (process.env.SUPABASE_SERVICE_ROLE_KEY && L.UUID.test(String(s.uid || ''))) {
+          const g = await servico('/rest/v1/orientacao_pagamentos?select=preco_bruto,criado_em,tipo&estado=eq.pago&order=criado_em.desc&limit=20&pedido_id=eq.' + pedidoId + '&junior_user_id=eq.' + s.uid);
+          if (g.ok && Array.isArray(g.data)) pagos = g.data.map(x => ({ valor: Number(x.preco_bruto), data: x.criado_em, tipo: x.tipo }));
+        }
+        return L.send(res, 200, { cotacao: q.data, pagos });
       }
       const r = await rpc(s, 'estado_pagamentos_orientador');
       if (!r.ok || !r.data) return L.send(res, 403, { erro: 'Esta área está disponível apenas para orientadores.' });

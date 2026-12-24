@@ -17,7 +17,8 @@ async function api(b){
     carregar:()=>api({acao:'ver',token}),
     enviar:t=>api({acao:'enviar',token,texto:t}),
     denunciar:(mensagem_id,motivo)=>fetch('/api/moderacao',{method:'POST',headers:{'X-RJ':'1','Content-Type':'application/json'},body:JSON.stringify({acao:'denunciar',token,mensagem_id,motivo})}).then(async r=>({ok:r.ok,d:await r.json().catch(()=>({}))})),
-    aceitar:()=>api({acao:'aceitar',token})});
+    aceitar:email=>api({acao:'aceitar',token,email}),
+    sessao:x=>api({acao:'sessao',token,sessao:x})});
   const copiar=el('button',{class:'btn ghost',type:'button'},'Copiar a ligação desta conversa');
   copiar.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);toast('Ligação copiada.')}catch(_){toast('Guarda o endereço desta página para voltares.')}});
   document.title='Conversa com '+c.orientador+' — Rumo Júnior';
@@ -48,7 +49,15 @@ async function api(b){
       const aceite=el('input',{type:'checkbox'});
       const go=el('button',{class:'btn',type:'button',disabled:true},'Continuar para pagamento');
       aceite.addEventListener('change',()=>{go.disabled=!aceite.checked});
+      const pagos=q.pagos||[];
+      let confirmado=!pagos.length;
+      if(pagos.length){
+        const u=pagos[0];
+        box.append(el('p',{class:'notice',role:'status',style:'margin-top:10px'},'Já pagaste '+Number(u.valor).toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+' a '+new Date(u.data).toLocaleDateString('pt-PT')+' nesta orientação'+(pagos.length>1?' ('+pagos.length+' pagamentos no total)':'')+'. Só pagas outra vez se for por outra sessão ou período.'));
+        go.textContent='Pagar outra sessão';
+      }
       go.addEventListener('click',async()=>{
+        if(!confirmado){confirmado=true;go.textContent='Sim, quero pagar outra vez';toast('Já há um pagamento feito. Carrega outra vez para confirmar.');return}
         go.disabled=true;
         const r=await fetch('/api/pagamentos-orientacao',{method:'POST',credentials:'same-origin',headers:{'X-RJ':'1','Content-Type':'application/json'},body:JSON.stringify({acao:'checkout',pedido_id:c.pedido,tipo,aceitar_termos:aceite.checked})});
         const z=await r.json().catch(()=>({}));

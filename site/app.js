@@ -80,8 +80,6 @@ function render(){
     g.forEach(o=>{const isOpen=aberto===o.id;rows.append(cartao(o,isOpen));if(isOpen)rows.append(detail(o))})})
 }
 function detail(o){
-  const mail=el('span',{style:'font-weight:600'},'—');
-  fetch(C.url+'/rest/v1/rpc/email_do_orientador',{method:'POST',headers:H,body:JSON.stringify({p_id:o.id})}).then(r=>r.json()).then(v=>{if(typeof v==='string'&&v){mail.replaceChildren(el('a',{href:'mailto:'+v},v))}else mail.textContent='Contacta através do Rumo Júnior'}).catch(()=>{mail.textContent='Contacta através do Rumo Júnior'});
   const vagas=o.aberto===true?(o.sem_numero_fixo?'Aberto a novos pedidos':(o.vagas!=null?o.vagas+(o.vagas===1?' disponível':' disponíveis'):'Aberto a novos pedidos')):o.aberto===false?'Sem vaga neste momento':'A confirmar com o/a orientador/a';
   const modo=o.orientacao_modalidade==='gratuita'?'Gratuita':o.orientacao_modalidade==='remunerada'?'Remunerada':'A confirmar';
   const fmtPreco=(v,u)=>v==null?'':('€'+Number(v).toLocaleString('pt-PT',{minimumFractionDigits:2})+' / '+({sessao:'sessão',hora:'hora',dia:'dia',semana:'semana',mes:'mês',pacote:'pacote'}[u]||''));
@@ -114,7 +112,7 @@ function ativarForm(o){
 function pedidoForm(o){
   const f=el('form',{novalidate:''},el('h3',{},'Falar com '+o.nome),
     o.aberto!==true?el('p',{class:'notice',role:'status',style:'margin:0 0 12px'},o.aberto===false?o.nome+' indicou que não tem vaga neste momento. Podes escrever na mesma; responde se puder.':'Ainda não sabemos se '+o.nome+' tem vaga. Podes escrever na mesma.'):null,
-    el('p',{class:'hint',style:'margin:0 0 12px'},'Abres uma conversa: podes enviar até 5 mensagens e '+o.nome+' também. Depois, '+o.nome+' decide se partilha o e-mail para continuarem por lá.'),
+    el('p',{class:'hint',style:'margin:0 0 12px'},'Abres uma conversa: podes enviar até 5 mensagens e '+o.nome+' também. Quando os dois aceitarem a orientação, passam a ver o e-mail um do outro.'),
     el('label',{for:'pn'},'O teu nome'),el('input',{id:'pn',type:'text',autocomplete:'name',maxlength:'120',required:''}),
     el('label',{for:'pm'},'A tua primeira mensagem'),el('textarea',{id:'pm',rows:'4',maxlength:'500',required:'',placeholder:'Apresenta-te e diz o que procuras.'}),
     el('p',{class:'hint',style:'margin:-6px 0 14px'},'Podes escrever já, sem conta: no fim recebes uma ligação privada para voltar à conversa (se a perderes, perdes a conversa). ',el('a',{href:'junior.html'},'Com conta'),', as conversas ficam guardadas. Falas com até 2 orientadores no plano grátis.'),

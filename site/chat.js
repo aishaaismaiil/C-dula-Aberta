@@ -14,7 +14,55 @@ function montar(opts){
   const resto=el('p',{class:'hint',style:'margin:0 0 8px'});
   const compos=el('div',{class:'compos'},area,el('div',{class:'actions'},env),resto);
   const extra=el('div',{class:'chatextra'});
-  raiz.append(lista,compos,extra);
+  const registo=el('div',{});
+  let modoSel='online';
+  const hoje=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Lisbon'});
+  const fData=el('input',{type:'date',max:hoje,value:hoje});
+  const fDur=el('select',{},[[30,'30 min'],[45,'45 min'],[60,'1 h'],[90,'1 h 30'],[120,'2 h'],[180,'3 h']].map(([v,t])=>el('option',{value:String(v),selected:v===60},t)));
+  const fModo=el('select',{},el('option',{value:'online'},'Online'),el('option',{value:'presencial'},'Presencial'));
+  const fOk=el('button',{class:'btn',type:'button'},'Guardar sessão');
+  const forma=el('div',{hidden:true,style:'margin-top:12px'},el('label',{},'Data',fData),el('label',{},'Duração',fDur),el('label',{},'Formato',fModo),el('div',{class:'actions'},fOk));
+  const abrirForma=el('button',{class:'btn',type:'button'},'Registar sessão');
+  abrirForma.addEventListener('click',()=>{forma.hidden=!forma.hidden});
+  fOk.addEventListener('click',()=>once(fOk,async()=>{
+    if(!fData.value)return opts.aviso&&opts.aviso('Escolhe a data da sessão.');
+    if(await sessao({acao:'registar',data:fData.value,minutos:Number(fDur.value),modo:fModo.value}))forma.hidden=true}));
+  async function sessao(x){const r=await opts.sessao(x);if(r.ok){pintar(r.d.conversa);return true}opts.aviso&&opts.aviso(r.d.erro||'Não foi possível guardar.');return false}
+  const horas=m=>(Math.floor(m/60)?Math.floor(m/60)+' h':'')+(m%60?' '+m%60+' min':'')||'0 h';
+  const dia=d=>d.split('-').reverse().join('/');
+  function descarregar(){
+    const ok=c.sessoes.filter(s=>s.confirmada).slice().reverse();
+    const folha=el('div',{id:'rj-folha'},el('h1',{},'Registo de orientação'),
+      el('p',{},'Júnior: '+c.junior),el('p',{},'Orientador/a: '+c.orientador),
+      el('table',{},el('thead',{},el('tr',{},el('th',{},'Data'),el('th',{},'Duração'),el('th',{},'Formato'))),
+        el('tbody',{},ok.map(s=>el('tr',{},el('td',{},dia(s.data)),el('td',{},horas(s.minutos)),el('td',{},s.modo==='online'?'Online':'Presencial'))))),
+      el('p',{},el('b',{},'Total confirmado: '+horas(ok.reduce((t,s)=>t+s.minutos,0)))),
+      el('p',{},'Sessões confirmadas pelas duas pessoas no Rumo Júnior. Emitido a '+new Date().toLocaleDateString('pt-PT')+'. Documento de apoio: não substitui o registo oficial na Ordem dos Psicólogos Portugueses.'));
+    document.body.append(folha);document.body.classList.add('rj-a-imprimir');
+    const fim=()=>{folha.remove();document.body.classList.remove('rj-a-imprimir');window.removeEventListener('afterprint',fim)};
+    window.addEventListener('afterprint',fim);window.print();
+  }
+  let formaVista=false;
+  function pintarRegisto(){
+    if(!c.acordo||!opts.sessao){registo.replaceChildren();formaVista=false;return}
+    const total=c.sessoes.filter(s=>s.confirmada).reduce((t,s)=>t+s.minutos,0);
+    const linhas=c.sessoes.map(s=>{
+      const acoes=[];
+      if(!s.confirmada&&s.por!==eu){const b=el('button',{class:'btn ghost',type:'button'},'Confirmar');b.addEventListener('click',()=>once(b,()=>sessao({acao:'confirmar',id:s.id})));acoes.push(b)}
+      if(!s.confirmada&&s.por===eu){const b=el('button',{class:'link',type:'button'},'Apagar');b.addEventListener('click',()=>once(b,()=>sessao({acao:'apagar',id:s.id})));acoes.push(b)}
+      return el('div',{class:'sessao'},el('span',{},dia(s.data)+' · '+horas(s.minutos)+' · '+(s.modo==='online'?'online':'presencial')),
+        el('small',{},s.confirmada?'Confirmada':s.por===eu?'À espera de confirmação':'Falta a tua confirmação'),...acoes);
+    });
+    const pdf=el('button',{class:'link',type:'button'},'Descarregar PDF');pdf.addEventListener('click',descarregar);
+    if(!formaVista){formaVista=true;forma.hidden=true}
+    const lista=el('div',{},el('h3',{style:'margin:0 0 4px'},'Registo de orientação'),
+      el('p',{style:'margin:0 0 10px'},'Total confirmado: ',el('b',{},horas(total))));
+    let painel=registo.firstChild;
+    if(!painel){painel=el('div',{class:'panel registo',style:'margin-top:16px'},lista,el('div',{class:'actions'},abrirForma),forma,el('div',{}));registo.append(painel)}
+    else painel.replaceChild(lista,painel.firstChild);
+    painel.lastChild.replaceChildren(...linhas,...(total?[el('p',{},pdf)]:[]));
+  }
+  raiz.append(lista,compos,extra,registo);
   let ultimo='',parar=false,c=null;
   function pintar(conv){
     c=conv;const minhas=modo==='junior'?c.restantes_junior:c.restantes_orientador;
@@ -52,14 +100,18 @@ function montar(opts){
         abrir.addEventListener('click',e=>{if(!corpo.value.trim()){e.preventDefault();opts.aviso&&opts.aviso('Escreve primeiro a mensagem.');return}
           abrir.href='mailto:'+c.email_orientador+'?subject='+encodeURIComponent('Rumo Júnior: orientação')+'&body='+encodeURIComponent(corpo.value)});
         nos.push(el('div',{class:'panel',style:'margin-top:16px'},el('h3',{style:'margin:0 0 6px'},'Escrever por e-mail'),
-          el('p',{class:'hint',style:'margin:0 0 8px'},c.orientador+(c.email_publico?' tem o e-mail visível no perfil: ':' partilhou o e-mail: '),el('b',{},c.email_orientador),'.'),
+          el('p',{class:'hint',style:'margin:0 0 8px'},c.acordo?'E-mail de '+c.orientador+': ':c.orientador+(c.email_publico?' tem o e-mail visível no perfil: ':' partilhou o e-mail: '),el('b',{},c.email_orientador),'.'),
           corpo,el('div',{class:'actions'},abrir)));
+      }else if(c.limite&&c.novo){
+        nos.push(el('p',{class:'notice',style:'margin-top:16px'},'Chegaram ao limite de mensagens. Para continuarem, aceitem os dois a orientação: depois passam a ver o e-mail um do outro.'));
       }else if(c.limite){
         nos.push(el('p',{class:'notice',style:'margin-top:16px'},c.email_decisao===false?c.orientador+' prefere não partilhar o e-mail. Podes experimentar outro/a orientador/a na lista.':'Chegaste ao limite de mensagens. Pedimos a '+c.orientador+' que partilhe o e-mail. Esta página atualiza sozinha quando responder.'));
       }
     }else{
       if(c.email_junior)nos.push(el('p',{class:'hint',style:'margin-top:12px'},'E-mail de '+c.junior+': ',el('a',{href:'mailto:'+c.email_junior},c.email_junior)));
-      if(c.limite&&!c.email_publico){
+      if(c.limite&&c.novo){
+        if(!c.acordo)nos.push(el('p',{class:'notice',style:'margin-top:16px'},'Chegaram ao limite de mensagens. Para continuarem, aceitem os dois a orientação: depois passam a ver o e-mail um do outro.'));
+      }else if(c.limite&&!c.email_publico){
         if(c.email_decisao==null&&opts.partilhar){
           const sim=el('button',{class:'btn',type:'button'},'Sim, partilhar o meu e-mail'),nao=el('button',{class:'btn ghost',type:'button'},'Não');
           sim.addEventListener('click',()=>once(sim,()=>decidir(true)));nao.addEventListener('click',()=>once(nao,()=>decidir(false)));
@@ -75,12 +127,18 @@ function montar(opts){
     }else if(!fechada&&temResposta&&opts.aceitar){
       const ac=el('button',{class:'btn',type:'button'},euAceitei?'Aceitaste':(eleAceitou?'Aceitar e fechar acordo':'Aceitar esta orientação'));
       ac.disabled=euAceitei;
-      ac.addEventListener('click',()=>once(ac,async()=>{const r=await opts.aceitar();if(r.ok)pintar(r.d.conversa);else opts.aviso&&opts.aviso(r.d.erro||'Não foi possível guardar.')}));
+      const mail=modo==='junior'&&c.falta_email&&!euAceitei?el('input',{type:'email',maxlength:'254',autocomplete:'email',placeholder:'O teu e-mail','aria-label':'O teu e-mail',style:'margin-bottom:10px;width:100%'}):null;
+      ac.addEventListener('click',()=>once(ac,async()=>{
+        if(mail&&!/^\S+@\S+\.\S+$/.test(mail.value.trim()))return opts.aviso&&opts.aviso('Escreve o teu e-mail para aceitar. Só é mostrado depois de os dois aceitarem.');
+        const r=await opts.aceitar(mail?mail.value.trim():undefined);if(r.ok)pintar(r.d.conversa);else opts.aviso&&opts.aviso(r.d.erro||'Não foi possível guardar.')}));
       nos.push(el('div',{class:'panel',style:'margin-top:16px'},el('h3',{style:'margin:0 0 6px'},'Combinaram?'),
-        el('p',{class:'hint',style:'margin:0 0 10px'},eleAceitou?nomeOutro+' já aceitou.':euAceitei?'À espera que '+nomeOutro+' aceite.':'Quando os dois aceitarem, a vaga de '+(modo==='junior'?c.orientador:'tu')+' desce uma e o perfil do júnior passa a “Já com orientador”.'),
-        el('div',{class:'actions'},ac)));
+        el('p',{class:'hint',style:'margin:0 0 10px'},(c.novo?'Ao aceitar, concordas com os Termos de utilização; quando os dois aceitarem, passam a ver o e-mail um do outro. ':'')+(eleAceitou?nomeOutro+' já aceitou.':euAceitei?'À espera que '+nomeOutro+' aceite.':'Quando os dois aceitarem, a vaga de '+(modo==='junior'?c.orientador:'tu')+' desce uma e o perfil do júnior passa a “Já com orientador”.')),
+        mail,el('div',{class:'actions'},ac)));
     }
+    const antes=extra.querySelector('input[type=email]'),escrito=antes&&antes.value;
     extra.replaceChildren(...nos);
+    const depois=extra.querySelector('input[type=email]');if(depois&&escrito)depois.value=escrito;
+    pintarRegisto();
     ultimo=JSON.stringify(c);
   }
   async function decidir(v){const r=await opts.partilhar(v);if(r.ok)pintar(r.d.conversa);else opts.aviso&&opts.aviso(r.d.erro||'Não foi possível guardar.')}

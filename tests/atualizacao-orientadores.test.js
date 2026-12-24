@@ -126,11 +126,11 @@ const rpcAceitar = () => calls.filter((c) => c.url.includes('aceitar_atualizacao
   // sem sessão
   s = await run('pedidos', 'GET'); assert.equal(s.statusCode, 401);
   s = await run('juniores', 'GET'); assert.equal(s.statusCode, 401);
-  // depois de concluir, o acesso abre e o e-mail do júnior só aparece em pedidos aceites
+  // depois de concluir, o acesso abre e o e-mail do júnior só aparece quando a base de dados o liberta (depois do acordo)
   handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) :
-    u.includes('/rest/v1/pedidos') ? ok([{ id: 'a', estado: 'pendente', email_junior: 'x@y.pt' }, { id: 'b', estado: 'aceite', email_junior: 'z@y.pt' }]) : ok([]);
+    u.includes('emails_dos_pedidos') ? ok({ b: 'z@y.pt' }) : u.includes('/rest/v1/pedidos') ? ok([{ id: 'a', estado: 'pendente' }, { id: 'b', estado: 'aceite' }]) : ok([]);
   s = await run('pedidos', 'GET', null, C); assert.equal(s.statusCode, 200);
-  assert.strictEqual(s.body.pedidos[0].email_junior, null, 'e-mail escondido em pedidos não aceites');
+  assert.strictEqual(s.body.pedidos[0].email_junior, null, 'e-mail escondido antes do acordo');
   assert.equal(s.body.pedidos[1].email_junior, 'z@y.pt');
 
   // ---------- 5. Webhook Stripe: casos que faltavam ----------

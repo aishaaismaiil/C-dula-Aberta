@@ -25,11 +25,11 @@ function notificacoes(){
   return n;
 }
 // Pedidos novos, ou conversas que chegaram ao limite e esperam a tua decisão sobre o e-mail.
-const precisamAtencao=()=>pedidos.filter(p=>p.estado==='pendente'||(p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null)).length;
+const precisamAtencao=()=>pedidos.filter(p=>p.estado==='pendente'||(p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null&&p.regime_comercial!=='novo_regime')).length;
 async function recarregarPedidos(){const a=await api('pedidos');if(a.ok)pedidos=a.d.pedidos}
 function abrirConversa(p,depois){
   const chat=window.RJChat.montar({modo:'orientador',aviso:toast,
-    carregar:()=>api('pedidos?id='+p.id),enviar:t=>api('pedidos','POST',{id:p.id,texto:t}),partilhar:v=>api('pedidos','POST',{id:p.id,partilhar:v}),aceitar:()=>api('pedidos','POST',{id:p.id,aceitar:true})});
+    carregar:()=>api('pedidos?id='+p.id),enviar:t=>api('pedidos','POST',{id:p.id,texto:t}),partilhar:v=>api('pedidos','POST',{id:p.id,partilhar:v}),aceitar:()=>api('pedidos','POST',{id:p.id,aceitar:true}),sessao:x=>api('pedidos','POST',{id:p.id,sessao:x})});
   const d=el('dialog',{'aria-labelledby':'dcv',style:'max-width:560px'},el('h2',{id:'dcv',style:'margin-top:0'},'Conversa com '+p.nome_junior),chat.raiz,
     el('div',{class:'actions',style:'margin-top:12px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Fechar')));
   document.body.append(d);d.showModal();
@@ -105,7 +105,6 @@ function abrirEditar(){
   const CV=controloVagas(dr);
   const CL=controloLocal(perfil.local_estagio,'locE');
   const ced=el('input',{type:'text',id:'ec',maxlength:'30',autocomplete:'off',placeholder:perfil.cedula_estado==='enviada'?'Já enviada':'Ex.: 12345'});
-  const mostrar=el('input',{type:'checkbox',id:'em'});mostrar.checked=!!perfil.mostrar_email;
   const d=el('dialog',{'aria-labelledby':'dep',style:'max-width:560px;max-height:90vh;overflow:auto'},el('h2',{id:'dep',style:'margin-top:0'},'Editar perfil'),
     el('label',{for:'en'},'Nome'),nome,
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Onde orientas?'),SL.dbox,
@@ -115,7 +114,6 @@ function abrirEditar(){
     ...(perfil.cedula_estado==='verificada'?[el('p',{class:'hint',style:'margin:14px 0 0'},'Cédula profissional: verificada. Obrigada!')]:[
       el('label',{for:'ec',style:'margin-top:14px'},'Número da cédula profissional'),ced,
       el('p',{class:'hint',style:'margin:-6px 0 0'},(perfil.cedula_estado==='enviada'?'Já recebemos o teu número. Só precisas de escrever se quiseres corrigi-lo. ':'Ainda não temos o teu número. ')+'Não fica visível para ninguém. Serve só para confirmarmos a tua inscrição na Ordem dos Psicólogos, e apagamos o número depois de confirmado.')]),
-    el('label',{class:'check',style:'margin-top:14px'},mostrar,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
     el('div',{class:'actions',style:'margin-top:16px'},el('button',{class:'btn ghost',type:'button',onclick:()=>d.close()},'Cancelar'),el('button',{class:'btn',type:'button',id:'eg'},'Guardar')));
   document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());SL.lista();
   d.querySelector('#eg').addEventListener('click',e=>once(e.currentTarget,async()=>{
@@ -127,14 +125,13 @@ function abrirEditar(){
     const ar=SA.valor();if(ar.length>200)return toast('Demasiadas áreas. Escolhe as principais.');
     if(!CL.valor())return toast('Responde se a tua orientação pode incluir estágio no teu local de trabalho.');
     const cv=ced.value.trim();if(cv&&(cv.length<3||!/\d{3,}/.test(cv)))return toast('Confirma o número da cédula.');
-    if(await guardar({...(cv?{cedula:cv}:{}),...(dr.on||perfil.aberto!=null?{aberto:dr.on}:{}),...(dr.on?{vagas:dr.vagas,sem_numero_fixo:false}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),mostrar_email:mostrar.checked,...(CL.valor()?{local_estagio:CL.valor()}:{})})){d.close();vista()}}));
+    if(await guardar({...(cv?{cedula:cv}:{}),...(dr.on||perfil.aberto!=null?{aberto:dr.on}:{}),...(dr.on?{vagas:dr.vagas,sem_numero_fixo:false}:{}),nome:n,area:ar,cidade,zonas:z.length?z:(perfil.zonas||[]),...(CL.valor()?{local_estagio:CL.valor()}:{})})){d.close();vista()}}));
 }
 function abrirDefinicoes(){
   // Rascunho: só se grava em “Guardar alterações”.
   const avisos=el('input',{type:'checkbox',id:'eav'});avisos.checked=perfil.avisos_email===true;
-  const mail=el('input',{type:'checkbox',id:'emp'});mail.checked=!!perfil.mostrar_email;
   const gd=el('button',{class:'btn',type:'button'},'Guardar alterações');
-  gd.addEventListener('click',()=>once(gd,async()=>{if(await guardar({avisos_email:avisos.checked,mostrar_email:mail.checked})){d.close()}}));
+  gd.addEventListener('click',()=>once(gd,async()=>{if(await guardar({avisos_email:avisos.checked})){d.close()}}));
   const pw=el('button',{class:'btn ghost',type:'button'},'Mudar a palavra-passe');
   pw.addEventListener('click',()=>once(pw,async()=>{
     const r=await api('recuperar','POST',{email:perfil.email});
@@ -144,8 +141,7 @@ function abrirDefinicoes(){
     sec('Notificações'),
     el('label',{class:'check'},avisos,el('span',{},'Avisar-me por e-mail quando recebo um pedido')),
     sec('Privacidade'),
-    el('label',{class:'check'},mail,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
-    el('p',{class:'hint',style:'margin:6px 0 0'},'Por defeito o e-mail não aparece. Só os pedidos feitos pelo Rumo Júnior chegam até ti.'),
+    el('p',{class:'hint',style:'margin:6px 0 0'},'O teu e-mail só é partilhado com um/a júnior depois de ambos aceitarem a orientação.'),
     sec('Conta'),
     el('p',{class:'hint',style:'margin:0 0 10px'},'E-mail de acesso: '+(perfil.email||'')),pw,
     sec('Ajuda e dados'),
@@ -212,7 +208,7 @@ function registo(){
     el('div',{class:'panel'},
       el('ul',{class:'hint',style:'margin:0 0 14px;padding-left:20px;line-height:1.5'},
         el('li',{},'Dados: nome, e-mail, cidade, zonas, área e se tens vagas.'),
-        el('li',{},'Quem vê: nome, cidade, zonas, área e vagas ficam públicos. O e-mail só aparece se o escolheres.'),
+        el('li',{},'Quem vê: nome, cidade, zonas, área e vagas ficam públicos. O e-mail só é partilhado depois de ambos aceitarem uma orientação.'),
         el('li',{},'Para quê: ligar psicólogos juniores a orientadores. Não vendemos dados nem há anúncios.'),
         el('li',{},'Quanto tempo: enquanto tiveres perfil. Podes apagar tudo quando quiseres.')),
       el('p',{class:'hint'},'Podes ler a ',el('a',{href:'privacidade.html'},'política de privacidade'),' completa. Se não aceitares, não guardamos nada.'),
@@ -315,7 +311,7 @@ function fichaForm(){
   num.hidden=true;
   sw.addEventListener('click',()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',String(on));num.hidden=!on});
   upd();
-  const mostrar=el('input',{type:'checkbox',id:'fme'}),ok=el('input',{type:'checkbox',id:'fc'});
+  const ok=el('input',{type:'checkbox',id:'fc'});
   const SA=seletorAreas('');
   const CL=controloLocal(null,'locN');
   const f=el('form',{novalidate:true,style:'max-width:620px'},
@@ -325,7 +321,6 @@ function fichaForm(){
     el('label',{for:'fc2'},'Número da cédula profissional'),el('input',{type:'text',id:'fc2',maxlength:'30',inputmode:'text',autocomplete:'off',required:true,placeholder:'Ex.: 12345'}),hint('Não fica visível para ninguém. Serve só para confirmarmos que estás inscrito/a na Ordem dos Psicólogos, e apagamos o número depois de confirmado.'),
     ...SA.nodes(),
     el('p',{style:'margin:14px 0 8px;font-weight:600'},'Vaga'),sw,num,...CL.nodes,
-    el('label',{class:'check',style:'margin-top:22px'},mostrar,' Mostrar o meu e-mail no perfil público'),
     el('label',{class:'check'},ok,' Aceito que o meu nome, localidades, área e vagas apareçam no diretório público.'),
     el('button',{class:'btn',type:'submit',style:'margin-top:6px'},'Criar o meu perfil'));
   f.addEventListener('submit',ev=>{ev.preventDefault();once(f.querySelector('button[type=submit]'),async()=>{
@@ -341,7 +336,7 @@ function fichaForm(){
     const zonas=zonasDe(DIST,dsel,lsel);
     const aberto=sw.getAttribute('aria-checked')==='true';
     if(!CL.valor())return toast('Responde se a tua orientação pode incluir estágio no teu local de trabalho.');
-    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area,aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:mostrar.checked,cedula,local_estagio:CL.valor(),consentimento:true});
+    const r=await api('criar-ficha','POST',{nome,cidade,zonas,area,aberto,vagas:aberto?vagas:null,sem_numero_fixo:false,mostrar_email:false,cedula,local_estagio:CL.valor(),consentimento:true});
     if(!r.ok)return toast(r.d.erro||'Não foi possível criar o perfil.');
     toast('Perfil criado.');carregar()})});
   lista();
@@ -460,7 +455,7 @@ function previewPerfil(){
       el('p',{style:'margin:0 0 6px'},el('b',{},'Zona: '),o.cidade||'A confirmar'),
       el('p',{style:'margin:0 0 6px'},el('b',{},'Área: '),o.area||'A confirmar'),
       el('p',{style:'margin:0 0 6px'},el('b',{},'Vagas: '),vagas),
-      el('p',{style:'margin:0;color:var(--ink2)'},'E-mail: ',o.mostrar_email?el('b',{},o.email||''):'não aparece (só os pedidos chegam até ti)')));
+      el('p',{style:'margin:0;color:var(--ink2)'},'E-mail: só é partilhado depois de ambos aceitarem a orientação.')));
 }
 // Interruptor “Vaga” + número de vagas, sobre um rascunho dr={on,vagas}. Só se grava com “Guardar alterações”.
 function controloVagas(dr){
@@ -473,18 +468,15 @@ function controloVagas(dr){
 }
 function painelEstado(){
   // Tudo é rascunho até carregar em “Guardar alterações”.
-  const dr={on:perfil.aberto===true,vagas:perfil.vagas>=1?perfil.vagas:1,email:!!perfil.mostrar_email};
+  const dr={on:perfil.aberto===true,vagas:perfil.vagas>=1?perfil.vagas:1};
   const {sw,num}=controloVagas(dr);
-  const em=el('input',{type:'checkbox'});em.checked=dr.email;em.addEventListener('change',()=>{dr.email=em.checked});
   const gb=el('button',{class:'btn',type:'button',style:'margin-top:18px'},'Guardar alterações');
   gb.addEventListener('click',()=>once(gb,async()=>{
-    const c={aberto:dr.on,mostrar_email:dr.email};if(dr.on){c.vagas=dr.vagas;c.sem_numero_fixo=false}
+    const c={aberto:dr.on};if(dr.on){c.vagas=dr.vagas;c.sem_numero_fixo=false}
     if(await guardar(c)){await depoisDeAtualizar();vista()}}));
   const p=el('div',{class:'panel'},
     el('div',{class:'status'},el('div',{},el('h2',{style:'margin:0'},'Vaga'),el('p',{class:'meta',style:'margin:4px 0 0'},perfil.aberto==null?'Liga o interruptor se tens vaga. Neste momento aparece “A confirmar”.':'Liga se tens vaga, desliga se não tens. Só conta depois de guardares.')),sw),num);
-  p.append(el('details',{open:true},el('summary',{},'Mais opções'),
-    el('label',{class:'check'},em,el('span',{},'Mostrar o meu e-mail no meu perfil público')),
-    el('p',{class:'hint'},'Por defeito o e-mail não aparece. Só os pedidos feitos pelo Rumo Júnior chegam até ti.')),gb);
+  p.append(gb);
   return p;
 }
 // Pergunta sobre avisos só depois de a pessoa ter atualizado o estado pela primeira vez.
@@ -539,7 +531,7 @@ function painelPedidos(onDone){
       const mk=(lab,est,cls)=>{const b=el('button',{class:'btn '+(cls||''),type:'button'},lab);b.addEventListener('click',()=>once(b,()=>acao(est)));return b};
       const abrir=el('button',{class:'btn',type:'button'},'Abrir conversa');
       abrir.addEventListener('click',()=>abrirConversa(p,onDone||vista));
-      const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null;
+      const decide=p.estado==='aceite'&&p.contacto_pedido&&p.email_partilhado==null&&p.regime_comercial!=='novo_regime';
       box.append(el('div',{class:'item'},el('h3',{},p.nome_junior),
         el('p',{class:'meta'},new Date(p.criado_em).toLocaleDateString('pt-PT')),
         p.mensagem?el('p',{},p.mensagem):null,
@@ -556,11 +548,16 @@ function painelJuniores(){
   if(!juniores.length){box.append(el('p',{},'Ainda não há perfis.'));return box}
   juniores.forEach(j=>{
     const out=el('div',{});
-    const b=el('button',{class:'btn ghost',type:'button'},'Ver contacto');
-    b.addEventListener('click',()=>once(b,async()=>{
-      const r=await api('juniores','POST',{id:j.id});
-      if(!r.ok)return toast(j.conta?'Este/a júnior não deixou e-mail de contacto.':(r.d.erro||'Não foi possível obter o contacto.'));
-      out.replaceChildren(el('p',{},'E-mail: ',el('a',{href:'mailto:'+r.d.email},r.d.email)));b.hidden=true}));
+    const b=el('button',{class:'btn ghost',type:'button'},'Convidar para conversar');
+    const msg=el('textarea',{rows:'3',maxlength:'500','aria-label':'Mensagem para '+j.nome,placeholder:'Apresenta-te e diz o que propões (sem e-mail nem telefone).'});
+    const env=el('button',{class:'btn',type:'button'},'Enviar convite');
+    b.addEventListener('click',()=>{out.replaceChildren(msg,el('div',{class:'actions'},env));b.hidden=true;msg.focus()});
+    env.addEventListener('click',()=>once(env,async()=>{
+      if(!msg.value.trim())return toast('Escreve a mensagem.');
+      const r=await api('juniores','POST',{id:j.id,texto:msg.value.trim()});
+      if(!r.ok)return toast(r.d.erro||'Não foi possível enviar o convite.');
+      out.replaceChildren(el('p',{role:'status'},r.d.avisado?'Convite enviado. A conversa está em Pedidos.':'A conversa foi criada e está em Pedidos, mas o e-mail de aviso não foi enviado.'));
+      await recarregarPedidos();badges()}));
     box.append(el('div',{class:'item'},el('h3',{},j.nome),
       el('p',{class:'meta'},[j.cidade,(j.zonas||[]).join(', '),j.area].filter(Boolean).join(' · ')),
       j.formacao?el('p',{style:'margin:0'},el('b',{},'Formação: '),j.formacao):null,j.interesses?el('p',{style:'margin:0'},el('b',{},'Interesses: '),j.interesses):null,j.onde?el('p',{style:'margin:0'},el('b',{},'Onde quer fazer o estágio: '),j.onde):null,j.local?el('p',{style:'margin:0'},el('b',{},'Procura: '),({local:'orientação e local de estágio com o mesmo orientador',so_orientacao:'só orientação',indiferente:'tanto faz'})[j.local]||''):null,

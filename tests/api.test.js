@@ -125,11 +125,22 @@ const ok = (b) => ({ ok: true, status: 200, body: JSON.stringify(b) });
   handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : ok([]);
   s = await run('pedidos', 'POST', { id: '11111111-1111-1111-1111-111111111111', estado: 'aceite' }, C); assert.equal(s.statusCode, 400, 'pedido de outro orientador');
 
-  // juniores: e-mail só com limite
-  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : u.includes('registar_tentativa') ? ok(true) : ok('j@x.pt');
-  s = await run('juniores', 'POST', { id: '11111111-1111-1111-1111-111111111111' }, C); assert.equal(s.body.email, 'j@x.pt');
-  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : u.includes('registar_tentativa') ? ok(false) : ok('j@x.pt');
-  s = await run('juniores', 'POST', { id: '11111111-1111-1111-1111-111111111111' }, C); assert.equal(s.statusCode, 429);
+  // juniores: convite sem nunca devolver o e-mail, com limite
+  const antigo = process.env.SUPABASE_SERVICE_ROLE_KEY; process.env.SUPABASE_SERVICE_ROLE_KEY = 'servico';
+  const uuid = '11111111-1111-1111-1111-111111111111';
+  const conviteOk = ok({ token: uuid, email: 'j@x.pt', nome: 'J', orientador: 'O' });
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : u.includes('registar_tentativa') ? ok(true) : conviteOk;
+  s = await run('juniores', 'POST', { id: uuid, texto: 'Olá' }, C); assert.equal(s.statusCode, 200);
+  assert(!JSON.stringify(s.body).includes('j@x.pt') && !JSON.stringify(s.body).includes(uuid), 'nem e-mail nem ligação privada chegam ao orientador');
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : u.includes('registar_tentativa') ? ok(false) : conviteOk;
+  s = await run('juniores', 'POST', { id: uuid, texto: 'Olá' }, C); assert.equal(s.statusCode, 429);
+  process.env.SUPABASE_SERVICE_ROLE_KEY = antigo || '';
+
+  // registo de horas: dados validados antes de chegar à base de dados
+  handler = (u) => u.includes('meu_perfil') ? ok([{ atualizacao_orientador_concluida: true }]) : ok({ sessoes: [] });
+  s = await run('pedidos', 'POST', { id: uuid, sessao: { acao: 'registar', data: '2026-12-20', minutos: 60, modo: 'online' } }, C); assert.equal(s.statusCode, 200);
+  s = await run('pedidos', 'POST', { id: uuid, sessao: { acao: 'registar', data: 'ontem', minutos: 60, modo: 'online' } }, C); assert.equal(s.statusCode, 400);
+  s = await run('pedidos', 'POST', { id: uuid, sessao: { acao: 'confirmar', id: 'x' } }, C); assert.equal(s.statusCode, 400);
 
   // criar-ficha: exige sessão e consentimento; envia só zonas válidas
   s = await run('criar-ficha', 'POST', { nome: 'Ana', consentimento: true }); assert.equal(s.statusCode, 401);

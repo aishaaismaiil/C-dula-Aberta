@@ -150,3 +150,10 @@ h1,h2,h3{color:var(--ink)}.sub,.hint{color:#4A3226}
 .passos .passo.on{border-color:var(--cta);background:rgba(255,244,232,.9);box-shadow:inset 0 0 0 1px var(--cta);color:var(--ink)}
 .passos .passo b{display:block;font:600 16px var(--fh);color:var(--ink)}.passos .passo small{display:block;margin-top:4px;font-size:13.5px}
 @media(max-width:700px){.passos{grid-template-columns:1fr}}
+
+/* Registo de orientação */
+.registo label{display:block;margin-bottom:4px}.registo label input,.registo label select{display:block;width:100%;margin-top:4px}
+.sessao{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.sessao small{color:var(--ink2)}
+#rj-folha{display:none}
+@media print{body.rj-a-imprimir>*:not(#rj-folha){display:none!important}html:has(body.rj-a-imprimir),body.rj-a-imprimir{background:#fff!important}body.rj-a-imprimir::before,body.rj-a-imprimir::after{display:none!important}#rj-folha{display:block;color:#000}#rj-folha table{border-collapse:collapse;width:100%}#rj-folha th,#rj-folha td{border:1px solid #999;padding:6px 10px;text-align:left}}

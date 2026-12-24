@@ -1,9 +1,10 @@
 'use strict';
 // Conversas ao vivo do/a júnior (sem conta): abrir, ver e enviar mensagens com uma ligação privada (token).
 const L = require('../lib/_lib');
+const { argsSessao, erroSessao, SEM_CONTACTOS, ERROS } = require('../lib/_sessoes');
 const TEXTOS = {
   nome: 'Escreve o teu nome.', email: 'Confirma o e-mail ou deixa-o em branco.', texto: 'Escreve uma mensagem (até 500 letras).',
-  indisponivel: 'Este/a orientador/a já não está disponível.', ja_encontrou: 'Já indicaste que encontraste orientador/a. Para contactar outro/a, volta a “À procura” na tua área.', fechado: 'Esta conversa foi fechada.', nao_existe: 'Conversa não encontrada.'
+  indisponivel: 'Este/a orientador/a já não está disponível.', ja_encontrou: 'Já indicaste que encontraste orientador/a. Para contactar outro/a, volta a “À procura” na tua área.', fechado: 'Esta conversa foi fechada.', nao_existe: 'Conversa não encontrada.', contacto: SEM_CONTACTOS
 };
 function erro(r, limite) {
   const m = String((r.data && r.data.message) || '').trim();
@@ -30,8 +31,20 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { conversa: r.data });
     }
     if (b.acao === 'aceitar') {
+      if (b.email) {
+        const g = await L.sb('/rest/v1/rpc/junior_guardar_email', { method: 'POST', json: { p_token: b.token, p_email: String(b.email).slice(0, 254) } });
+        if (!g.ok) return L.send(res, 400, { erro: 'Confirma o teu e-mail.' });
+      }
       const r = await L.sb('/rest/v1/rpc/chat_junior_aceitar', { method: 'POST', json: { p_token: b.token } });
       if (!r.ok || !r.data) return L.send(res, 400, { erro: L.ERRO });
+      return L.send(res, 200, { conversa: r.data });
+    }
+    if (b.acao === 'sessao') {
+      const a = argsSessao(b.sessao);
+      if (!a) return L.send(res, 400, { erro: ERROS.dados });
+      if (!(await L.allow('convs:' + L.hash(b.token)))) return L.send(res, 429, { erro: 'Muitas alterações seguidas. Espera um pouco.' });
+      const r = await L.sb('/rest/v1/rpc/sessao_junior', { method: 'POST', json: { p_token: b.token, ...a } });
+      if (!r.ok || !r.data) return L.send(res, 400, { erro: erroSessao(r) });
       return L.send(res, 200, { conversa: r.data });
     }
     if (b.acao === 'enviar') {

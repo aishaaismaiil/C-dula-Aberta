@@ -16,5 +16,5 @@ function argsSessao(x) {
   return { p_acao: 'registar', p_data: data, p_minutos: minutos, p_modo: x.modo };
 }
 const erroSessao = r => ERROS[String((r.data && r.data.message) || '').trim()] || 'Não foi possível guardar.';
-const SEM_CONTACTOS = 'Os e-mails e telefones só podem ser trocados depois de os dois aceitarem a orientação.';
+const SEM_CONTACTOS = 'Os e-mails e telefones só podem ser trocados depois do primeiro pagamento (ou do acordo, se for gratuita).';
 module.exports = { argsSessao, erroSessao, SEM_CONTACTOS, ERROS };

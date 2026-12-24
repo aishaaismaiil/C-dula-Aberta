@@ -9,7 +9,7 @@ async function avisarJunior({ para, nomeJunior, nomeOrientador, estado }) {
   const aceite = estado === 'aceite';
   const assunto = aceite ? 'O teu pedido foi aceite' : 'Resposta ao teu pedido';
   const texto = aceite
-    ? `${esc(nomeOrientador)} respondeu ao teu pedido e aceitou conversar. Continua na conversa no Rumo Júnior (na ligação que guardaste ou na tua área). Os e-mails são partilhados quando os dois aceitarem a orientação.`
+    ? `${esc(nomeOrientador)} respondeu ao teu pedido e aceitou conversar. Continua na conversa no Rumo Júnior (na ligação que guardaste ou na tua área). Depois de os dois aceitarem a orientação, os e-mails são partilhados com o primeiro pagamento (ou logo, se for gratuita).`
     : `${esc(nomeOrientador)} não tem disponibilidade neste momento. Há outros orientadores com vaga em https://rumojunior.com.`;
   const html = `<p>Olá ${esc(nomeJunior)},</p><p>${texto}</p><p style="color:#666;font-size:12px">Recebeste este e-mail porque enviaste um pedido no Rumo Júnior. Não vamos enviar mais mensagens a menos que faças outro pedido. Rumo Júnior é independente e gratuito.</p>`;
   try {

@@ -39,6 +39,13 @@ module.exports = async (req, res) => {
       if (!r.ok || !r.data) return L.send(res, 400, { erro: L.ERRO });
       return L.send(res, 200, { conversa: r.data });
     }
+    // Só o/a próprio/a júnior tem a ligação privada; liga a conversa à conta com que entrou.
+    if (b.acao === 'ligar') {
+      const ses = await L.session(req, res);
+      if (!ses) return L.send(res, 401, { erro: 'Sessão terminada.' });
+      const r = await L.sb('/rest/v1/rpc/junior_ligar_conta', { method: 'POST', token: ses.token, json: { p_token: b.token } });
+      return r.ok && r.data === true ? L.send(res, 200, { ok: true }) : L.send(res, 400, { erro: L.ERRO });
+    }
     if (b.acao === 'sessao') {
       const a = argsSessao(b.sessao);
       if (!a) return L.send(res, 400, { erro: ERROS.dados });
@@ -50,7 +57,7 @@ module.exports = async (req, res) => {
     if (b.acao === 'enviar') {
       if (!(await L.allow('convm:' + L.hash(b.token)))) return L.send(res, 429, { erro: 'Demasiadas mensagens seguidas. Espera um pouco.' });
       const r = await L.sb('/rest/v1/rpc/chat_junior_enviar', { method: 'POST', json: { p_token: b.token, p_texto: String(b.texto || '') } });
-      if (!r.ok || !r.data) return L.send(res, 400, { erro: erro(r, 'Já usaste as tuas 5 mensagens.') });
+      if (!r.ok || !r.data) return L.send(res, 400, { erro: erro(r, 'Já usaste todas as mensagens desta conversa.') });
       return L.send(res, 200, { conversa: r.data });
     }
     L.send(res, 400, { erro: 'Dados inválidos.' });

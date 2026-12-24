@@ -64,14 +64,85 @@ end $$;
 revoke all on function public.sessao_orientador(uuid,text,uuid,date,integer,text) from public, anon;
 grant execute on function public.sessao_orientador(uuid,text,uuid,date,integer,text) to authenticated;
 
--- Conversa: nos contactos novos, os e-mails só são trocados depois de os dois aceitarem.
+-- Se o acordo é gratuito fica fixado no momento em que é fechado.
+alter table public.pedidos add column if not exists acordo_gratuito boolean;
+create or replace function public._marcar_modalidade() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.acordo_em is null and new.acordo_em is not null then
+    select case orientacao_modalidade when 'gratuita' then true when 'remunerada' then false end
+      into new.acordo_gratuito from public.orientadores where id = new.orientador_id;
+  end if;
+  return new;
+end $$;
+revoke all on function public._marcar_modalidade() from public, anon, authenticated;
+drop trigger if exists pedidos_marcar_modalidade on public.pedidos;
+create trigger pedidos_marcar_modalidade before update on public.pedidos for each row execute function public._marcar_modalidade();
+
+-- Contactos libertados: acordo gratuito, ou acordo com o primeiro pagamento feito.
+create or replace function public._contactos_libertos(p_pedido uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select p.acordo_em is not null and (
+      coalesce(p.acordo_gratuito, o.orientacao_modalidade = 'gratuita', false)
+      or exists (select 1 from public.orientacao_pagamentos g where g.pedido_id = p.id and g.estado in ('pago','reembolsado')))
+    from public.pedidos p join public.orientadores o on o.id = p.orientador_id where p.id = p_pedido), false)
+$$;
+revoke all on function public._contactos_libertos(uuid) from public, anon, authenticated;
+
+create or replace function public._max_mensagens(p_pedido uuid) returns integer language sql stable security definer set search_path = '' as $$
+  select case when exists (select 1 from public.pedidos where id = p_pedido and acordo_em is not null) then 30 else 5 end
+$$;
+revoke all on function public._max_mensagens(uuid) from public, anon, authenticated;
+
+-- Júnior que falou sem conta e depois entrou: liga a conversa à conta para poder pagar.
+create or replace function public.junior_ligar_conta(p_token uuid) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  update public.pedidos set junior_user_id = auth.uid()
+    where token_junior = p_token and junior_user_id is null and estado <> 'removido'
+      and exists (select 1 from public.junior_perfis where user_id = auth.uid());
+  return found;
+end $$;
+revoke all on function public.junior_ligar_conta(uuid) from public, anon;
+grant execute on function public.junior_ligar_conta(uuid) to authenticated;
+
+create or replace function public.chat_junior_enviar(p_token uuid, p_texto text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_id uuid; v_estado text; v_texto text := trim(coalesce(p_texto,'')); nj int;
+begin
+  select id, estado into v_id, v_estado from public.pedidos where token_junior = p_token and estado <> 'removido';
+  if v_id is null then raise exception 'nao_existe'; end if;
+  if v_estado = 'recusado' then raise exception 'fechado'; end if;
+  if char_length(v_texto) not between 1 and 500 then raise exception 'texto'; end if;
+  select count(*) into nj from public.mensagens where pedido_id = v_id and de = 'junior';
+  if nj >= public._max_mensagens(v_id) then raise exception 'limite'; end if;
+  insert into public.mensagens (pedido_id, de, texto) values (v_id, 'junior', v_texto);
+  if nj + 1 >= public._max_mensagens(v_id) then update public.pedidos set contacto_pedido = true where id = v_id; end if;
+  update public.pedidos set atualizado_em = now() where id = v_id;
+  return public._chat_json(v_id, 'junior');
+end $$;
+
+create or replace function public.chat_orientador_enviar(p_pedido uuid, p_texto text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_estado text; v_texto text := trim(coalesce(p_texto,'')); n int;
+begin
+  select estado into v_estado from public.pedidos where id = p_pedido and orientador_id = public.meu_orientador_id();
+  if v_estado is null then raise exception 'nao_existe'; end if;
+  if v_estado in ('recusado','removido') then raise exception 'fechado'; end if;
+  if char_length(v_texto) not between 1 and 500 then raise exception 'texto'; end if;
+  select count(*) into n from public.mensagens where pedido_id = p_pedido and de = 'orientador';
+  if n >= public._max_mensagens(p_pedido) then raise exception 'limite'; end if;
+  insert into public.mensagens (pedido_id, de, texto) values (p_pedido, 'orientador', v_texto);
+  update public.pedidos set estado = case when estado = 'pendente' then 'aceite' else estado end,
+    contacto_pedido = contacto_pedido or (n + 1 >= public._max_mensagens(p_pedido)), atualizado_em = now() where id = p_pedido;
+  return public._chat_json(p_pedido, 'orientador');
+end $$;
+
+-- Conversa: nos contactos novos, os e-mails só aparecem quando os contactos são libertados.
 create or replace function public._chat_json(p_pedido uuid, p_vista text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare p record; o record; nj int; no int; msgs jsonb; v_novo boolean; v_acordo boolean; v_email text; v_email_j text; v_sessoes jsonb := '[]'::jsonb;
+declare p record; o record; nj int; no int; msgs jsonb; v_novo boolean; v_acordo boolean; v_email text; v_email_j text; v_sessoes jsonb := '[]'::jsonb; v_libertos boolean; v_max int; v_prontos boolean; c record;
 begin
   select * into p from public.pedidos where id = p_pedido;
   if not found then return null; end if;
-  select nome, email, mostrar_email into o from public.orientadores where id = p.orientador_id;
+  select id, nome, email, mostrar_email, user_id, orientacao_modalidade, orientacao_preco, stripe_charges_enabled, stripe_payouts_enabled into o from public.orientadores where id = p.orientador_id;
   select count(*) filter (where de='junior'), count(*) filter (where de='orientador')
     into nj, no from public.mensagens where pedido_id = p_pedido;
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -82,8 +153,14 @@ begin
     into msgs from public.mensagens where pedido_id = p_pedido;
   v_novo := p.regime_comercial = 'novo_regime';
   v_acordo := p.acordo_em is not null;
-  if p_vista = 'junior' and (v_acordo or (not v_novo and (o.mostrar_email or p.email_partilhado is true))) then v_email := o.email; end if;
-  if p_vista = 'orientador' and (v_acordo or (not v_novo and p.estado = 'aceite')) then
+  v_libertos := public._contactos_libertos(p_pedido);
+  v_max := public._max_mensagens(p_pedido);
+  select * into c from public.rj_configuracao where id = 1;
+  v_prontos := coalesce(c.pagamentos_orientacao_ativos, false) and o.orientacao_modalidade = 'remunerada' and o.orientacao_preco is not null
+    and coalesce(o.stripe_charges_enabled, false) and coalesce(o.stripe_payouts_enabled, false)
+    and exists (select 1 from public.orientador_pagamentos_aceitacoes a where a.orientador_id = o.id and a.user_id = o.user_id and a.versao_termos = c.versao_termos_pagamentos);
+  if p_vista = 'junior' and (v_libertos or (not v_novo and (o.mostrar_email or p.email_partilhado is true))) then v_email := o.email; end if;
+  if p_vista = 'orientador' and (v_libertos or (not v_novo and p.estado = 'aceite')) then
     v_email_j := coalesce(p.email_junior, (select email from auth.users where id = p.junior_user_id));
   end if;
   if v_acordo then
@@ -94,8 +171,12 @@ begin
   return jsonb_build_object(
     'pedido', p.id, 'estado', p.estado, 'orientador', o.nome, 'junior', p.nome_junior,
     'mensagens', msgs,
-    'restantes_junior', greatest(5 - nj, 0), 'restantes_orientador', greatest(5 - no, 0),
-    'limite', (nj >= 5 or no >= 5),
+    'restantes_junior', greatest(v_max - nj, 0), 'restantes_orientador', greatest(v_max - no, 0),
+    'limite', (nj >= v_max or no >= v_max), 'max', v_max,
+    'libertos', v_libertos,
+    'modalidade', case when p.acordo_gratuito then 'gratuita' else o.orientacao_modalidade end,
+    'pagamentos_prontos', coalesce(v_prontos, false),
+    'sem_conta', p_vista = 'junior' and p.junior_user_id is null,
     'novo', v_novo,
     'email_publico', (not v_novo) and coalesce(o.mostrar_email, false),
     'email_decisao', p.email_partilhado,
@@ -107,10 +188,10 @@ begin
   );
 end $$;
 
--- Antes do acordo não se trocam e-mails nem telefones nas mensagens.
+-- Antes de os contactos serem libertados não se trocam e-mails nem telefones nas mensagens.
 create or replace function public._sem_contactos() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if exists (select 1 from public.pedidos where id = new.pedido_id and regime_comercial = 'novo_regime' and acordo_em is null)
+  if exists (select 1 from public.pedidos where id = new.pedido_id and regime_comercial = 'novo_regime' and not public._contactos_libertos(id))
      and (new.texto ~* '[[:alnum:]._%+-]+[[:space:]]*(@|\(at\)|\[at\]|[[:space:]]arroba[[:space:]])[[:space:]]*[[:alnum:]-]+[[:space:]]*(\.|[[:space:]]ponto[[:space:]])[[:space:]]*[[:alpha:]]{2,}'
        or new.texto ~ '(^|[^0-9])(9[1236]|2[1-9])([ .-]?[0-9]){7}($|[^0-9])') then
     raise exception 'contacto';
@@ -137,7 +218,7 @@ create or replace function public.emails_dos_pedidos() returns jsonb language sq
   select coalesce(jsonb_object_agg(p.id, coalesce(p.email_junior, u.email)), '{}'::jsonb)
   from public.pedidos p left join auth.users u on u.id = p.junior_user_id
   where p.orientador_id = public.meu_orientador_id() and coalesce(p.email_junior, u.email) is not null and p.estado <> 'removido'
-    and (p.acordo_em is not null or (p.regime_comercial <> 'novo_regime' and p.estado = 'aceite'))
+    and (public._contactos_libertos(p.id) or (p.regime_comercial <> 'novo_regime' and p.estado = 'aceite'))
 $$;
 revoke all on function public.emails_dos_pedidos() from public, anon;
 grant execute on function public.emails_dos_pedidos() to authenticated;

@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-// Conversa ao vivo (júnior e orientador/a). Máximo de 5 mensagens de cada lado; no fim, e-mail por decisão do/a orientador/a.
+// Conversa ao vivo (júnior e orientador/a). Máximo de 5 mensagens de cada lado (30 depois do acordo); no fim, e-mail por decisão do/a orientador/a.
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
 async function once(btn,fn){if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}}
 function hora(t){try{const d=new Date(t);return d.toLocaleDateString('pt-PT',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}catch(_){return ''}}
@@ -89,7 +89,7 @@ function montar(opts){
     const bloq=fechada||minhas<=0;
     area.disabled=bloq;env.disabled=bloq;
     compos.hidden=false;
-    resto.textContent=fechada?'Esta conversa foi fechada.':minhas<=0?'Usaste as tuas 5 mensagens.':'Podes enviar mais '+minhas+(minhas===1?' mensagem.':' mensagens.');
+    resto.textContent=fechada?'Esta conversa foi fechada.':minhas<=0?'Usaste as tuas '+(c.max||5)+' mensagens.':'Podes enviar mais '+minhas+(minhas===1?' mensagem.':' mensagens.');
     area.placeholder=bloq?'':'Escreve a tua mensagem';
     // E-mail
     const nos=[];
@@ -100,17 +100,17 @@ function montar(opts){
         abrir.addEventListener('click',e=>{if(!corpo.value.trim()){e.preventDefault();opts.aviso&&opts.aviso('Escreve primeiro a mensagem.');return}
           abrir.href='mailto:'+c.email_orientador+'?subject='+encodeURIComponent('Rumo Júnior: orientação')+'&body='+encodeURIComponent(corpo.value)});
         nos.push(el('div',{class:'panel',style:'margin-top:16px'},el('h3',{style:'margin:0 0 6px'},'Escrever por e-mail'),
-          el('p',{class:'hint',style:'margin:0 0 8px'},c.acordo?'E-mail de '+c.orientador+': ':c.orientador+(c.email_publico?' tem o e-mail visível no perfil: ':' partilhou o e-mail: '),el('b',{},c.email_orientador),'.'),
+          el('p',{class:'hint',style:'margin:0 0 8px'},c.libertos?'E-mail de '+c.orientador+': ':c.orientador+(c.email_publico?' tem o e-mail visível no perfil: ':' partilhou o e-mail: '),el('b',{},c.email_orientador),'.'),
           corpo,el('div',{class:'actions'},abrir)));
       }else if(c.limite&&c.novo){
-        nos.push(el('p',{class:'notice',style:'margin-top:16px'},'Chegaram ao limite de mensagens. Para continuarem, aceitem os dois a orientação: depois passam a ver o e-mail um do outro.'));
+        nos.push(el('p',{class:'notice',style:'margin-top:16px'},'Chegaram ao limite de mensagens. '+(c.acordo?'':'Para continuarem, aceitem os dois a orientação.')));
       }else if(c.limite){
         nos.push(el('p',{class:'notice',style:'margin-top:16px'},c.email_decisao===false?c.orientador+' prefere não partilhar o e-mail. Podes experimentar outro/a orientador/a na lista.':'Chegaste ao limite de mensagens. Pedimos a '+c.orientador+' que partilhe o e-mail. Esta página atualiza sozinha quando responder.'));
       }
     }else{
       if(c.email_junior)nos.push(el('p',{class:'hint',style:'margin-top:12px'},'E-mail de '+c.junior+': ',el('a',{href:'mailto:'+c.email_junior},c.email_junior)));
       if(c.limite&&c.novo){
-        if(!c.acordo)nos.push(el('p',{class:'notice',style:'margin-top:16px'},'Chegaram ao limite de mensagens. Para continuarem, aceitem os dois a orientação: depois passam a ver o e-mail um do outro.'));
+        if(!c.acordo)nos.push(el('p',{class:'notice',style:'margin-top:16px'},'Chegaram ao limite de mensagens. Para continuarem, aceitem os dois a orientação.'));
       }else if(c.limite&&!c.email_publico){
         if(c.email_decisao==null&&opts.partilhar){
           const sim=el('button',{class:'btn',type:'button'},'Sim, partilhar o meu e-mail'),nao=el('button',{class:'btn ghost',type:'button'},'Não');
@@ -124,15 +124,24 @@ function montar(opts){
     const temResposta=c.mensagens.some(m=>m.de==='orientador');
     if(c.acordo){
       nos.push(el('p',{class:'notice',style:'margin-top:16px',role:'status'},modo==='junior'?'Acordo fechado com '+c.orientador+'. O teu estado passou a “Já com orientador” e a vaga foi atualizada.':'Acordo fechado com '+c.junior+'. A tua vaga desceu uma.'));
+      if(c.novo&&!c.libertos){
+        const paga=c.modalidade==='remunerada',pronta=c.pagamentos_prontos;
+        const texto=modo==='junior'
+          ?(paga&&pronta?'Os e-mails aparecem depois do primeiro pagamento. Até lá, falem por aqui.':c.orientador+(paga?' ainda está a preparar os pagamentos.':' ainda não indicou se a orientação é paga ou gratuita.')+' Até lá, falem por aqui.')
+          :(paga&&pronta?'Os e-mails aparecem depois de '+c.junior+' fazer o primeiro pagamento.':(paga?'Falta preparares os pagamentos. Os e-mails aparecem depois do primeiro pagamento.':'Falta indicares no teu perfil se a orientação é paga ou gratuita.'));
+        nos.push(el('p',{class:'hint',style:'margin-top:10px'},texto));
+        if(modo==='orientador'&&!(paga&&pronta))nos.push(el('p',{},el('a',{href:paga?'pagamentos-orientacao.html':'orientadores.html?ir=editar'},paga?'Preparar pagamentos':'Indicar no perfil')));
+        if(modo==='junior'&&paga&&c.sem_conta)nos.push(el('div',{class:'actions'},el('a',{class:'btn',href:'junior.html',target:'_blank',rel:'noopener'},'Criar conta ou entrar para pagar')),el('p',{class:'hint'},'Depois de entrares, volta a abrir esta página.'));
+      }
     }else if(!fechada&&temResposta&&opts.aceitar){
       const ac=el('button',{class:'btn',type:'button'},euAceitei?'Aceitaste':(eleAceitou?'Aceitar e fechar acordo':'Aceitar esta orientação'));
       ac.disabled=euAceitei;
       const mail=modo==='junior'&&c.falta_email&&!euAceitei?el('input',{type:'email',maxlength:'254',autocomplete:'email',placeholder:'O teu e-mail','aria-label':'O teu e-mail',style:'margin-bottom:10px;width:100%'}):null;
       ac.addEventListener('click',()=>once(ac,async()=>{
-        if(mail&&!/^\S+@\S+\.\S+$/.test(mail.value.trim()))return opts.aviso&&opts.aviso('Escreve o teu e-mail para aceitar. Só é mostrado depois de os dois aceitarem.');
+        if(mail&&!/^\S+@\S+\.\S+$/.test(mail.value.trim()))return opts.aviso&&opts.aviso('Escreve o teu e-mail para aceitar. Ainda não é mostrado agora.');
         const r=await opts.aceitar(mail?mail.value.trim():undefined);if(r.ok)pintar(r.d.conversa);else opts.aviso&&opts.aviso(r.d.erro||'Não foi possível guardar.')}));
       nos.push(el('div',{class:'panel',style:'margin-top:16px'},el('h3',{style:'margin:0 0 6px'},'Combinaram?'),
-        el('p',{class:'hint',style:'margin:0 0 10px'},(c.novo?'Ao aceitar, concordas com os Termos de utilização; quando os dois aceitarem, passam a ver o e-mail um do outro. ':'')+(eleAceitou?nomeOutro+' já aceitou.':euAceitei?'À espera que '+nomeOutro+' aceite.':'Quando os dois aceitarem, a vaga de '+(modo==='junior'?c.orientador:'tu')+' desce uma e o perfil do júnior passa a “Já com orientador”.')),
+        el('p',{class:'hint',style:'margin:0 0 10px'},(c.novo?'Ao aceitar, concordas com os Termos de utilização; os e-mails só aparecem depois do primeiro pagamento (ou logo, se for gratuita). ':'')+(eleAceitou?nomeOutro+' já aceitou.':euAceitei?'À espera que '+nomeOutro+' aceite.':'Quando os dois aceitarem, a vaga de '+(modo==='junior'?c.orientador:'tu')+' desce uma e o perfil do júnior passa a “Já com orientador”.')),
         mail,el('div',{class:'actions'},ac)));
     }
     const antes=extra.querySelector('input[type=email]'),escrito=antes&&antes.value;

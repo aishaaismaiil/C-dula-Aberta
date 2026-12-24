@@ -112,7 +112,7 @@ function ativarForm(o){
 function pedidoForm(o){
   const f=el('form',{novalidate:''},el('h3',{},'Falar com '+o.nome),
     o.aberto!==true?el('p',{class:'notice',role:'status',style:'margin:0 0 12px'},o.aberto===false?o.nome+' indicou que não tem vaga neste momento. Podes escrever na mesma; responde se puder.':'Ainda não sabemos se '+o.nome+' tem vaga. Podes escrever na mesma.'):null,
-    el('p',{class:'hint',style:'margin:0 0 12px'},'Abres uma conversa: podes enviar até 5 mensagens e '+o.nome+' também. Quando os dois aceitarem a orientação, passam a ver o e-mail um do outro.'),
+    el('p',{class:'hint',style:'margin:0 0 12px'},'Abres uma conversa: podes enviar até 5 mensagens e '+o.nome+' também. Os e-mails aparecem depois do primeiro pagamento, ou logo após o acordo se a orientação for gratuita.'),
     el('label',{for:'pn'},'O teu nome'),el('input',{id:'pn',type:'text',autocomplete:'name',maxlength:'120',required:''}),
     el('label',{for:'pm'},'A tua primeira mensagem'),el('textarea',{id:'pm',rows:'4',maxlength:'500',required:'',placeholder:'Apresenta-te e diz o que procuras.'}),
     el('p',{class:'hint',style:'margin:-6px 0 14px'},'Podes escrever já, sem conta: no fim recebes uma ligação privada para voltar à conversa (se a perderes, perdes a conversa). ',el('a',{href:'junior.html'},'Com conta'),', as conversas ficam guardadas. Falas com até 2 orientadores no plano grátis.'),

@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
         : typeof b.partilhar === 'boolean' ? await L.sb('/rest/v1/rpc/chat_orientador_partilhar', { method: 'POST', token: s.token, json: { p_pedido: b.id, p_sim: b.partilhar } }) : null;
       if (!c) return L.send(res, 400, { erro: 'Dados inválidos.' });
       const m = String((c.data && c.data.message) || '').trim();
-      if (!c.ok || !c.data) return L.send(res, 400, { erro: m === 'limite' ? 'Já usaste as tuas 5 mensagens.' : m === 'fechado' ? 'Esta conversa foi fechada.' : m === 'texto' ? 'Escreve uma mensagem (até 500 letras).' : m === 'contacto' ? SEM_CONTACTOS : 'Não foi possível enviar.' });
+      if (!c.ok || !c.data) return L.send(res, 400, { erro: m === 'limite' ? 'Já usaste todas as mensagens desta conversa.' : m === 'fechado' ? 'Esta conversa foi fechada.' : m === 'texto' ? 'Escreve uma mensagem (até 500 letras).' : m === 'contacto' ? SEM_CONTACTOS : 'Não foi possível enviar.' });
       return L.send(res, 200, { conversa: c.data });
     }
     if (!L.UUID.test(String(b.id || '')) || !['aceite', 'recusado', 'removido'].includes(b.estado)) return L.send(res, 400, { erro: 'Dados inválidos.' });

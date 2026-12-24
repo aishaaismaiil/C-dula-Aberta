@@ -141,7 +141,7 @@ function abrirDefinicoes(){
     sec('Notificações'),
     el('label',{class:'check'},avisos,el('span',{},'Avisar-me por e-mail quando recebo um pedido')),
     sec('Privacidade'),
-    el('p',{class:'hint',style:'margin:6px 0 0'},'O teu e-mail só é partilhado com um/a júnior depois de ambos aceitarem a orientação.'),
+    el('p',{class:'hint',style:'margin:6px 0 0'},'O teu e-mail só é partilhado com um/a júnior depois do acordo e do primeiro pagamento (ou só do acordo, se for gratuita).'),
     sec('Conta'),
     el('p',{class:'hint',style:'margin:0 0 10px'},'E-mail de acesso: '+(perfil.email||'')),pw,
     sec('Ajuda e dados'),
@@ -208,7 +208,7 @@ function registo(){
     el('div',{class:'panel'},
       el('ul',{class:'hint',style:'margin:0 0 14px;padding-left:20px;line-height:1.5'},
         el('li',{},'Dados: nome, e-mail, cidade, zonas, área e se tens vagas.'),
-        el('li',{},'Quem vê: nome, cidade, zonas, área e vagas ficam públicos. O e-mail só é partilhado depois de ambos aceitarem uma orientação.'),
+        el('li',{},'Quem vê: nome, cidade, zonas, área e vagas ficam públicos. O e-mail só é partilhado depois do acordo e do primeiro pagamento (ou só do acordo, se for gratuita).'),
         el('li',{},'Para quê: ligar psicólogos juniores a orientadores. Não vendemos dados nem há anúncios.'),
         el('li',{},'Quanto tempo: enquanto tiveres perfil. Podes apagar tudo quando quiseres.')),
       el('p',{class:'hint'},'Podes ler a ',el('a',{href:'privacidade.html'},'política de privacidade'),' completa. Se não aceitares, não guardamos nada.'),
@@ -455,7 +455,7 @@ function previewPerfil(){
       el('p',{style:'margin:0 0 6px'},el('b',{},'Zona: '),o.cidade||'A confirmar'),
       el('p',{style:'margin:0 0 6px'},el('b',{},'Área: '),o.area||'A confirmar'),
       el('p',{style:'margin:0 0 6px'},el('b',{},'Vagas: '),vagas),
-      el('p',{style:'margin:0;color:var(--ink2)'},'E-mail: só é partilhado depois de ambos aceitarem a orientação.')));
+      el('p',{style:'margin:0;color:var(--ink2)'},'E-mail: só é partilhado depois do acordo e do primeiro pagamento (ou só do acordo, se for gratuita).')));
 }
 // Interruptor “Vaga” + número de vagas, sobre um rascunho dr={on,vagas}. Só se grava com “Guardar alterações”.
 function controloVagas(dr){
